@@ -10,7 +10,7 @@ import '../../cognitive_engine/domain/cognitive_field.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
 import '../../session/presentation/question_canvas_screen.dart';
 
-/// Responsive Growth & Analytics Studio adapting from 320px mobile to 1920px desktop.
+/// Clean, easy-to-read Progress screen without technical jargon.
 class GrowthScreen extends ConsumerStatefulWidget {
   const GrowthScreen({super.key});
 
@@ -35,109 +35,72 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
     final strongest = sorted.first;
     final opportunity = sorted.last;
 
-    final trendSection = Column(
+    final levelCard = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         KnowSectionHeader(
-          label: 'Measured Index Trajectory',
+          label: 'Your Level',
           trailing: Text(
             state.sessionsCompleted == 0
-                ? 'Awaiting data'
+                ? 'Not started'
                 : '${overall.rangeLow}–${overall.rangeHigh}',
             style: theme.textTheme.titleMedium?.copyWith(color: c.primary),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         if (state.trendHistory.length < 2)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
-              border: Border.all(color: c.border),
-            ),
+          KnowSurfaceCard(
+            padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                Icon(Icons.timeline_rounded, color: c.textSecondary, size: 22),
+                Icon(Icons.timeline_rounded, color: c.primary, size: 24),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     state.trendHistory.isEmpty
-                        ? 'Complete 2 sessions to plot your real practice range over time.'
-                        : 'Recorded 1 session (${state.trendHistory.first.index}). Complete 1 more to plot progression.',
-                    style: theme.textTheme.bodyMedium,
+                        ? 'Finish 2 games to see your progress chart here.'
+                        : 'Finish 1 more game to unlock your chart.',
+                    style: theme.textTheme.bodyLarge,
                   ),
                 ),
               ],
             ),
           )
-        else ...[
+        else
           KnowSurfaceCard(
-            padding: const EdgeInsets.fromLTRB(14, 16, 14, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  height: 148,
-                  width: double.infinity,
-                  child: CustomPaint(
-                    painter: _ConfidenceTrendPainter(
-                      points: state.trendHistory,
-                      lineColor: c.primary,
-                      gridColor: c.border,
-                    ),
-                  ),
+            padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+            child: SizedBox(
+              height: 150,
+              width: double.infinity,
+              child: CustomPaint(
+                painter: _ConfidenceTrendPainter(
+                  points: state.trendHistory,
+                  lineColor: c.primary,
+                  gridColor: c.border,
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Shaded band indicates 95% confidence interval across completed sessions.',
-                  style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
-                ),
-              ],
+              ),
             ),
           ),
-        ],
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Text(
           BrandTokens.clinicalDisclaimer,
-          style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
+          style: theme.textTheme.bodyMedium,
         ),
       ],
     );
 
-    final insightStrip = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
-        border: Border.all(color: c.border),
-      ),
+    final tipCard = KnowSurfaceCard(
+      padding: const EdgeInsets.all(16),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 3,
-            height: 40,
-            decoration: BoxDecoration(
-              color: c.emerald,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
+          Icon(Icons.tips_and_updates_outlined, color: c.emerald, size: 24),
           const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Practice Insight', style: theme.textTheme.titleMedium),
-                const SizedBox(height: 4),
-                Text(
-                  state.sessionsCompleted == 0
-                      ? 'All 12 cognitive domains start uncalibrated. Try your daily workout or baseline check.'
-                      : 'Strongest signal: ${strongest.title}. Recommended next focus: ${opportunity.title}.',
-                  style: theme.textTheme.bodyMedium?.copyWith(color: c.textPrimary),
-                ),
-              ],
+            child: Text(
+              state.sessionsCompleted == 0
+                  ? 'Play your first game on Home to start tracking your skills.'
+                  : 'Strongest: ${strongest.title}. Good one to practice next: ${opportunity.title}.',
+              style: theme.textTheme.bodyLarge,
             ),
           ),
         ],
@@ -148,14 +111,14 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         KnowSectionHeader(
-          label: 'All 12 Cognitive Skills',
+          label: 'Skill Scores',
           trailing: SegmentedButton<bool>(
             style: const ButtonStyle(
               visualDensity: VisualDensity.compact,
             ),
             segments: const [
-              ButtonSegment(value: false, label: Text('Bars')),
-              ButtonSegment(value: true, label: Text('Radar')),
+              ButtonSegment(value: false, label: Text('List')),
+              ButtonSegment(value: true, label: Text('Chart')),
             ],
             selected: {_showRadar},
             onSelectionChanged: (sel) => setState(() => _showRadar = sel.first),
@@ -165,7 +128,7 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
         if (_showRadar)
           KnowSurfaceCard(
             child: SizedBox(
-              height: 260,
+              height: 270,
               width: double.infinity,
               child: CustomPaint(
                 painter: _Radar12Painter(
@@ -184,7 +147,7 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
           )
         else
           KnowSurfaceCard(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             child: Column(
               children: [
                 for (var i = 0; i < CognitiveField.values.length; i++) ...[
@@ -206,10 +169,10 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
       ],
     );
 
-    final milestonesSection = Column(
+    final badgesSection = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const KnowSectionHeader(label: 'Milestones'),
+        const KnowSectionHeader(label: 'Badges'),
         const SizedBox(height: 10),
         KnowSurfaceCard(
           padding: EdgeInsets.zero,
@@ -219,18 +182,17 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                 Builder(builder: (context) {
                   final a = state.achievements[i];
                   return ListTile(
-                    dense: true,
                     leading: Icon(
                       a.unlocked
                           ? Icons.workspace_premium_rounded
                           : Icons.lock_outline_rounded,
-                      size: 19,
+                      size: 22,
                       color: a.unlocked ? c.amber : c.textSecondary,
                     ),
                     title: Text(a.title, style: theme.textTheme.titleMedium),
                     subtitle: Text(a.subtitle, style: theme.textTheme.bodyMedium),
                     trailing: Text(
-                      a.unlocked ? 'Unlocked' : 'Locked',
+                      a.unlocked ? 'Earned' : 'Locked',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                         color: a.unlocked ? c.emerald : c.textSecondary,
@@ -247,14 +209,14 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
     );
 
     final mistakesButton = KnowPrimaryButton(
-      label: 'Review my mistakes (${state.mistakesQueue.length} queued)',
-      icon: Icons.menu_book_rounded,
+      label: 'Practice Mistakes (${state.mistakesQueue.length})',
+      icon: Icons.refresh_rounded,
       onPressed: state.mistakesQueue.isEmpty
           ? () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text(
-                    'No mistakes queued yet — missed items appear here for 1/3/7-day review.',
+                    'No mistakes to review yet — wrong answers show up here!',
                   ),
                 ),
               );
@@ -269,7 +231,7 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                     isBaseline: false,
                     countsAsTry: false,
                     isMistakeReview: true,
-                    sessionTitle: 'Mistakes Notebook',
+                    sessionTitle: 'Practice Mistakes',
                     untimed: true,
                   ),
                 ),
@@ -296,12 +258,12 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
-                        child: Text('Your growth',
+                        child: Text('Your Progress',
                             style: theme.textTheme.headlineMedium),
                       ),
                       if (canShare)
                         IconButton.filledTonal(
-                          tooltip: 'Share streak card',
+                          tooltip: 'Share streak',
                           onPressed: () => _openShareCard(
                             context,
                             state.streakDays,
@@ -311,32 +273,29 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  _KpiLedgerStrip(
+                  const SizedBox(height: 16),
+                  _StatStrip(
                     entries: [
                       (
-                        label: 'Practice Range',
-                        value: '${overall.rangeLow}–${overall.rangeHigh}',
-                        accent: c.primary,
-                      ),
-                      (
-                        label: 'Active Streak',
+                        label: 'Streak',
                         value: '${state.streakDays}d',
                         accent: c.amber,
                       ),
                       (
-                        label: 'Sessions Done',
+                        label: 'Games',
                         value: '${state.sessionsCompleted}',
                         accent: c.emerald,
                       ),
                       (
-                        label: 'Mistakes Due',
+                        label: 'Mistakes',
                         value: '${state.mistakesQueue.length}',
                         accent: c.primary,
                       ),
                     ],
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 14),
+                  mistakesButton,
+                  const SizedBox(height: 20),
                   if (twoCol)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -345,13 +304,11 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                           flex: 5,
                           child: Column(
                             children: [
-                              trendSection,
+                              levelCard,
                               const SizedBox(height: 16),
-                              insightStrip,
+                              tipCard,
                               const SizedBox(height: 18),
-                              milestonesSection,
-                              const SizedBox(height: 16),
-                              mistakesButton,
+                              badgesSection,
                             ],
                           ),
                         ),
@@ -360,15 +317,13 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                       ],
                     )
                   else ...[
-                    trendSection,
+                    levelCard,
                     const SizedBox(height: 14),
-                    insightStrip,
-                    const SizedBox(height: 18),
+                    tipCard,
+                    const SizedBox(height: 20),
                     skillsSection,
-                    const SizedBox(height: 18),
-                    milestonesSection,
-                    const SizedBox(height: 16),
-                    mistakesButton,
+                    const SizedBox(height: 20),
+                    badgesSection,
                   ],
                 ],
               ),
@@ -391,9 +346,9 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
     showKnowDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 380),
+          constraints: const BoxConstraints(maxWidth: 360),
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -416,6 +371,7 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                         style: TextStyle(
                           color: c.heroForeground,
                           fontWeight: FontWeight.w700,
+                          fontSize: 16,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -428,10 +384,13 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                         ),
                       ),
                       Text(
-                        'days of brain practice',
-                        style: TextStyle(color: c.heroForeground),
+                        'days of brain puzzles',
+                        style: TextStyle(
+                          color: c.heroForeground,
+                          fontSize: 15,
+                        ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,
@@ -449,14 +408,6 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                             )
                             .toList(),
                       ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'No answers, name, or age shown',
-                        style: TextStyle(
-                          color: c.heroForeground.withValues(alpha: 0.72),
-                          fontSize: 12,
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -470,11 +421,10 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                     ),
                     FilledButton.icon(
                       onPressed: () async {
-                        final squares = grid
-                            .map((ok) => ok ? '🟩' : '🟨')
-                            .join();
+                        final squares =
+                            grid.map((ok) => ok ? '🟩' : '🟨').join();
                         final shareSummary =
-                            'KnowIQ? • $streakDays-day streak • $squares (No personal info shared)';
+                            'KnowIQ? • $streakDays-day streak • $squares';
                         await Clipboard.setData(
                           ClipboardData(text: shareSummary),
                         );
@@ -482,15 +432,13 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text(
-                                'Privacy-safe Share Card summary copied to clipboard!',
-                              ),
+                              content: Text('Copied to clipboard!'),
                             ),
                           );
                         }
                       },
                       icon: const Icon(Icons.copy_rounded, size: 18),
-                      label: const Text('Copy Summary'),
+                      label: const Text('Copy'),
                     ),
                   ],
                 ),
@@ -503,80 +451,45 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
   }
 }
 
-class _KpiLedgerStrip extends StatelessWidget {
+class _StatStrip extends StatelessWidget {
   final List<({String label, String value, Color accent})> entries;
 
-  const _KpiLedgerStrip({required this.entries});
+  const _StatStrip({required this.entries});
 
   @override
   Widget build(BuildContext context) {
     final c = context.kc;
     final theme = Theme.of(context);
-    return LayoutBuilder(
-      builder: (_, box) {
-        final compact = box.maxWidth < 520;
-        if (compact) {
-          return KnowSurfaceCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: _cell(entries[0], theme, c)),
-                    Container(width: 1, height: 62, color: c.border),
-                    Expanded(child: _cell(entries[1], theme, c)),
-                  ],
-                ),
-                const Divider(height: 1),
-                Row(
-                  children: [
-                    Expanded(child: _cell(entries[2], theme, c)),
-                    Container(width: 1, height: 62, color: c.border),
-                    Expanded(child: _cell(entries[3], theme, c)),
-                  ],
-                ),
-              ],
-            ),
-          );
-        }
-        return KnowSurfaceCard(
-          padding: EdgeInsets.zero,
-          child: Row(
-            children: [
-              for (var i = 0; i < entries.length; i++) ...[
-                Expanded(child: _cell(entries[i], theme, c)),
-                if (i < entries.length - 1)
-                  Container(width: 1, height: 64, color: c.border),
-              ],
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _cell(
-    ({String label, String value, Color accent}) entry,
-    ThemeData theme,
-    KnowColors c,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return KnowSurfaceCard(
+      padding: EdgeInsets.zero,
+      child: Row(
         children: [
-          Text(
-            entry.label,
-            style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            entry.value,
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: entry.accent,
-              fontWeight: FontWeight.w700,
+          for (var i = 0; i < entries.length; i++) ...[
+            Expanded(
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                child: Column(
+                  children: [
+                    Text(
+                      entries[i].value,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: entries[i].accent,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      entries[i].label,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
+            if (i < entries.length - 1)
+              Container(width: 1, height: 56, color: c.border),
+          ],
         ],
       ),
     );
@@ -600,7 +513,7 @@ class _Radar12Painter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final cx = size.width / 2;
     final cy = size.height / 2;
-    final radius = math.min(cx, cy) * 0.65;
+    final radius = math.min(cx, cy) * 0.63;
     final n = values.length;
 
     final gridPaint = Paint()
@@ -647,14 +560,14 @@ class _Radar12Painter extends CustomPainter {
       }
 
       final lblPt = Offset(
-        cx + math.cos(angle) * (radius + 22),
-        cy + math.sin(angle) * (radius + 16),
+        cx + math.cos(angle) * (radius + 24),
+        cy + math.sin(angle) * (radius + 18),
       );
       final tp = TextPainter(
         text: TextSpan(
           text: labels[i],
           style: TextStyle(
-            fontSize: 10.5,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
             color: labelColor,
           ),
@@ -699,21 +612,8 @@ class _FieldMasteryBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.kc;
-    return KnowInteractiveSurface(
-      borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: Colors.transparent),
-      color: Colors.transparent,
-      hoverColor: c.surfaceSubtle,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-      onTap: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            duration: const Duration(seconds: 2),
-            content: Text(
-                '${field.title}: Practice Index $indexVal (${field.chcMapping})'),
-          ),
-        );
-      },
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -721,24 +621,25 @@ class _FieldMasteryBar extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Text(field.title,
-                    style: Theme.of(context).textTheme.bodyLarge),
+                child: Text(
+                  field.title,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
               ),
               Text(
                 '$indexVal',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       color: c.primary,
                     ),
               ),
             ],
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 8),
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
               value: progress,
-              minHeight: 7,
+              minHeight: 8,
               backgroundColor: c.primarySoft,
               valueColor: AlwaysStoppedAnimation(c.primary),
             ),
@@ -771,7 +672,6 @@ class _ConfidenceTrendPainter extends CustomPainter {
     double mapX(int idx) =>
         (idx / (points.length - 1)) * (size.width - 16) + 8;
 
-    // Precision baseline reference line at Index 100
     final baselineY = mapY(100.0);
     canvas.drawLine(
       Offset(0, baselineY),
@@ -820,14 +720,14 @@ class _ConfidenceTrendPainter extends CustomPainter {
       linePath,
       Paint()
         ..color = lineColor
-        ..strokeWidth = 2.4
+        ..strokeWidth = 2.5
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round,
     );
 
     final dotPaint = Paint()..color = lineColor;
     for (final pt in dots) {
-      canvas.drawCircle(pt, 3.2, dotPaint);
+      canvas.drawCircle(pt, 3.5, dotPaint);
     }
   }
 

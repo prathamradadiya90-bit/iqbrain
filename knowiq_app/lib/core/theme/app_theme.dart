@@ -50,7 +50,7 @@ class KnowColors extends ThemeExtension<KnowColors> {
     border: Color(0xFFDCD8CC),
     borderStrong: Color(0xFFC0BAAF),
     textPrimary: Color(0xFF13161F),
-    textSecondary: Color(0xFF525663),
+    textSecondary: Color(0xFF4A4F5C),
     primary: Color(0xFF1F3A8A),
     primarySoft: Color(0xFFE8ECF7),
     emerald: Color(0xFF136F52),
@@ -71,7 +71,7 @@ class KnowColors extends ThemeExtension<KnowColors> {
     border: Color(0xFF232834),
     borderStrong: Color(0xFF343B4C),
     textPrimary: Color(0xFFECEAE4),
-    textSecondary: Color(0xFF8E95A5),
+    textSecondary: Color(0xFFB2B8C6),
     primary: Color(0xFF5D7DF2),
     primarySoft: Color(0xFF161E34),
     emerald: Color(0xFF2DA480),
@@ -167,8 +167,8 @@ abstract final class AppTheme {
   }) {
     final isDark = brightness == Brightness.dark;
     final c = isDark ? KnowColors.dark : KnowColors.light;
-    final bodySize = comfortMode ? 17.5 : 15.0;
-    final titleSize = comfortMode ? 21.0 : 18.5;
+    final bodySize = comfortMode ? 18.5 : 16.0;
+    final titleSize = comfortMode ? 23.0 : 20.0;
 
     return ThemeData(
       useMaterial3: true,
@@ -243,8 +243,8 @@ abstract final class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            fontSize: 13,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
             color: selected ? c.primary : c.textSecondary,
           );
         }),
@@ -255,13 +255,13 @@ abstract final class AppTheme {
         selectedIconTheme: IconThemeData(color: c.primary, size: 22),
         unselectedIconTheme: IconThemeData(color: c.textSecondary, size: 22),
         selectedLabelTextStyle: TextStyle(
-          fontSize: 12,
+          fontSize: 13,
           fontWeight: FontWeight.w700,
           color: c.primary,
         ),
         unselectedLabelTextStyle: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
           color: c.textSecondary,
         ),
       ),
@@ -298,7 +298,7 @@ abstract final class AppTheme {
         backgroundColor: c.surfaceSubtle,
         selectedColor: c.primarySoft,
         labelStyle: TextStyle(
-          fontSize: comfortMode ? 14.5 : 13.0,
+          fontSize: comfortMode ? 16.0 : 14.5,
           fontWeight: FontWeight.w600,
           color: c.textPrimary,
         ),
@@ -323,23 +323,23 @@ abstract final class AppTheme {
       ),
       textTheme: TextTheme(
         headlineMedium: TextStyle(
-          fontSize: comfortMode ? 26.0 : 22.5,
+          fontSize: comfortMode ? 29.0 : 25.0,
           fontWeight: FontWeight.w700,
-          letterSpacing: -0.45,
+          letterSpacing: -0.35,
           color: c.textPrimary,
-          height: 1.18,
+          height: 1.2,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
         titleLarge: TextStyle(
           fontSize: titleSize,
           fontWeight: FontWeight.w700,
-          letterSpacing: -0.25,
+          letterSpacing: -0.2,
           color: c.textPrimary,
-          height: 1.25,
+          height: 1.28,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
         titleMedium: TextStyle(
-          fontSize: comfortMode ? 17.5 : 15.0,
+          fontSize: comfortMode ? 18.5 : 16.5,
           fontWeight: FontWeight.w700,
           color: c.textPrimary,
           fontFeatures: const [FontFeature.tabularFigures()],
@@ -347,21 +347,21 @@ abstract final class AppTheme {
         bodyLarge: TextStyle(
           fontSize: bodySize,
           color: c.textPrimary,
-          height: 1.48,
+          height: 1.5,
         ),
         bodyMedium: TextStyle(
-          fontSize: comfortMode ? 15.5 : 13.5,
+          fontSize: comfortMode ? 16.5 : 14.5,
           color: c.textSecondary,
           height: 1.45,
         ),
         labelSmall: TextStyle(
-          fontSize: 11.0,
+          fontSize: comfortMode ? 15.0 : 13.5,
           fontWeight: FontWeight.w700,
-          letterSpacing: 1.0,
+          letterSpacing: 0.15,
           color: c.textSecondary,
         ),
         labelLarge: TextStyle(
-          fontSize: comfortMode ? 16.5 : 14.5,
+          fontSize: comfortMode ? 17.5 : 15.5,
           fontWeight: FontWeight.w700,
         ),
       ),

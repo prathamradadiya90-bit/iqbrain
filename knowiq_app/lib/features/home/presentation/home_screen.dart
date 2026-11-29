@@ -4,12 +4,11 @@ import '../../../core/constants/brand_tokens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/seeded_rng.dart';
 import '../../../core/widgets/know_components.dart';
-import '../../../core/widgets/quo_companion.dart';
 import '../../app_state/app_controller.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
 import '../../session/presentation/question_canvas_screen.dart';
 
-/// Responsive Bento Home Dashboard adapting cleanly from 320px phone to 1920px desktop.
+/// Clean, uncluttered Home screen readable for all ages.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -50,7 +49,7 @@ class HomeScreen extends ConsumerWidget {
             items: items,
             isBaseline: false,
             sessionTitle:
-                '${todayFields[0].shortName} + ${todayFields[1].shortName}',
+                '${todayFields[0].shortName} & ${todayFields[1].shortName}',
             untimed: !state.effectiveTimedMode,
           ),
         ),
@@ -63,67 +62,55 @@ class HomeScreen extends ConsumerWidget {
       hoverColor: Color.lerp(c.heroBackground, c.primary, 0.14),
       border: Border.all(color: c.borderStrong, width: 1.2),
       borderRadius: BorderRadius.circular(BrandTokens.radiusLg),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              for (final f in todayFields)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.18),
-                    ),
-                  ),
-                  child: Text(
-                    f.shortName.toUpperCase(),
-                    style: TextStyle(
-                      color: c.heroForeground,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                      fontSize: 10.5,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            '${todayFields[0].shortName} + ${todayFields[1].shortName}',
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: c.heroForeground,
-              fontSize: 22,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '10 adaptive items  •  anchored recall included',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: c.heroForeground.withValues(alpha: 0.78),
+            child: Text(
+              '${todayFields[0].shortName} & ${todayFields[1].shortName}',
+              style: TextStyle(
+                color: c.heroForeground,
+                fontWeight: FontWeight.w700,
+                fontSize: 13.5,
+              ),
             ),
           ),
           const SizedBox(height: 18),
+          Text(
+            'Daily Brain Workout',
+            style: theme.textTheme.headlineMedium?.copyWith(
+              color: c.heroForeground,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '10 quick puzzles matched to your level',
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: c.heroForeground.withValues(alpha: 0.82),
+            ),
+          ),
+          const SizedBox(height: 20),
           Container(
             width: double.infinity,
-            height: 46,
+            height: 50,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: c.heroForeground,
               borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
             ),
             child: Text(
-              economy.canStartSession ? 'Play now' : 'Daily free tries used',
+              economy.canStartSession ? 'Play Now' : 'No games left today',
               style: TextStyle(
                 color: c.heroBackground,
                 fontWeight: FontWeight.w700,
-                fontSize: 14.5,
+                fontSize: 16,
               ),
             ),
           ),
@@ -132,7 +119,7 @@ class HomeScreen extends ConsumerWidget {
     );
 
     final mysteryCard = KnowSurfaceCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       onTap: state.dailyMysteryCompleted
           ? null
           : () {
@@ -145,7 +132,7 @@ class HomeScreen extends ConsumerWidget {
                     isBaseline: false,
                     countsAsTry: false,
                     isDailyMystery: true,
-                    sessionTitle: 'Daily Mystery Puzzle',
+                    sessionTitle: 'Daily Mystery',
                     untimed: true,
                   ),
                 ),
@@ -154,8 +141,8 @@ class HomeScreen extends ConsumerWidget {
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 48,
+            height: 48,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: state.dailyMysteryCompleted ? c.emeraldSoft : c.amberSoft,
@@ -165,6 +152,7 @@ class HomeScreen extends ConsumerWidget {
               state.dailyMysteryCompleted
                   ? Icons.check_circle_rounded
                   : Icons.auto_awesome_rounded,
+              size: 24,
               color: state.dailyMysteryCompleted ? c.emerald : c.amber,
             ),
           ),
@@ -173,17 +161,17 @@ class HomeScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Daily Mystery Puzzle', style: theme.textTheme.titleMedium),
-                const SizedBox(height: 3),
+                Text('Daily Mystery', style: theme.textTheme.titleMedium),
+                const SizedBox(height: 4),
                 if (state.dailyMysteryCompleted &&
                     state.mysteryOutcomes.isNotEmpty)
                   Wrap(
-                    spacing: 5,
+                    spacing: 6,
                     children: state.mysteryOutcomes
                         .map(
                           (ok) => Container(
-                            width: 16,
-                            height: 16,
+                            width: 18,
+                            height: 18,
                             decoration: BoxDecoration(
                               color: ok ? c.emerald : c.amber,
                               borderRadius: BorderRadius.circular(4),
@@ -194,25 +182,25 @@ class HomeScreen extends ConsumerWidget {
                   )
                 else
                   Text(
-                    '4 shared cross-skill riddles • Free',
+                    '4 fun riddles • Free',
                     style: theme.textTheme.bodyMedium,
                   ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
               color: state.dailyMysteryCompleted ? c.emeraldSoft : c.primary,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
-              state.dailyMysteryCompleted ? 'Solved' : 'Solve',
+              state.dailyMysteryCompleted ? 'Done' : 'Play',
               style: TextStyle(
                 color: state.dailyMysteryCompleted ? c.emerald : Colors.white,
                 fontWeight: FontWeight.w700,
-                fontSize: 13,
+                fontSize: 14.5,
               ),
             ),
           ),
@@ -220,194 +208,134 @@ class HomeScreen extends ConsumerWidget {
       ),
     );
 
-    final habitLedgerCard = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const KnowSectionHeader(label: 'Weekly Habit & Allowance'),
-        const SizedBox(height: 10),
-        KnowSurfaceCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final weekCard = KnowSurfaceCard(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('This Week', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(7, (i) {
+              const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+              const fullDays = [
+                'Monday',
+                'Tuesday',
+                'Wednesday',
+                'Thursday',
+                'Friday',
+                'Saturday',
+                'Sunday',
+              ];
+              final done = state.weekCompletion[i];
+              return KnowInteractiveSurface(
+                tooltip: fullDays[i],
+                borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
+                color: done ? c.amberSoft : c.surfaceSubtle,
+                border: Border.all(
+                  color: done ? c.amber : c.border,
+                  width: done ? 1.5 : 1.0,
+                ),
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      duration: const Duration(seconds: 2),
+                      content: Text(
+                        done
+                            ? '${fullDays[i]}: Completed!'
+                            : '${fullDays[i]}: Play 1 game to light this up.',
+                      ),
+                    ),
+                  );
+                },
+                child: SizedBox(
+                  width: 36,
+                  height: 36,
+                  child: Center(
+                    child: Text(
+                      days[i],
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        color: done ? c.textPrimary : c.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+          const SizedBox(height: 16),
+          Row(
             children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('This week', style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: List.generate(7, (i) {
-                        const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-                        const fullDays = [
-                          'Monday',
-                          'Tuesday',
-                          'Wednesday',
-                          'Thursday',
-                          'Friday',
-                          'Saturday',
-                          'Sunday',
-                        ];
-                        final done = state.weekCompletion[i];
-                        return KnowInteractiveSurface(
-                          tooltip: fullDays[i],
-                          borderRadius:
-                              BorderRadius.circular(BrandTokens.radiusSm),
-                          color: done ? c.amberSoft : c.surfaceSubtle,
-                          border: Border.all(
-                            color: done ? c.amber : c.border,
-                            width: done ? 1.5 : 1.0,
-                          ),
-                          onTap: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                duration: const Duration(seconds: 2),
-                                content: Text(
-                                  done
-                                      ? '${fullDays[i]}: completed!'
-                                      : '${fullDays[i]}: 1 short session lights up this day.',
-                                ),
-                              ),
-                            );
-                          },
-                          child: SizedBox(
-                            width: 34,
-                            height: 34,
-                            child: Center(
-                              child: Text(
-                                days[i],
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 12.5,
-                                  color: done ? c.textPrimary : c.textSecondary,
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      }),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Daily Goal: ${state.goalProgressCount} / ${state.dailyGoal} ${state.dailyGoal == 1 ? 'session' : 'sessions'}',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: c.textPrimary,
-                            ),
-                          ),
-                        ),
-                        if (state.sessionsCompletedToday >= state.dailyGoal)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: c.emeraldSoft,
-                              borderRadius:
-                                  BorderRadius.circular(BrandTokens.radiusSm),
-                            ),
-                            child: Text(
-                              'Goal met',
-                              style: TextStyle(
-                                color: c.emerald,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: (state.goalProgressCount / state.dailyGoal)
-                            .clamp(0.0, 1.0),
-                        minHeight: 6,
-                        backgroundColor: c.surfaceSubtle,
-                        valueColor: AlwaysStoppedAnimation(c.emerald),
-                      ),
-                    ),
-                  ],
+              Expanded(
+                child: Text(
+                  'Today: ${state.goalProgressCount} of ${state.dailyGoal} ${state.dailyGoal == 1 ? 'game' : 'games'}',
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              const Divider(height: 1),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      economy.isPremium
-                          ? 'Unlimited sessions (Premium)'
-                          : 'Tries left today',
-                      style: theme.textTheme.titleMedium,
+              if (state.sessionsCompletedToday >= state.dailyGoal)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: c.emeraldSoft,
+                    borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
+                  ),
+                  child: Text(
+                    'Goal done!',
+                    style: TextStyle(
+                      color: c.emerald,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13.5,
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        if (!economy.isPremium) ...[
-                          for (var i = 0; i < TryEconomyState.freeTriesPerDay; i++)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 6),
-                              child: Icon(
-                                Icons.circle,
-                                size: 11,
-                                color: i < economy.freeRemaining
-                                    ? c.primary
-                                    : c.border,
-                              ),
-                            ),
-                          const SizedBox(width: 6),
-                        ],
-                        Expanded(
-                          child: Text(
-                            state.ageBand.isMinor
-                                ? 'Child-safe mode: zero ads shown.'
-                                : economy.isPremium
-                                    ? 'Ad-free across all 12 cognitive fields.'
-                                    : 'Extra tries: optional rewarded ad (18+, max 5/day)',
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (canOfferRewarded && economy.totalRemaining == 0) ...[
-                      const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          final ok = await ref
-                              .read(appControllerProvider.notifier)
-                              .claimRewardedExtraTry();
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  ok
-                                      ? '+1 extra try unlocked!'
-                                      : 'No ad available right now — your streak stays safe.',
-                                ),
-                              ),
-                            );
-                          }
-                        },
-                        icon: const Icon(Icons.ondemand_video_rounded),
-                        label: const Text('Watch optional ad for +1 extra try'),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
-              ),
             ],
           ),
-        ),
-      ],
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: (state.goalProgressCount / state.dailyGoal).clamp(0.0, 1.0),
+              minHeight: 8,
+              backgroundColor: c.surfaceSubtle,
+              valueColor: AlwaysStoppedAnimation(c.emerald),
+            ),
+          ),
+          if (canOfferRewarded && economy.totalRemaining == 0) ...[
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () async {
+                  final ok = await ref
+                      .read(appControllerProvider.notifier)
+                      .claimRewardedExtraTry();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          ok
+                              ? '+1 extra game unlocked!'
+                              : 'No video available right now.',
+                        ),
+                      ),
+                    );
+                  }
+                },
+                icon: const Icon(Icons.ondemand_video_rounded),
+                label: const Text('Watch short ad for +1 game'),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
 
     return SafeArea(
@@ -425,57 +353,53 @@ class HomeScreen extends ConsumerWidget {
               child: ListView(
                 padding: EdgeInsets.all(pad),
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Expanded(
-                        child: KnowStreakPill(
-                          days: state.streakDays,
-                          freezes: state.streakFreezes,
-                          onTap: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Earn 1 Streak Freeze every 7 completed days (up to 2 stored).',
-                                ),
+                      KnowStreakPill(
+                        days: state.streakDays,
+                        freezes: state.streakFreezes,
+                        onTap: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Play once a day to grow your streak.',
                               ),
-                            );
-                          },
-                        ),
+                            ),
+                          );
+                        },
                       ),
-                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 11,
-                          vertical: 6,
+                          horizontal: 12,
+                          vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: c.primarySoft,
-                          borderRadius: BorderRadius.circular(18),
+                          color: c.surface,
+                          borderRadius:
+                              BorderRadius.circular(BrandTokens.radiusMd),
                           border: Border.all(color: c.border),
                         ),
                         child: Text(
-                          '${state.totalXp} XP',
+                          economy.isPremium
+                              ? 'Unlimited games'
+                              : '${economy.totalRemaining} ${economy.totalRemaining == 1 ? 'game' : 'games'} left today',
                           style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
                             color: c.primary,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  QuoCompanion(
-                    mood: state.streakDays > 0 ? QuoMood.curious : QuoMood.idle,
-                    message: state.sessionsCompleted == 0
-                        ? 'Ready for a calm 2-minute brain warm-up? Tap Play now below.'
-                        : 'Nice momentum! Today spotlights ${todayFields[0].shortName} & ${todayFields[1].shortName}.',
-                  ),
-                  const SizedBox(height: 18),
-                  Text("Today's 2-minute task",
+                  const SizedBox(height: 22),
+                  Text("Today's Puzzles",
                       style: theme.textTheme.headlineMedium),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   if (twoCol)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -490,19 +414,16 @@ class HomeScreen extends ConsumerWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          flex: 5,
-                          child: habitLedgerCard,
-                        ),
+                        const SizedBox(width: 18),
+                        Expanded(flex: 5, child: weekCard),
                       ],
                     )
                   else ...[
                     heroCard,
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     mysteryCard,
-                    const SizedBox(height: 18),
-                    habitLedgerCard,
+                    const SizedBox(height: 16),
+                    weekCard,
                   ],
                   if (showBannerSlot) const _BannerAdHost(),
                 ],

@@ -156,7 +156,7 @@ class KnowSurfaceCard extends StatelessWidget {
   }
 }
 
-/// Editorial eyebrow label + optional trailing action separated by a crisp rule.
+/// Clean section header with larger readable title and optional trailing action.
 class KnowSectionHeader extends StatelessWidget {
   final String label;
   final Widget? trailing;
@@ -169,28 +169,22 @@ class KnowSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.labelSmall?.copyWith(
-          fontSize: 12.0,
-          letterSpacing: 0.55,
+    final c = context.kc;
+    final style = Theme.of(context).textTheme.titleMedium?.copyWith(
+          color: c.textPrimary,
+          fontWeight: FontWeight.w700,
         );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    if (trailing == null) {
+      return Text(label, style: style);
+    }
+    return Wrap(
+      spacing: 10,
+      runSpacing: 8,
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (trailing == null)
-          Text(label, style: style)
-        else
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(label, style: style),
-              trailing!,
-            ],
-          ),
-        const SizedBox(height: 6),
-        const Divider(height: 1),
+        Text(label, style: style),
+        trailing!,
       ],
     );
   }
@@ -224,7 +218,7 @@ class KnowPrimaryButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
       child: SizedBox(
         width: double.infinity,
-        height: 48,
+        height: 52,
         child: Center(
           child: isLoading
               ? const SizedBox(
@@ -240,7 +234,7 @@ class KnowPrimaryButton extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (icon != null) ...[
-                      Icon(icon, size: 19, color: Colors.white),
+                      Icon(icon, size: 20, color: Colors.white),
                       const SizedBox(width: 8),
                     ],
                     Flexible(
@@ -249,7 +243,7 @@ class KnowPrimaryButton extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 15,
+                          fontSize: 16,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -262,7 +256,7 @@ class KnowPrimaryButton extends StatelessWidget {
   }
 }
 
-/// Streak & freeze status pill adapting cleanly across Light/Dark themes.
+/// Simple readable streak pill adapting cleanly across Light/Dark themes.
 class KnowStreakPill extends StatelessWidget {
   final int days;
   final int freezes;
@@ -278,58 +272,29 @@ class KnowStreakPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.kc;
-    return Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      children: [
-        KnowInteractiveSurface(
-          onTap: onTap,
-          tooltip: 'Streak & freeze status',
-          color: c.amberSoft,
-          borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
-          border: Border.all(color: c.amber.withValues(alpha: 0.45)),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.local_fire_department_rounded,
-                  size: 16, color: c.amber),
-              const SizedBox(width: 4),
-              Text(
-                '$days day${days == 1 ? '' : 's'}',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12.5,
-                  color: c.textPrimary,
-                ),
-              ),
-            ],
+    return KnowInteractiveSurface(
+      onTap: onTap,
+      tooltip: '$days day streak ($freezes streak save${freezes == 1 ? '' : 's'})',
+      color: c.amberSoft,
+      borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
+      border: Border.all(color: c.amber.withValues(alpha: 0.45)),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.local_fire_department_rounded,
+              size: 18, color: c.amber),
+          const SizedBox(width: 6),
+          Text(
+            '$days day streak',
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 14.5,
+              color: c.textPrimary,
+            ),
           ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
-            border: Border.all(color: c.border),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.ac_unit_rounded, size: 15, color: c.primary),
-              const SizedBox(width: 4),
-              Text(
-                '$freezes',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                  color: c.textPrimary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

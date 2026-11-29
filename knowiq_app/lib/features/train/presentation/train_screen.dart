@@ -12,7 +12,7 @@ import '../../session/presentation/question_canvas_screen.dart';
 
 enum _SkillFilter { all, reasoning, memory, spatialSpeed, verbalAudio }
 
-/// Responsive Train Library with live search, category filters, and 1/2/3-col grid.
+/// Clean, easy-to-browse Skills screen for picking any brain game.
 class TrainScreen extends ConsumerStatefulWidget {
   const TrainScreen({super.key});
 
@@ -62,7 +62,7 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
         .where((f) =>
             f.title.toLowerCase().contains(q) ||
             f.summary.toLowerCase().contains(q) ||
-            f.chcMapping.toLowerCase().contains(q))
+            f.shortName.toLowerCase().contains(q))
         .toList();
   }
 
@@ -73,6 +73,7 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
     final theme = Theme.of(context);
     final allowSocial = AdPolicyGuard.canAccessSocialFeatures(state.ageBand);
     final fields = _filteredFields;
+    final timerLocked = state.comfortMode || state.ageBand.isChildOrUnknown;
 
     return SafeArea(
       child: LayoutBuilder(
@@ -89,37 +90,30 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
               child: ListView(
                 padding: EdgeInsets.all(pad),
                 children: [
-                  Text('12 Cognitive Fields',
-                      style: theme.textTheme.headlineMedium),
-                  const SizedBox(height: 4),
+                  Text('Pick a Skill', style: theme.textTheme.headlineMedium),
+                  const SizedBox(height: 6),
                   Text(
-                    'Search, filter by domain, or launch any 2-minute practice set.',
+                    'Choose any topic for a short 5-puzzle practice.',
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _searchCtrl,
-                          onChanged: (v) => setState(() => _searchQuery = v),
-                          decoration: InputDecoration(
-                            hintText: 'Search skills (e.g. memory, spatial)...',
-                            prefixIcon: const Icon(Icons.search_rounded),
-                            suffixIcon: _searchQuery.isEmpty
-                                ? null
-                                : IconButton(
-                                    tooltip: 'Clear search',
-                                    onPressed: () {
-                                      _searchCtrl.clear();
-                                      setState(() => _searchQuery = '');
-                                    },
-                                    icon: const Icon(Icons.close_rounded),
-                                  ),
-                          ),
-                        ),
-                      ),
-                    ],
+                  TextField(
+                    controller: _searchCtrl,
+                    onChanged: (v) => setState(() => _searchQuery = v),
+                    decoration: InputDecoration(
+                      hintText: 'Search skills...',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _searchQuery.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Clear search',
+                              onPressed: () {
+                                _searchCtrl.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                              icon: const Icon(Icons.close_rounded),
+                            ),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Wrap(
@@ -127,11 +121,11 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                     runSpacing: 8,
                     children: [
                       for (final entry in const [
-                        (_SkillFilter.all, 'All 12'),
-                        (_SkillFilter.reasoning, 'Reasoning'),
+                        (_SkillFilter.all, 'All'),
+                        (_SkillFilter.reasoning, 'Logic & Math'),
                         (_SkillFilter.memory, 'Memory'),
-                        (_SkillFilter.spatialSpeed, 'Spatial & Speed'),
-                        (_SkillFilter.verbalAudio, 'Verbal & Audio'),
+                        (_SkillFilter.spatialSpeed, 'Shapes & Speed'),
+                        (_SkillFilter.verbalAudio, 'Words & Sound'),
                       ])
                         ChoiceChip(
                           label: Text(entry.$2),
@@ -144,8 +138,8 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                   const SizedBox(height: 12),
                   KnowSurfaceCard(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
+                      horizontal: 16,
+                      vertical: 12,
                     ),
                     child: Row(
                       children: [
@@ -154,37 +148,31 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                               ? Icons.timer_outlined
                               : Icons.self_improvement_rounded,
                           color: state.effectiveTimedMode ? c.amber : c.emerald,
-                          size: 20,
+                          size: 22,
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 state.effectiveTimedMode
-                                    ? 'Gentle Pacing: 25s guide active'
-                                    : 'Session Pacing: Untimed & Calm',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontSize: 14.5,
-                                ),
+                                    ? '25-second timer: On'
+                                    : '25-second timer: Off',
+                                style: theme.textTheme.titleMedium,
                               ),
                               Text(
-                                (state.comfortMode ||
-                                        state.ageBand.isChildOrUnknown)
-                                    ? 'Locked untimed for Comfort 50+ and youth protection'
-                                    : 'Optional calm 25s cue per puzzle with zero time penalties',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontSize: 12.5,
-                                ),
+                                timerLocked
+                                    ? 'Off for Kid and Big Text modes'
+                                    : 'Turn off to go at your own pace',
+                                style: theme.textTheme.bodyMedium,
                               ),
                             ],
                           ),
                         ),
                         Switch(
                           value: state.effectiveTimedMode,
-                          onChanged: (state.comfortMode ||
-                                  state.ageBand.isChildOrUnknown)
+                          onChanged: timerLocked
                               ? null
                               : (v) => ref
                                   .read(appControllerProvider.notifier)
@@ -194,22 +182,25 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                     ),
                   ),
                   if (allowSocial) ...[
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                     KnowSurfaceCard(
                       color: c.primarySoft,
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
                       child: Row(
                         children: [
                           Container(
-                            width: 40,
-                            height: 40,
+                            width: 42,
+                            height: 42,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: c.primary,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Icon(Icons.group_rounded,
-                                color: Colors.white, size: 20),
+                                color: Colors.white, size: 22),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -217,13 +208,12 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Invite-Code Friend Challenges (13+)',
+                                  'Play with a friend',
                                   style: theme.textTheme.titleMedium,
                                 ),
                                 Text(
-                                  'Private equivalent-task challenges with zero open chat.',
-                                  style: theme.textTheme.bodyMedium
-                                      ?.copyWith(fontSize: 12.5),
+                                  'Share a daily puzzle code',
+                                  style: theme.textTheme.bodyMedium,
                                 ),
                               ],
                             ),
@@ -232,13 +222,13 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                           FilledButton(
                             onPressed: () =>
                                 _openChallengeDialog(context, ref, state),
-                            child: const Text('Challenge'),
+                            child: const Text('Play'),
                           ),
                         ],
                       ),
                     ),
                   ],
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   if (fields.isEmpty)
                     KnowSurfaceCard(
                       child: Column(
@@ -246,7 +236,7 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                           Icon(Icons.search_off_rounded,
                               size: 36, color: c.textSecondary),
                           const SizedBox(height: 8),
-                          Text('No matching cognitive fields',
+                          Text('No skills found',
                               style: theme.textTheme.titleMedium),
                           const SizedBox(height: 4),
                           TextButton(
@@ -257,7 +247,7 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                                 _searchQuery = '';
                               });
                             },
-                            child: const Text('Reset filters'),
+                            child: const Text('Show all skills'),
                           ),
                         ],
                       ),
@@ -303,30 +293,30 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
     await showKnowDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Seeded Friend Challenge (13+)'),
+        title: const Text('Play with a friend'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Your shareable daily seed: $myCode'),
-            const SizedBox(height: 8),
+            Text('Your code today: $myCode'),
+            const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: myCode));
                 if (ctx.mounted) {
                   ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(content: Text('Copied $myCode to clipboard.')),
+                    SnackBar(content: Text('Copied $myCode')),
                   );
                 }
               },
               icon: const Icon(Icons.copy_rounded, size: 18),
-              label: const Text('Copy challenge code'),
+              label: const Text('Copy code'),
             ),
             const SizedBox(height: 14),
             TextField(
               controller: codeCtrl,
               decoration: const InputDecoration(
-                labelText: "Enter a friend's seed code",
+                labelText: "Or enter a friend's code",
                 hintText: 'e.g. KNQ-20261129',
               ),
             ),
@@ -360,14 +350,14 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                         builder: (_) => QuestionCanvasScreen(
                           items: items,
                           isBaseline: false,
-                          sessionTitle: 'Challenge ($raw)',
+                          sessionTitle: 'Friend Game',
                           untimed: !state.effectiveTimedMode,
                         ),
                       ),
                     );
                   }
                 : null,
-            child: const Text('Play Seed'),
+            child: const Text('Play'),
           ),
         ],
       ),
@@ -400,7 +390,6 @@ class _FieldLibraryCard extends ConsumerWidget {
     final c = context.kc;
     final state = ref.watch(appControllerProvider);
     final tier = state.fieldTiers[field] ?? 2;
-    final estimate = state.fieldEstimates[field];
     final theme = Theme.of(context);
 
     return KnowSurfaceCard(
@@ -429,28 +418,18 @@ class _FieldLibraryCard extends ConsumerWidget {
             }
           : null,
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: c.primarySoft,
-                  borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
-                ),
-                child: Icon(_iconFor(field), size: 19, color: c.primary),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                field.id.toString().padLeft(2, '0'),
-                style: theme.textTheme.labelSmall?.copyWith(fontSize: 10),
-              ),
-            ],
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: c.primarySoft,
+              borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
+            ),
+            child: Icon(_iconFor(field), size: 22, color: c.primary),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -459,49 +438,24 @@ class _FieldLibraryCard extends ConsumerWidget {
                 const SizedBox(height: 3),
                 Text(
                   field.summary,
-                  style: theme.textTheme.bodyMedium?.copyWith(fontSize: 13),
+                  style: theme.textTheme.bodyMedium,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: c.surfaceSubtle,
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: c.border),
-                      ),
-                      child: Text(
-                        'Tier $tier/5',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: c.primary,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      'Index ${estimate?.practiceIndex ?? 100}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: c.emerald,
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 6),
+                Text(
+                  'Level $tier',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: c.primary,
+                  ),
                 ),
               ],
             ),
           ),
-          Icon(Icons.chevron_right_rounded, color: c.textSecondary),
+          const SizedBox(width: 6),
+          Icon(Icons.chevron_right_rounded, color: c.textSecondary, size: 24),
         ],
       ),
     );

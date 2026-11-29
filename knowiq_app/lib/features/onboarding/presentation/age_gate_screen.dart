@@ -3,14 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/brand_tokens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/know_components.dart';
-import '../../../core/widgets/quo_companion.dart';
 import '../../app_state/app_controller.dart';
 import '../../cognitive_engine/domain/cognitive_field.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
 import '../../session/presentation/question_canvas_screen.dart';
 
-/// Neutral Age Screen (Mockup 1): starts strictly with empty '--' state
-/// and adapts cleanly from 320px mobile to 1920px split desktop.
+/// Clean, simple age picker starting blank ('--') so any age group can get started easily.
 class AgeGateScreen extends ConsumerStatefulWidget {
   const AgeGateScreen({super.key});
 
@@ -19,7 +17,7 @@ class AgeGateScreen extends ConsumerStatefulWidget {
 }
 
 class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
-  int? _selectedAge; // Strictly null on load -> displays '--'
+  int? _selectedAge;
 
   void _stepAge(int delta) {
     setState(() {
@@ -38,14 +36,14 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
   }
 
   String _previewText(int? age) {
-    if (age == null) return 'Select an age to configure safety & puzzle tiers';
+    if (age == null) return 'Tap an age or use - and +';
     final band = AgeBand.fromAge(age);
     return switch (band) {
-      AgeBand.childUnder13 => 'Child-Safe Sandbox • Zero ads • Parent-friendly',
-      AgeBand.teen13To17 => 'Teen Privacy Mode • Invite challenges • Non-targeted',
-      AgeBand.adult50Plus => 'Comfort Mode Enabled • Large text • Untimed option',
-      AgeBand.adult18Plus => 'Full 12-Skill Studio • Optional rewarded tries',
-      AgeBand.unknown => 'Select an age',
+      AgeBand.childUnder13 => 'Kid mode: No ads and calm pace',
+      AgeBand.teen13To17 => 'Teen mode: Safe privacy, no ad tracking',
+      AgeBand.adult50Plus => '50+ mode: Bigger text and no timer',
+      AgeBand.adult18Plus => 'Adult mode: All puzzles unlocked',
+      AgeBand.unknown => 'Tap an age',
     };
   }
 
@@ -86,28 +84,20 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                     Text('KnowIQ?', style: theme.textTheme.titleLarge),
                   ],
                 ),
-                SizedBox(height: isWide ? 24 : 14),
+                SizedBox(height: isWide ? 24 : 18),
                 Text(
-                  'Who is playing today?',
+                  'How old are you?',
                   style: theme.textTheme.headlineMedium?.copyWith(
-                    fontSize: isWide ? 32 : null,
+                    fontSize: isWide ? 34 : 28,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Text(
-                  'Pick an age. This configures age-appropriate puzzles, privacy safeguards, and ad restrictions.',
+                  'We use this to pick safe, age-friendly puzzles for you.',
                   style: theme.textTheme.bodyLarge?.copyWith(
                     color: c.textSecondary,
                   ),
                 ),
-                if (isWide) ...[
-                  const SizedBox(height: 22),
-                  const QuoCompanion(
-                    mood: QuoMood.curious,
-                    message:
-                        'Under-13 profiles are strictly ad-free with no public sharing. All settings stay adjustable.',
-                  ),
-                ],
               ],
             );
 
@@ -117,28 +107,21 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
               children: [
                 KnowSurfaceCard(
                   padding: EdgeInsets.symmetric(
-                    vertical: isWide ? 24 : 18,
-                    horizontal: w < 360 ? 12 : 18,
+                    vertical: isWide ? 28 : 22,
+                    horizontal: w < 360 ? 14 : 20,
                   ),
                   child: Column(
                     children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        alignment: WrapAlignment.center,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          _AgeStepButton(
-                            label: '-5',
-                            onTap: () => _stepAge(-5),
-                          ),
                           _AgeStepButton(
                             tooltip: 'Decrease age by 1',
                             icon: Icons.remove_rounded,
                             onTap: () => _stepAge(-1),
                           ),
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
                             child: Semantics(
                               label: _selectedAge == null
                                   ? 'Age not selected'
@@ -150,7 +133,7 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                                   key: ValueKey(_selectedAge),
                                   style:
                                       theme.textTheme.headlineMedium?.copyWith(
-                                    fontSize: 38,
+                                    fontSize: 44,
                                     color: _selectedAge == null
                                         ? c.textSecondary
                                         : c.primary,
@@ -165,36 +148,36 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                             icon: Icons.add_rounded,
                             onTap: () => _stepAge(1),
                           ),
-                          _AgeStepButton(
-                            label: '+5',
-                            onTap: () => _stepAge(5),
-                          ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 20),
                       Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                        spacing: 10,
+                        runSpacing: 10,
                         alignment: WrapAlignment.center,
                         children: [
                           for (final preset in [8, 15, 25, 42, 62])
                             ChoiceChip(
-                              label: Text('$preset'),
+                              label: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 4),
+                                child: Text('$preset'),
+                              ),
                               selected: _selectedAge == preset,
                               onSelected: (_) =>
                                   setState(() => _selectedAge = preset),
                             ),
                         ],
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 18),
                       AnimatedSwitcher(
                         duration: const Duration(milliseconds: 180),
                         child: Container(
                           key: ValueKey(_previewText(_selectedAge)),
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 9,
+                            horizontal: 14,
+                            vertical: 11,
                           ),
                           decoration: BoxDecoration(
                             color: c.primarySoft,
@@ -213,8 +196,14 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 12),
+                Text(
+                  'Saved only on this device. Kids under 13 never see ads.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium,
+                ),
                 if (isWide) ...[
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
                   KnowPrimaryButton(
                     label: 'Continue',
                     onPressed: _selectedAge == null ? null : _continue,
@@ -226,7 +215,7 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
             if (isWide) {
               return Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 980),
+                  constraints: const BoxConstraints(maxWidth: 940),
                   child: Padding(
                     padding: EdgeInsets.all(pad),
                     child: Row(
@@ -245,7 +234,8 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
             return Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
-                    maxWidth: BrandTokens.maxMobileColumnWidth),
+                  maxWidth: BrandTokens.maxMobileColumnWidth,
+                ),
                 child: Padding(
                   padding: EdgeInsets.all(pad),
                   child: Column(
@@ -255,20 +245,15 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              const SizedBox(height: 8),
                               brandIntro,
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 22),
                               pickerCard,
-                              const SizedBox(height: 14),
-                              const QuoCompanion(
-                                mood: QuoMood.idle,
-                                message:
-                                    'Age profiles stay on your device. Under-13 is strictly ad-free; 50+ enables Comfort typography.',
-                              ),
                             ],
                           ),
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                       KnowPrimaryButton(
                         label: 'Continue',
                         onPressed: _selectedAge == null ? null : _continue,
@@ -285,7 +270,7 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
   }
 }
 
-/// Free Starting Snapshot onboarding & result screen (Mockup 3).
+/// Simple, friendly onboarding screen for the optional starting skill check.
 class BaselineIntroAndResultScreen extends ConsumerWidget {
   const BaselineIntroAndResultScreen({super.key});
 
@@ -303,7 +288,7 @@ class BaselineIntroAndResultScreen extends ConsumerWidget {
               final pad = KnowLayout.pagePadding(constraints.maxWidth);
               return Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
+                  constraints: const BoxConstraints(maxWidth: 520),
                   child: Padding(
                     padding: EdgeInsets.all(pad),
                     child: Column(
@@ -314,88 +299,61 @@ class BaselineIntroAndResultScreen extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 14),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 5,
+                                    horizontal: 12,
+                                    vertical: 6,
                                   ),
                                   decoration: BoxDecoration(
                                     color: c.emeraldSoft,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
-                                    'FREE BASELINE CHECK',
+                                    'Free Check',
                                     style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.6,
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
                                       color: c.emerald,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 14),
                                 Text(
-                                  'Your Starting Snapshot',
+                                  'Quick Skill Check',
                                   style: theme.textTheme.headlineMedium,
                                 ),
                                 const SizedBox(height: 10),
                                 Text(
-                                  'Solve a short untimed check across all 12 cognitive skills to calibrate your starting baseline. Results are 100% free — no sign-up or ads.',
-                                  style: theme.textTheme.bodyLarge,
-                                ),
-                                const SizedBox(height: 18),
-                                KnowSurfaceCard(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Icon(Icons.verified_user_outlined,
-                                              color: c.emerald),
-                                          const SizedBox(width: 10),
-                                          Expanded(
-                                            child: Text(
-                                              'Honest Practice Measurement',
-                                              style:
-                                                  theme.textTheme.titleMedium,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        '${BrandTokens.clinicalDisclaimer} Scores display a 95% confidence range rather than a single fixed label.',
-                                        style: theme.textTheme.bodyMedium,
-                                      ),
-                                    ],
+                                  'Try 24 simple puzzles with no timer so we can match your level.',
+                                  style: theme.textTheme.bodyLarge?.copyWith(
+                                    color: c.textSecondary,
                                   ),
                                 ),
-                                const SizedBox(height: 14),
+                                const SizedBox(height: 22),
                                 KnowSurfaceCard(
                                   padding: EdgeInsets.zero,
                                   child: Column(
-                                    children: [
-                                      _ProtocolRow(
-                                        index: '01',
-                                        title: '12 Cognitive Domains',
+                                    children: const [
+                                      _SimpleFeatureRow(
+                                        icon: Icons.timer_off_outlined,
+                                        title: 'No timer',
                                         subtitle:
-                                            '2 quick items per domain (reasoning, memory, spatial, verbal, speed)',
+                                            'Take all the time you need.',
                                       ),
-                                      const Divider(height: 1),
-                                      _ProtocolRow(
-                                        index: '02',
-                                        title: 'Untimed Calibration',
+                                      Divider(height: 1),
+                                      _SimpleFeatureRow(
+                                        icon: Icons.grid_view_rounded,
+                                        title: 'All 12 skills',
                                         subtitle:
-                                            'Zero timer pressure or failure penalties during your starting check',
+                                            'Logic, memory, numbers, and words.',
                                       ),
-                                      const Divider(height: 1),
-                                      _ProtocolRow(
-                                        index: '03',
-                                        title: 'On-Device Estimation',
+                                      Divider(height: 1),
+                                      _SimpleFeatureRow(
+                                        icon: Icons.lock_outline_rounded,
+                                        title: 'Private',
                                         subtitle:
-                                            '2PL IRT confidence intervals stored privately on your device',
+                                            'Results stay only on your phone.',
                                       ),
                                     ],
                                   ),
@@ -404,9 +362,9 @@ class BaselineIntroAndResultScreen extends ConsumerWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 14),
                         KnowPrimaryButton(
-                          label: 'Start Baseline Check (24 items)',
+                          label: 'Start Quick Check',
                           icon: Icons.play_arrow_rounded,
                           onPressed: () {
                             final items = ref
@@ -417,16 +375,17 @@ class BaselineIntroAndResultScreen extends ConsumerWidget {
                                 builder: (_) => QuestionCanvasScreen(
                                   items: items,
                                   isBaseline: true,
-                                  sessionTitle: 'Starting Snapshot',
+                                  sessionTitle: 'Quick Skill Check',
                                   untimed: true,
                                 ),
                               ),
                             );
                           },
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                         SizedBox(
                           width: double.infinity,
+                          height: 46,
                           child: TextButton(
                             onPressed: () {
                               ref
@@ -438,7 +397,12 @@ class BaselineIntroAndResultScreen extends ConsumerWidget {
                                   );
                             },
                             child: const Text(
-                                'Skip for now and jump to daily task'),
+                              'Skip and play now',
+                              style: TextStyle(
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -458,7 +422,7 @@ class BaselineIntroAndResultScreen extends ConsumerWidget {
   }
 }
 
-/// Free Starting Point result screen (Mockup 3) — zero paywall or ad gate.
+/// Plain-language result summary after completing the quick check.
 class StartingPointResultScreen extends ConsumerWidget {
   final VoidCallback onStartFirstTask;
   const StartingPointResultScreen({
@@ -486,7 +450,7 @@ class StartingPointResultScreen extends ConsumerWidget {
             final pad = KnowLayout.pagePadding(constraints.maxWidth);
             return Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
+                constraints: const BoxConstraints(maxWidth: 520),
                 child: Padding(
                   padding: EdgeInsets.all(pad),
                   child: Column(
@@ -497,14 +461,15 @@ class StartingPointResultScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Your starting point',
+                              const SizedBox(height: 10),
+                              Text('You are all set!',
                                   style: theme.textTheme.headlineMedium),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 18),
                               KnowSurfaceCard(
                                 child: Column(
                                   children: [
                                     Text(
-                                      'Estimated practice range (beta)',
+                                      'Your starting level',
                                       style: theme.textTheme.bodyMedium,
                                     ),
                                     const SizedBox(height: 6),
@@ -512,54 +477,46 @@ class StartingPointResultScreen extends ConsumerWidget {
                                       '${overall.rangeLow}–${overall.rangeHigh}',
                                       style: theme.textTheme.headlineMedium
                                           ?.copyWith(
-                                        fontSize: 38,
+                                        fontSize: 40,
                                         color: c.primary,
                                       ),
                                     ),
-                                    const SizedBox(height: 6),
+                                    const SizedBox(height: 8),
                                     Text(
-                                      'A short check cannot give one exact number. ${BrandTokens.clinicalDisclaimer}',
+                                      BrandTokens.clinicalDisclaimer,
                                       textAlign: TextAlign.center,
                                       style: theme.textTheme.bodyMedium,
                                     ),
                                   ],
                                 ),
                               ),
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 16),
                               KnowSurfaceCard(
                                 child: Column(
                                   children: [
-                                    for (final f in [
-                                      ...top,
-                                      opportunity
-                                    ]) ...[
+                                    for (final f in [...top, opportunity]) ...[
                                       _SkillQuickRow(
                                         field: f,
                                         progress: state.fieldEstimates[f]
                                                 ?.normalizedProgress ??
                                             0.5,
                                         tag: f == opportunity
-                                            ? 'Room to grow'
-                                            : 'Strength',
+                                            ? 'Practice next'
+                                            : 'Strong skill',
                                       ),
                                       if (f != opportunity)
-                                        const SizedBox(height: 12),
+                                        const SizedBox(height: 14),
                                     ],
                                   ],
                                 ),
-                              ),
-                              const SizedBox(height: 14),
-                              Text(
-                                '${opportunity.title} is your biggest opportunity. Start there with a calm 2-minute task.',
-                                style: theme.textTheme.bodyMedium,
                               ),
                             ],
                           ),
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
                       KnowPrimaryButton(
-                        label: 'Start my first task',
+                        label: 'Go to Home',
                         onPressed: onStartFirstTask,
                       ),
                     ],
@@ -601,7 +558,7 @@ class _SkillQuickRow extends StatelessWidget {
             Text(tag, style: Theme.of(context).textTheme.bodyMedium),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: LinearProgressIndicator(
@@ -617,15 +574,13 @@ class _SkillQuickRow extends StatelessWidget {
 }
 
 class _AgeStepButton extends StatelessWidget {
-  final String? label;
-  final IconData? icon;
-  final String? tooltip;
+  final IconData icon;
+  final String tooltip;
   final VoidCallback onTap;
 
   const _AgeStepButton({
-    this.label,
-    this.icon,
-    this.tooltip,
+    required this.icon,
+    required this.tooltip,
     required this.onTap,
   });
 
@@ -637,35 +592,26 @@ class _AgeStepButton extends StatelessWidget {
       tooltip: tooltip,
       color: c.surfaceSubtle,
       hoverColor: c.primarySoft,
-      borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
+      borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
       border: Border.all(color: c.borderStrong),
       child: SizedBox(
-        width: 44,
-        height: 44,
+        width: 52,
+        height: 52,
         child: Center(
-          child: label != null
-              ? Text(
-                  label!,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
-                    color: c.textPrimary,
-                  ),
-                )
-              : Icon(icon, size: 20, color: c.primary),
+          child: Icon(icon, size: 24, color: c.primary),
         ),
       ),
     );
   }
 }
 
-class _ProtocolRow extends StatelessWidget {
-  final String index;
+class _SimpleFeatureRow extends StatelessWidget {
+  final IconData icon;
   final String title;
   final String subtitle;
 
-  const _ProtocolRow({
-    required this.index,
+  const _SimpleFeatureRow({
+    required this.icon,
     required this.title,
     required this.subtitle,
   });
@@ -675,25 +621,27 @@ class _ProtocolRow extends StatelessWidget {
     final c = context.kc;
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            index,
-            style: theme.textTheme.labelSmall?.copyWith(color: c.primary),
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: c.primarySoft,
+              borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
+            ),
+            child: Icon(icon, size: 22, color: c.primary),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: theme.textTheme.titleMedium),
                 const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12.5),
-                ),
+                Text(subtitle, style: theme.textTheme.bodyMedium),
               ],
             ),
           ),

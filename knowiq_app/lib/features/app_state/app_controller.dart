@@ -136,26 +136,26 @@ class AppState {
     return [
       AchievementBadge(
         id: 'first_session',
-        title: 'First Spark',
-        subtitle: 'Complete your first workout',
+        title: 'First Game',
+        subtitle: 'Finish your first brain workout',
         unlocked: sessionsCompleted >= 1,
       ),
       AchievementBadge(
         id: 'mystery_solver',
         title: 'Mystery Solver',
-        subtitle: 'Finish a Daily Mystery Puzzle',
+        subtitle: 'Finish a Daily Mystery',
         unlocked: dailyMysteryCompleted,
       ),
       AchievementBadge(
         id: 'all_12',
-        title: '12-Skill Explorer',
-        subtitle: 'Practice all 12 cognitive fields ($exploredCount/12)',
+        title: 'All 12 Skills',
+        subtitle: 'Try all 12 skills ($exploredCount of 12)',
         unlocked: exploredCount >= 12,
       ),
       AchievementBadge(
         id: 'xp_100',
-        title: 'Momentum Builder',
-        subtitle: 'Earn 100+ practice XP',
+        title: '100 Points',
+        subtitle: 'Earn 100 practice points',
         unlocked: totalXp >= 100,
       ),
     ];

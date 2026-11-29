@@ -28,10 +28,10 @@ abstract final class BrandTokens {
   static const String primaryLogoAsset = 'assets/images/neon_brainbulb_logo.png';
   static const String altLogoAsset = 'assets/images/glowing_brain_icon.png';
 
-  // Policy-safe growth mindset copy (FTC Lumosity & India CCPA Dark Patterns compliant)
+  // Policy-safe plain-language copy
   static const String clinicalDisclaimer =
-      'Practice estimate for personal tracking — not a clinical or certified IQ test.';
-  static const String neutralDismissLabel = 'Not now';
+      'For fun & daily practice — not a medical or IQ test.';
+  static const String neutralDismissLabel = 'Cancel';
   static const String welcomeBackMessage =
-      'Welcome back. Your progress and mistakes notebook are right here.';
+      'Welcome back! Pick up right where you left off.';
 }

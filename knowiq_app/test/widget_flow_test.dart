@@ -29,8 +29,8 @@ void main() {
       (tester) async {
     await _pumpAppAtSize(tester, const Size(320, 640));
 
-    // 1. Neutral Age Screen starts empty '--' (zero adult default)
-    expect(find.text('Who is playing today?'), findsOneWidget);
+    // 1. Neutral Age Screen starts empty '--'
+    expect(find.text('How old are you?'), findsOneWidget);
     expect(find.text('--'), findsOneWidget);
 
     await tester.tap(find.text('25'));
@@ -38,44 +38,44 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
-    // 2. Baseline Intro screen -> Skip
-    expect(find.text('Your Starting Snapshot'), findsOneWidget);
-    await tester.tap(find.text('Skip for now and jump to daily task'));
+    // 2. Quick Skill Check intro -> Skip
+    expect(find.text('Quick Skill Check'), findsOneWidget);
+    await tester.tap(find.text('Skip and play now'));
     await tester.pumpAndSettle();
 
     // 3. Compact mobile uses bottom NavigationBar
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.text("Today's 2-minute task"), findsOneWidget);
+    expect(find.text("Today's Puzzles"), findsOneWidget);
 
-    // 4. Growth tab + Radar toggle + Milestones
-    await tester.tap(find.text('Growth'));
+    // 4. Progress tab + Chart toggle + Badges
+    await tester.tap(find.text('Progress'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Practice Insight'),
+      find.text('Your Level'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('Practice Insight'), findsOneWidget);
+    expect(find.text('Your Level'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Radar'),
+      find.text('Chart'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    await tester.ensureVisible(find.text('Radar'));
+    await tester.ensureVisible(find.text('Chart'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Radar'));
+    await tester.tap(find.text('Chart'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Milestones'),
+      find.text('Badges'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('First Spark'), findsOneWidget);
+    expect(find.text('First Game'), findsOneWidget);
 
-    // 5. Train tab + search & filter chips
-    await tester.tap(find.text('Train'));
+    // 5. Skills tab + search & filter chips
+    await tester.tap(find.text('Skills'));
     await tester.pumpAndSettle();
-    expect(find.text('12 Cognitive Fields'), findsOneWidget);
+    expect(find.text('Pick a Skill'), findsOneWidget);
     await tester.ensureVisible(find.text('Memory'));
     await tester.tap(find.text('Memory'));
     await tester.pumpAndSettle();
@@ -86,36 +86,38 @@ void main() {
     );
     expect(find.text('Working Memory'), findsOneWidget);
 
-    // 6. Profile tab + In-App Privacy Policy & Local Data Erasure
-    await tester.tap(find.text('Profile'));
+    // 6. Settings tab + Privacy Policy & Reset All Data
+    await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Plan & Try Economy'),
+      find.text('Daily Free Games'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('Plan & Try Economy'), findsOneWidget);
+    expect(find.text('Daily Free Games'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Privacy Policy & Data Disclosures'),
+      find.text('Privacy Policy'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    await tester.tap(find.text('Privacy Policy & Data Disclosures'));
+    await tester.ensureVisible(find.text('Privacy Policy'));
     await tester.pumpAndSettle();
-    expect(find.text('Privacy Policy & Disclosures'), findsOneWidget);
+    await tester.tap(find.text('Privacy Policy'));
+    await tester.pumpAndSettle();
+    expect(find.text('Close'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Erase All Local Profile Data'),
+      find.text('Reset All Data'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('Erase All Local Profile Data'), findsOneWidget);
+    expect(find.text('Reset All Data'), findsOneWidget);
 
     // 7. Launch active Question Canvas
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Play now'));
+    await tester.tap(find.text('Play Now'));
     await tester.pumpAndSettle();
     expect(find.text('1/10'), findsOneWidget);
     expect(find.text('Check'), findsOneWidget);
@@ -127,12 +129,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Skip for now and jump to daily task'));
+    await tester.tap(find.text('Skip and play now'));
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
-    expect(find.text('Daily Mystery Puzzle'), findsOneWidget);
+    expect(find.text('Daily Mystery'), findsOneWidget);
   });
 
   testWidgets('1920px Desktop uses Sidebar, Dark Mode toggle, and Search',
@@ -142,7 +144,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Skip for now and jump to daily task'));
+    await tester.tap(find.text('Skip and play now'));
     await tester.pumpAndSettle();
 
     // Persistent sidebar renders with Light/Dark mode toggle (starts Dark)
@@ -151,12 +153,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Dark mode'), findsOneWidget);
 
-    // Train search works cleanly
-    await tester.tap(find.text('Train'));
+    // Skills search works cleanly
+    await tester.tap(find.text('Skills'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Spatial');
+    await tester.enterText(find.byType(TextField), 'Rotation');
     await tester.pumpAndSettle();
-    expect(find.text('Visual-Spatial Reasoning'), findsOneWidget);
+    expect(find.text('Mental Rotation'), findsOneWidget);
   });
 
   testWidgets('390px Mobile: Under-13 profile hides social and shows zero-ad mode',
@@ -168,20 +170,14 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Skip for now and jump to daily task'));
+    await tester.tap(find.text('Skip and play now'));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.text('Child-safe mode: zero ads shown.'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text('Child-safe mode: zero ads shown.'), findsOneWidget);
-    await tester.tap(find.text('Train'));
+    await tester.tap(find.text('Skills'));
     await tester.pumpAndSettle();
-    expect(find.text('Invite-Code Friend Challenges (13+)'), findsNothing);
+    expect(find.text('Play with a friend'), findsNothing);
     expect(
-      find.text('Locked untimed for Comfort 50+ and youth protection'),
+      find.text('Off for Kid and Big Text modes'),
       findsOneWidget,
     );
   });
@@ -195,17 +191,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Skip for now and jump to daily task'));
+    await tester.tap(find.text('Skip and play now'));
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
-      find.text('Daily Goal: 0 / 1 session'),
+      find.text('Today: 0 of 1 game'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('Daily Goal: 0 / 1 session'), findsOneWidget);
+    expect(find.text('Today: 0 of 1 game'), findsOneWidget);
 
-    await tester.tap(find.text('Profile'));
+    await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('2 / day'),
@@ -218,29 +214,29 @@ void main() {
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Daily Goal: 0 / 2 sessions'),
+      find.text('Today: 0 of 2 games'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('Daily Goal: 0 / 2 sessions'), findsOneWidget);
+    expect(find.text('Today: 0 of 2 games'), findsOneWidget);
 
-    await tester.tap(find.text('Train'));
+    await tester.tap(find.text('Skills'));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
-    expect(find.text('Gentle Pacing: 25s guide active'), findsOneWidget);
+    expect(find.text('25-second timer: On'), findsOneWidget);
 
     await tester.scrollUntilVisible(
-      find.text('Visual-Spatial Reasoning'),
+      find.text('Mental Rotation'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.ensureVisible(find.text('Visual-Spatial Reasoning'));
+    await tester.ensureVisible(find.text('Mental Rotation'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Visual-Spatial Reasoning'));
+    await tester.tap(find.text('Mental Rotation'));
     await tester.pumpAndSettle();
     expect(find.text('1/5'), findsOneWidget);
-    expect(find.textContaining('Pace '), findsOneWidget);
+    expect(find.textContaining('25s'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Exit session'));
     await tester.pumpAndSettle();

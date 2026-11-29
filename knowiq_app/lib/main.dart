@@ -99,19 +99,19 @@ class _MainTabShellState extends ConsumerState<MainTabShell> {
       activeIcon: Icons.home_rounded,
     ),
     (
-      label: 'Train',
+      label: 'Skills',
       icon: Icons.grid_view_outlined,
       activeIcon: Icons.grid_view_rounded,
     ),
     (
-      label: 'Growth',
+      label: 'Progress',
       icon: Icons.show_chart_outlined,
       activeIcon: Icons.show_chart_rounded,
     ),
     (
-      label: 'Profile',
-      icon: Icons.person_outline_rounded,
-      activeIcon: Icons.person_rounded,
+      label: 'Settings',
+      icon: Icons.settings_outlined,
+      activeIcon: Icons.settings_rounded,
     ),
   ];
 
@@ -334,7 +334,7 @@ class _DesktopSidebar extends StatelessWidget {
                         Text(
                           destinations[i].label,
                           style: TextStyle(
-                            fontSize: 14.5,
+                            fontSize: 15.5,
                             fontWeight: selectedIndex == i
                                 ? FontWeight.w700
                                 : FontWeight.w500,
@@ -359,47 +359,52 @@ class _DesktopSidebar extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '${state.streakDays}d streak',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: c.amber,
-                            fontSize: 13,
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        alignment: WrapAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '${state.streakDays}d streak',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: c.amber,
+                              fontSize: 14,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${state.totalXp} XP',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: c.primary,
-                            fontSize: 13,
+                          Text(
+                            '${state.totalXp} pts',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: c.primary,
+                              fontSize: 14,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 8),
                     InkWell(
                       borderRadius: BorderRadius.circular(8),
                       onTap: onToggleTheme,
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        padding: const EdgeInsets.symmetric(vertical: 6),
                         child: Row(
                           children: [
                             Icon(
                               state.darkMode
                                   ? Icons.light_mode_outlined
                                   : Icons.dark_mode_outlined,
-                              size: 16,
+                              size: 18,
                               color: c.textSecondary,
                             ),
                             const SizedBox(width: 8),
                             Text(
                               state.darkMode ? 'Light mode' : 'Dark mode',
                               style: theme.textTheme.bodyMedium
-                                  ?.copyWith(fontSize: 12.5),
+                                  ?.copyWith(fontSize: 14.5),
                             ),
                           ],
                         ),

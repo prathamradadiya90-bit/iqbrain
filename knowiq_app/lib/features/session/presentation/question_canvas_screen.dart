@@ -7,7 +7,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/sound_fx_service.dart';
 import '../../../core/widgets/confetti_burst.dart';
 import '../../../core/widgets/know_components.dart';
-import '../../../core/widgets/quo_companion.dart';
 import '../../app_state/app_controller.dart';
 import '../../cognitive_engine/domain/cognitive_field.dart';
 import '../../cognitive_engine/domain/irt_engine.dart';
@@ -246,9 +245,9 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
     showKnowDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Report this question'),
-        content: Text(
-          'Flag item ${_current.itemId} for expert review if wording, visuals, or answer keys seem unclear.',
+        title: const Text('Report puzzle'),
+        content: const Text(
+          'Let us know if this puzzle looks confusing or broken.',
         ),
         actions: [
           TextButton(
@@ -260,12 +259,11 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
               Navigator.of(ctx).pop();
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content:
-                      Text('Thanks — flagged for our content review queue.'),
+                  content: Text('Thanks! Report saved.'),
                 ),
               );
             },
-            child: const Text('Submit Flag'),
+            child: const Text('Report'),
           ),
         ],
       ),
@@ -359,18 +357,16 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                               const SizedBox(width: 10),
                               Text(
                                 '${_index + 1}/${widget.items.length}',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
+                                style: theme.textTheme.titleMedium,
                               ),
                               IconButton(
-                                tooltip: 'Report this question',
+                                tooltip: 'Report puzzle',
                                 onPressed: _reportQuestion,
-                                icon: const Icon(Icons.flag_outlined, size: 20),
+                                icon: const Icon(Icons.flag_outlined, size: 22),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 8),
                           Wrap(
                             spacing: 8,
                             runSpacing: 6,
@@ -386,7 +382,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                   label: Text(
                                     _paceElapsed
                                         ? 'Take your time'
-                                        : 'Pace ${_secondsLeft}s',
+                                        : '${_secondsLeft}s',
                                     style: TextStyle(
                                       fontWeight: FontWeight.w700,
                                       color: _paceElapsed
@@ -400,7 +396,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                 Chip(
                                   backgroundColor: c.amberSoft,
                                   label: Text(
-                                    'Combo ×$_combo',
+                                    '$_combo in a row!',
                                     style: TextStyle(
                                       fontWeight: FontWeight.w800,
                                       color: c.textPrimary,
@@ -468,8 +464,8 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                       padding: const EdgeInsets.symmetric(
                                           vertical: 20),
                                       child: Text(
-                                        'Watch closely — spotlighting each token...',
-                                        style: theme.textTheme.bodyMedium,
+                                        'Watch and remember...',
+                                        style: theme.textTheme.bodyLarge,
                                       ),
                                     )
                                   else if ((_current.mechanic ==
@@ -632,14 +628,13 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         duration: const Duration(seconds: 2),
-                                        content: Text(
-                                            'Read aloud: ${_current.prompt}'),
+                                        content: Text(_current.prompt),
                                       ),
                                     );
                                   },
                                   icon: const Icon(Icons.volume_up_rounded,
-                                      size: 18),
-                                  label: const Text('Read aloud'),
+                                      size: 20),
+                                  label: const Text('Read'),
                                 ),
                                 TextButton.icon(
                                   onPressed: () =>
@@ -744,8 +739,8 @@ class _StimulusView extends StatelessWidget {
           children: [
             if (isMemoryFlashing) ...[
               Text(
-                'Token ${memorySpotlightIdx + 1} of ${tokens.length}',
-                style: Theme.of(context).textTheme.bodyMedium,
+                '${memorySpotlightIdx + 1} of ${tokens.length}',
+                style: Theme.of(context).textTheme.bodyLarge,
               ),
               const SizedBox(height: 12),
               AnimatedSwitcher(
@@ -790,7 +785,7 @@ class _StimulusView extends StatelessWidget {
               TextButton.icon(
                 onPressed: onReplayMemory,
                 icon: const Icon(Icons.replay_rounded),
-                label: const Text('Flash spotlight again'),
+                label: const Text('Show again'),
               ),
           ],
         ),
@@ -900,7 +895,7 @@ class _AnimatedAudioContourCardState extends State<_AnimatedAudioContourCard> {
         children: [
           _ToneBars(
             steps: widget.steps,
-            label: 'Pitch Contour',
+            label: 'Sound notes',
             activeIndex: _activeIdx,
           ),
           const SizedBox(height: 12),
@@ -911,10 +906,10 @@ class _AnimatedAudioContourCardState extends State<_AnimatedAudioContourCard> {
             ),
             label: Text(
               _playing
-                  ? 'Playing tones...'
+                  ? 'Playing...'
                   : widget.soundEnabled
-                      ? 'Play 4-note tones'
-                      : 'Animate contour (Sound muted)',
+                      ? 'Play sounds'
+                      : 'Show notes (muted)',
             ),
           ),
         ],
@@ -1034,9 +1029,7 @@ class _FeedbackSheet extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    isCorrect
-                        ? 'Clean solve!'
-                        : 'Not this time — here is the trick:',
+                    isCorrect ? 'Correct!' : 'Good try! Here is why:',
                     style: theme.textTheme.titleLarge?.copyWith(
                       color: isCorrect ? c.emerald : c.textPrimary,
                     ),
@@ -1046,9 +1039,9 @@ class _FeedbackSheet extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(item.explanation, style: theme.textTheme.bodyLarge),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
             KnowPrimaryButton(
-              label: isLast ? 'See Session Summary' : 'Continue',
+              label: isLast ? 'See Results' : 'Next',
               onPressed: () => Navigator.of(context).pop(),
             ),
           ],
@@ -1097,23 +1090,22 @@ class _SessionSummaryScreen extends ConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      QuoCompanion(
-                        mood: QuoMood.celebrate,
-                        message: pct >= 63 && pct <= 90
-                            ? 'Sweet spot! $pct% sits right in the optimal 63–90% challenge zone.'
-                            : 'Great effort! Your adaptive difficulty calibrates smoothly next round.',
+                      Icon(
+                        Icons.emoji_events_rounded,
+                        size: 56,
+                        color: c.amber,
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 14),
                       Text(
-                        'Workout Complete!',
+                        pct >= 60 ? 'Great job!' : 'Nice practice!',
                         style: Theme.of(context).textTheme.headlineMedium,
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        '$title  •  $correct / $total ($pct%)',
-                        style: Theme.of(context).textTheme.titleMedium,
+                        '$correct of $total right ($pct%)',
+                        style: Theme.of(context).textTheme.titleLarge,
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 16),
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,
@@ -1134,7 +1126,7 @@ class _SessionSummaryScreen extends ConsumerWidget {
                       const SizedBox(height: 18),
                       KnowSurfaceCard(
                         child: Text(
-                          'Streak: ${state.streakDays} day${state.streakDays == 1 ? '' : 's'}  •  Total XP: ${state.totalXp}',
+                          'Streak: ${state.streakDays} ${state.streakDays == 1 ? 'day' : 'days'}',
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
@@ -1149,19 +1141,18 @@ class _SessionSummaryScreen extends ConsumerWidget {
                             if (context.mounted && ok) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text('+1 extra session unlocked!'),
+                                  content: Text('+1 extra game unlocked!'),
                                 ),
                               );
                             }
                           },
                           icon: const Icon(Icons.ondemand_video_rounded),
-                          label: const Text(
-                              'Watch short ad for +1 extra try (18+)'),
+                          label: const Text('Watch short ad for +1 game'),
                         ),
                         const SizedBox(height: 10),
                       ],
                       KnowPrimaryButton(
-                        label: 'Done',
+                        label: 'Back to Home',
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                     ],
