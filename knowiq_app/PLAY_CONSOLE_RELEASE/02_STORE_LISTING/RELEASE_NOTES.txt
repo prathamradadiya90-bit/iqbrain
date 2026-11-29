@@ -1,0 +1,7 @@
+<en-US>
+Initial public release of KnowIQ? (v1.0.0):
+- Interactive daily workouts across 12 cognitive domains including visual-spatial rotation and anchored delayed recall.
+- Honest 95% confidence tracking, real session trend chart, and Mistakes Notebook review.
+- Offline-first on-device storage with Custom Daily Goals (1-3 sessions) and optional 25s Gentle Pacing.
+- Neutral Age Gate, Comfort Mode (50+), Dark Theme, and one-tap local data erasure.
+</en-US>

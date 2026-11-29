@@ -1,0 +1,31 @@
+KnowIQ? is a focused daily brain practice studio designed for learners, teens, adults, and seniors who want a structured 2-minute mental warm-up without noisy timers or exaggerated claims.
+
+PRACTICE ACROSS 12 COGNITIVE FIELDS
+Explore short interactive exercises modeled around twelve cognitive domains:
+• Logical Reasoning & Fluid Abstract Matrices
+• Numerical & Quantitative Patterns
+• Pattern Recognition & Visual-Spatial Mental Rotation
+• Working Memory & Short-Term Sequence Span
+• Two-Phase Long-Term Retrieval (Memory Anchor & Delayed Recall)
+• Verbal Comprehension & Everyday Crystallized Knowledge
+• Processing Speed & Audio-Visual Pitch Contours
+
+ADAPTIVE & CALM BY DESIGN
+• Honest Calibration: Tracks your personal practice range using 2-Parameter Logistic (2PL) Item Response Theory with 95% confidence bounds and real session trajectories.
+• Optional Gentle Pacing: Train completely untimed by default or switch on a non-penalizing 25-second pacing bar in the Train library.
+• Comfort Mode (50+): Automatically available or toggleable for larger typography, higher border contrast, 60dp+ touch targets, and locked untimed sessions.
+• Custom Daily Goal & Mistakes Notebook: Set a 1, 2, or 3 session daily target, maintain your weekly habit ledger with streak freezes, and review missed puzzles later.
+• Daily Mystery Puzzle: Play 4 cross-skill riddles refreshed deterministically each day alongside private seeded challenge codes (ages 13+).
+
+PRIVACY-FIRST & OFFLINE-READY
+• All core workouts, scores, streaks, and settings are stored locally on your device—zero account sign-up is required.
+• Zero camera, microphone, location, contacts, or notification permissions.
+• Built-in Neutral Age Gate configures age-appropriate experiences: strictly ad-free for Under-13 profiles, restricted non-targeted settings for Teens (13–17), and UMP consent-gated optional ads only for Adults (18+).
+• Erase all local profile data directly inside Profile & Settings at any time.
+
+IMPORTANT NOTICE
+KnowIQ? provides educational cognitive exercises and personal practice tracking only. It is not a medical tool, clinical assessment, or certified IQ test, and does not diagnose, treat, or guarantee specific clinical or standardized test outcomes.
+
+Recommended Play Store Category: Education (or Brain Games / Puzzle)
+Developer Contact Email: [INSERT PRODUCTION SUPPORT EMAIL BEFORE SUBMISSION]
+Privacy Policy URL: [INSERT HOSTED HTTPS PRIVACY POLICY URL BEFORE SUBMISSION]

@@ -1,0 +1,544 @@
+import 'dart:math';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../constants/brand_tokens.dart';
+import '../theme/app_theme.dart';
+
+/// Responsive screen-class helper supporting 320px compact mobile through 1920px+ desktop.
+abstract final class KnowLayout {
+  static double pagePadding(double width) {
+    if (width < 360) return 14.0;
+    if (width < BrandTokens.compactBreakpoint) return 18.0;
+    if (width < BrandTokens.expandedBreakpoint) return 24.0;
+    return 32.0;
+  }
+
+  static bool isCompact(double width) => width < BrandTokens.compactBreakpoint;
+  static bool isExpanded(double width) =>
+      width >= BrandTokens.expandedBreakpoint;
+}
+
+/// Flat interactive surface providing hover contrast tint, keyboard focus ring,
+/// tactile press micro-scale, and optional tooltip — zero shadows.
+class KnowInteractiveSurface extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final BorderRadius borderRadius;
+  final Color? color;
+  final Color? hoverColor;
+  final Border? border;
+  final EdgeInsetsGeometry? padding;
+  final String? tooltip;
+
+  const KnowInteractiveSurface({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.borderRadius = const BorderRadius.all(Radius.circular(12)),
+    this.color,
+    this.hoverColor,
+    this.border,
+    this.padding,
+    this.tooltip,
+  });
+
+  @override
+  State<KnowInteractiveSurface> createState() => _KnowInteractiveSurfaceState();
+}
+
+class _KnowInteractiveSurfaceState extends State<KnowInteractiveSurface> {
+  bool _hovered = false;
+  bool _focused = false;
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.kc;
+    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final interactive = widget.onTap != null;
+    final scale = (_pressed && interactive && !reduceMotion) ? 0.985 : 1.0;
+
+    final effectiveBg = _hovered && interactive
+        ? (widget.hoverColor ?? c.surfaceSubtle)
+        : (widget.color ?? c.surface);
+
+    Widget content = AnimatedScale(
+      scale: scale,
+      duration: const Duration(milliseconds: 110),
+      curve: Curves.easeOutCubic,
+      child: Material(
+        color: effectiveBg,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: widget.borderRadius,
+          side: BorderSide(
+            color: _focused
+                ? c.primary
+                : (widget.border?.top.color ??
+                    (_hovered && interactive ? c.borderStrong : c.border)),
+            width: _focused ? 2.0 : (widget.border?.top.width ?? 1.0),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: widget.padding ?? EdgeInsets.zero,
+          child: widget.child,
+        ),
+      ),
+    );
+
+    if (interactive) {
+      content = FocusableActionDetector(
+        mouseCursor: SystemMouseCursors.click,
+        onShowHoverHighlight: (v) => setState(() => _hovered = v),
+        onShowFocusHighlight: (v) => setState(() => _focused = v),
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              HapticFeedback.selectionClick();
+              widget.onTap?.call();
+              return null;
+            },
+          ),
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) => setState(() => _pressed = true),
+          onTapUp: (_) => setState(() => _pressed = false),
+          onTapCancel: () => setState(() => _pressed = false),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            widget.onTap?.call();
+          },
+          child: content,
+        ),
+      );
+    }
+
+    if (widget.tooltip != null) {
+      content = Tooltip(message: widget.tooltip!, child: content);
+    }
+
+    return content;
+  }
+}
+
+/// Editorial structural container framed by crisp hairline rules instead of heavy shadows.
+class KnowSurfaceCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color? color;
+  final VoidCallback? onTap;
+  final String? tooltip;
+
+  const KnowSurfaceCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.color,
+    this.onTap,
+    this.tooltip,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.kc;
+    return KnowInteractiveSurface(
+      onTap: onTap,
+      tooltip: tooltip,
+      color: color ?? c.surface,
+      padding: padding,
+      borderRadius: BorderRadius.circular(BrandTokens.radiusLg),
+      child: child,
+    );
+  }
+}
+
+/// Editorial eyebrow label + optional trailing action separated by a crisp rule.
+class KnowSectionHeader extends StatelessWidget {
+  final String label;
+  final Widget? trailing;
+
+  const KnowSectionHeader({
+    super.key,
+    required this.label,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelSmall?.copyWith(
+          fontSize: 12.0,
+          letterSpacing: 0.55,
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (trailing == null)
+          Text(label, style: style)
+        else
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(label, style: style),
+              trailing!,
+            ],
+          ),
+        const SizedBox(height: 6),
+        const Divider(height: 1),
+      ],
+    );
+  }
+}
+
+/// Primary action button with crisp architectural form, focus ring, and loading state.
+class KnowPrimaryButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final bool isLoading;
+  final IconData? icon;
+
+  const KnowPrimaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.isLoading = false,
+    this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.kc;
+    final enabled = onPressed != null && !isLoading;
+
+    return KnowInteractiveSurface(
+      onTap: enabled ? onPressed : null,
+      color: enabled ? c.primary : c.primary.withValues(alpha: 0.42),
+      hoverColor: c.primary.withValues(alpha: 0.88),
+      border: Border.all(color: Colors.transparent),
+      borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
+      child: SizedBox(
+        width: double.infinity,
+        height: 48,
+        child: Center(
+          child: isLoading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    color: Colors.white,
+                  ),
+                )
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: 19, color: Colors.white),
+                      const SizedBox(width: 8),
+                    ],
+                    Flexible(
+                      child: Text(
+                        label,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Streak & freeze status pill adapting cleanly across Light/Dark themes.
+class KnowStreakPill extends StatelessWidget {
+  final int days;
+  final int freezes;
+  final VoidCallback? onTap;
+
+  const KnowStreakPill({
+    super.key,
+    required this.days,
+    required this.freezes,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.kc;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      children: [
+        KnowInteractiveSurface(
+          onTap: onTap,
+          tooltip: 'Streak & freeze status',
+          color: c.amberSoft,
+          borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
+          border: Border.all(color: c.amber.withValues(alpha: 0.45)),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.local_fire_department_rounded,
+                  size: 16, color: c.amber),
+              const SizedBox(width: 4),
+              Text(
+                '$days day${days == 1 ? '' : 's'}',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5,
+                  color: c.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
+            border: Border.all(color: c.border),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.ac_unit_rounded, size: 15, color: c.primary),
+              const SizedBox(width: 4),
+              Text(
+                '$freezes',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: c.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Lightweight loading skeleton block for hydration/async transitions.
+class KnowSkeletonBox extends StatefulWidget {
+  final double height;
+  final double? width;
+  final double radius;
+
+  const KnowSkeletonBox({
+    super.key,
+    required this.height,
+    this.width,
+    this.radius = 14,
+  });
+
+  @override
+  State<KnowSkeletonBox> createState() => _KnowSkeletonBoxState();
+}
+
+class _KnowSkeletonBoxState extends State<KnowSkeletonBox>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.kc;
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (_, _) => Container(
+        width: widget.width ?? double.infinity,
+        height: widget.height,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(widget.radius),
+          color: Color.lerp(
+            c.surfaceSubtle,
+            c.border,
+            reduce ? 0.35 : _ctrl.value * 0.55,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Safe spacing container for Adaptive Banners (>= 16dp vertical clearance).
+class KnowAdSafeBox extends StatelessWidget {
+  final Widget? adWidget;
+  const KnowAdSafeBox({super.key, this.adWidget});
+
+  @override
+  Widget build(BuildContext context) {
+    if (adWidget == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        vertical: BrandTokens.adBannerClearance,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Sponsored',
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(fontSize: 10.5, letterSpacing: 0.4),
+          ),
+          const SizedBox(height: 4),
+          SizedBox(height: 52, child: Center(child: adWidget)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Smooth fade + subtle scale modal dialog helper respecting Reduce Motion.
+Future<T?> showKnowDialog<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool barrierDismissible = true,
+}) {
+  final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+  return showGeneralDialog<T>(
+    context: context,
+    barrierDismissible: barrierDismissible,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black54,
+    transitionDuration:
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 190),
+    pageBuilder: (ctx, _, _) => builder(ctx),
+    transitionBuilder: (_, anim, _, child) {
+      if (reduceMotion) return child;
+      final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
+      return FadeTransition(
+        opacity: curved,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.96, end: 1.0).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
+/// Randomized adult arithmetic gate compliant with Apple Guidelines 1.3 / 3.1.1.
+class ParentalGateDialog extends StatefulWidget {
+  final String purpose;
+  const ParentalGateDialog({super.key, required this.purpose});
+
+  static Future<bool> verify(BuildContext context,
+      {required String purpose}) async {
+    final result = await showKnowDialog<bool>(
+      context: context,
+      builder: (_) => ParentalGateDialog(purpose: purpose),
+    );
+    return result ?? false;
+  }
+
+  @override
+  State<ParentalGateDialog> createState() => _ParentalGateDialogState();
+}
+
+class _ParentalGateDialogState extends State<ParentalGateDialog> {
+  late final int _a;
+  late final int _b;
+  final _controller = TextEditingController();
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final rng = Random();
+    _a = 6 + rng.nextInt(7);
+    _b = 4 + rng.nextInt(6);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final parsed = int.tryParse(_controller.text.trim());
+    if (parsed == _a * _b) {
+      Navigator.of(context).pop(true);
+    } else {
+      setState(() {
+        _error = 'Check your calculation and try again.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Parent / Adult Check'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'To continue to ${widget.purpose}, please solve this quick check:',
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'What is $_a × $_b ?',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _controller,
+            keyboardType: TextInputType.number,
+            autofocus: true,
+            decoration: InputDecoration(
+              hintText: 'Enter answer',
+              errorText: _error,
+            ),
+            onSubmitted: (_) => _submit(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text(BrandTokens.neutralDismissLabel),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: const Text('Continue'),
+        ),
+      ],
+    );
+  }
+}
