@@ -95,8 +95,19 @@ class ItemRepository {
     final coreFields = todayFields
         .where((f) => f != CognitiveField.longTermRetrieval)
         .toList();
-    final activeFields =
-        coreFields.isEmpty ? todayFields : coreFields;
+    final activeFields = <CognitiveField>[
+      ...(coreFields.isEmpty ? todayFields : coreFields),
+    ];
+
+    // Ensure at least 2 core fields (or enough items >= 8) even on Long-Term Retrieval spotlight days.
+    var fallbackIdx = 0;
+    while (activeFields.length < 2 && fallbackIdx < CognitiveField.values.length) {
+      final candidate = CognitiveField.values[fallbackIdx++];
+      if (candidate != CognitiveField.longTermRetrieval &&
+          !activeFields.contains(candidate)) {
+        activeFields.add(candidate);
+      }
+    }
 
     final combined = <QuestionItem>[];
     for (final field in activeFields) {
@@ -108,6 +119,23 @@ class ItemRepository {
           sessionSeed: sessionSeed + field.id * 97,
         ),
       );
+    }
+
+    // Guarantee at least 8 core items (10 total with anchor + recall) regardless of field pool size.
+    fallbackIdx = 0;
+    while (combined.length < 8 && fallbackIdx < CognitiveField.values.length) {
+      final candidate = CognitiveField.values[fallbackIdx++];
+      if (candidate != CognitiveField.longTermRetrieval &&
+          !activeFields.contains(candidate)) {
+        activeFields.add(candidate);
+        combined.addAll(
+          getItemsForField(
+            field: candidate,
+            targetTier: fieldTiers[candidate] ?? 2,
+            sessionSeed: sessionSeed + candidate.id * 97,
+          ),
+        );
+      }
     }
 
     final coreCount = (combined.length >= 8) ? 8 : combined.length;

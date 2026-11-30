@@ -93,7 +93,7 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                   Text('Pick a Skill', style: theme.textTheme.headlineMedium),
                   const SizedBox(height: 6),
                   Text(
-                    'Choose any topic for a short 5-puzzle practice.',
+                    'Tap any card below to play 5 quick puzzles.',
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 14),
@@ -385,12 +385,29 @@ class _FieldLibraryCard extends ConsumerWidget {
         CognitiveField.auditoryProcessing => Icons.graphic_eq_rounded,
       };
 
+  (Color, Color) _paletteFor(CognitiveField f, KnowColors c) => switch (f) {
+        CognitiveField.logicalReasoning ||
+        CognitiveField.numericalReasoning ||
+        CognitiveField.patternRecognition ||
+        CognitiveField.fluidAbstract =>
+          (c.primary, c.primarySoft),
+        CognitiveField.workingMemory ||
+        CognitiveField.shortTermMemory ||
+        CognitiveField.longTermRetrieval =>
+          (c.emerald, c.emeraldSoft),
+        CognitiveField.visualSpatial ||
+        CognitiveField.processingSpeed =>
+          (c.amber, c.amberSoft),
+        _ => (c.primary, c.primarySoft),
+      };
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.kc;
     final state = ref.watch(appControllerProvider);
     final tier = state.fieldTiers[field] ?? 2;
     final theme = Theme.of(context);
+    final (accent, softAccent) = _paletteFor(field, c);
 
     return KnowSurfaceCard(
       padding: const EdgeInsets.all(16),
@@ -420,14 +437,14 @@ class _FieldLibraryCard extends ConsumerWidget {
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 48,
+            height: 48,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: c.primarySoft,
+              color: softAccent,
               borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
             ),
-            child: Icon(_iconFor(field), size: 22, color: c.primary),
+            child: Icon(_iconFor(field), size: 24, color: accent),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -442,13 +459,21 @@ class _FieldLibraryCard extends ConsumerWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  'Level $tier',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: c.primary,
+                const SizedBox(height: 8),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: softAccent,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'Level $tier',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: accent,
+                    ),
                   ),
                 ),
               ],

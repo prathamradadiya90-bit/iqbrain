@@ -92,7 +92,11 @@ class ProfileScreen extends ConsumerWidget {
           child: Column(
             children: [
               ListTile(
-                leading: Icon(Icons.verified_outlined, color: c.emerald),
+                leading: _SettingsIcon(
+                  icon: Icons.verified_outlined,
+                  color: c.emerald,
+                  softColor: c.emeraldSoft,
+                ),
                 title: const Text('Daily Free Games'),
                 subtitle: Text(
                   state.ageBand.isMinor
@@ -102,7 +106,23 @@ class ProfileScreen extends ConsumerWidget {
               ),
               const Divider(),
               ListTile(
-                leading: const Icon(Icons.widgets_outlined),
+                leading: _SettingsIcon(
+                  icon: Icons.help_outline_rounded,
+                  color: c.primary,
+                  softColor: c.primarySoft,
+                ),
+                title: const Text('How to use KnowIQ?'),
+                subtitle: const Text('See the quick 3-step guide'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => showKnowGuideSheet(context),
+              ),
+              const Divider(),
+              ListTile(
+                leading: _SettingsIcon(
+                  icon: Icons.widgets_outlined,
+                  color: c.amber,
+                  softColor: c.amberSoft,
+                ),
                 title: const Text('Home Screen Widget'),
                 subtitle: const Text('See your streak on your home screen'),
                 trailing: const Icon(Icons.chevron_right_rounded),
@@ -110,7 +130,11 @@ class ProfileScreen extends ConsumerWidget {
               ),
               const Divider(),
               ListTile(
-                leading: const Icon(Icons.policy_outlined),
+                leading: _SettingsIcon(
+                  icon: Icons.policy_outlined,
+                  color: c.primary,
+                  softColor: c.primarySoft,
+                ),
                 title: const Text('Privacy Policy'),
                 subtitle: const Text('Your data stays on this phone'),
                 trailing: const Icon(Icons.chevron_right_rounded),
@@ -312,6 +336,32 @@ class ProfileScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SettingsIcon extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final Color softColor;
+
+  const _SettingsIcon({
+    required this.icon,
+    required this.color,
+    required this.softColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 38,
+      height: 38,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: softColor,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(icon, size: 20, color: color),
     );
   }
 }

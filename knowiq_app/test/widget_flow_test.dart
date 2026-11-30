@@ -117,8 +117,11 @@ void main() {
     // 7. Launch active Question Canvas
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Play Now'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Play Now'));
     await tester.pumpAndSettle();
+    expect(find.byType(QuestionCanvasScreen), findsOneWidget);
     expect(find.text('1/10'), findsOneWidget);
     expect(find.text('Check'), findsOneWidget);
   });
@@ -147,11 +150,18 @@ void main() {
     await tester.tap(find.text('Skip and play now'));
     await tester.pumpAndSettle();
 
-    // Persistent sidebar renders with Light/Dark mode toggle (starts Dark)
-    expect(find.text('Light mode'), findsOneWidget);
-    await tester.tap(find.text('Light mode'));
-    await tester.pumpAndSettle();
+    // Persistent sidebar renders with Dark/Light mode toggle (starts bright Light mode)
     expect(find.text('Dark mode'), findsOneWidget);
+    await tester.tap(find.text('Dark mode'));
+    await tester.pumpAndSettle();
+    expect(find.text('Light mode'), findsOneWidget);
+
+    // Interactive 3-step user guide opens cleanly from Home
+    await tester.tap(find.text('Guide'));
+    await tester.pumpAndSettle();
+    expect(find.text('How KnowIQ? works'), findsOneWidget);
+    await tester.tap(find.text("Got it, let's play!"));
+    await tester.pumpAndSettle();
 
     // Skills search works cleanly
     await tester.tap(find.text('Skills'));

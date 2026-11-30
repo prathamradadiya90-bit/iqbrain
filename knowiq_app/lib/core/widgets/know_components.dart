@@ -190,7 +190,7 @@ class KnowSectionHeader extends StatelessWidget {
   }
 }
 
-/// Primary action button with crisp architectural form, focus ring, and loading state.
+/// Tactile primary button with Mimo-inspired rounded corners and crisp bottom lip.
 class KnowPrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -209,49 +209,175 @@ class KnowPrimaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.kc;
     final enabled = onPressed != null && !isLoading;
+    final lipColor = Color.lerp(c.primary, Colors.black, 0.25)!;
 
-    return KnowInteractiveSurface(
-      onTap: enabled ? onPressed : null,
-      color: enabled ? c.primary : c.primary.withValues(alpha: 0.42),
-      hoverColor: c.primary.withValues(alpha: 0.88),
-      border: Border.all(color: Colors.transparent),
-      borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
-      child: SizedBox(
-        width: double.infinity,
-        height: 52,
-        child: Center(
-          child: isLoading
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.2,
-                    color: Colors.white,
-                  ),
-                )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (icon != null) ...[
-                      Icon(icon, size: 20, color: Colors.white),
-                      const SizedBox(width: 8),
-                    ],
-                    Flexible(
-                      child: Text(
-                        label,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
+    return Container(
+      decoration: BoxDecoration(
+        color: enabled ? lipColor : Colors.transparent,
+        borderRadius: BorderRadius.circular(BrandTokens.radiusMd + 2),
+      ),
+      padding: EdgeInsets.only(bottom: enabled ? 3.5 : 0),
+      child: KnowInteractiveSurface(
+        onTap: enabled ? onPressed : null,
+        color: enabled ? c.primary : c.primary.withValues(alpha: 0.42),
+        hoverColor: Color.lerp(c.primary, Colors.white, 0.08),
+        border: Border.all(color: Colors.transparent),
+        borderRadius: BorderRadius.circular(BrandTokens.radiusMd + 2),
+        child: SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: Center(
+            child: isLoading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: Colors.white,
+                    ),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (icon != null) ...[
+                        Icon(icon, size: 21, color: Colors.white),
+                        const SizedBox(width: 8),
+                      ],
+                      Flexible(
+                        child: Text(
+                          label,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// Interactive 3-step guide dialog helping any first-time user understand KnowIQ? in seconds.
+Future<void> showKnowGuideSheet(BuildContext context) {
+  final c = context.kc;
+  return showKnowDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: c.borderStrong),
+      ),
+      title: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: c.primarySoft,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(Icons.lightbulb_rounded, color: c.primary, size: 20),
+          ),
+          const SizedBox(width: 10),
+          const Expanded(child: Text('How KnowIQ? works')),
+        ],
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _GuideStepTile(
+            step: '1',
+            color: c.primary,
+            softColor: c.primarySoft,
+            title: 'Play Today\'s Puzzles',
+            subtitle: 'Tap Play Now on Home for 10 quick warm-up puzzles.',
+          ),
+          const SizedBox(height: 12),
+          _GuideStepTile(
+            step: '2',
+            color: c.emerald,
+            softColor: c.emeraldSoft,
+            title: 'Pick any Skill anytime',
+            subtitle: 'Open Skills to play Memory, Logic, Numbers, or Shapes.',
+          ),
+          const SizedBox(height: 12),
+          _GuideStepTile(
+            step: '3',
+            color: c.amber,
+            softColor: c.amberSoft,
+            title: 'Build your daily streak',
+            subtitle: 'Play 1 short game a day and check Progress to see growth.',
+          ),
+        ],
+      ),
+      actions: [
+        KnowPrimaryButton(
+          label: 'Got it, let\'s play!',
+          onPressed: () => Navigator.of(ctx).pop(),
+        ),
+      ],
+    ),
+  );
+}
+
+class _GuideStepTile extends StatelessWidget {
+  final String step;
+  final Color color;
+  final Color softColor;
+  final String title;
+  final String subtitle;
+
+  const _GuideStepTile({
+    required this.step,
+    required this.color,
+    required this.softColor,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: softColor,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            step,
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w800,
+              fontSize: 15,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: theme.textTheme.titleMedium),
+              const SizedBox(height: 2),
+              Text(subtitle, style: theme.textTheme.bodyMedium),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

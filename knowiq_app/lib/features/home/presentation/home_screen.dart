@@ -59,30 +59,56 @@ class HomeScreen extends ConsumerWidget {
     final heroCard = KnowInteractiveSurface(
       onTap: economy.canStartSession ? launchDailyWorkout : null,
       color: c.heroBackground,
-      hoverColor: Color.lerp(c.heroBackground, c.primary, 0.14),
-      border: Border.all(color: c.borderStrong, width: 1.2),
+      hoverColor: Color.lerp(c.heroBackground, Colors.white, 0.08),
+      border: Border.all(
+        color: Color.lerp(c.heroBackground, Colors.black, 0.18)!,
+        width: 1.5,
+      ),
       borderRadius: BorderRadius.circular(BrandTokens.radiusLg),
       padding: const EdgeInsets.all(22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
-            ),
-            child: Text(
-              '${todayFields[0].shortName} & ${todayFields[1].shortName}',
-              style: TextStyle(
-                color: c.heroForeground,
-                fontWeight: FontWeight.w700,
-                fontSize: 13.5,
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              if (state.sessionsCompleted == 0)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: c.amber,
+                    borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
+                  ),
+                  child: const Text(
+                    'Start here',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
+                ),
+                child: Text(
+                  '${todayFields[0].shortName} & ${todayFields[1].shortName}',
+                  style: TextStyle(
+                    color: c.heroForeground,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5,
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Text(
             'Daily Brain Workout',
             style: theme.textTheme.headlineMedium?.copyWith(
@@ -93,24 +119,31 @@ class HomeScreen extends ConsumerWidget {
           Text(
             '10 quick puzzles matched to your level',
             style: theme.textTheme.bodyLarge?.copyWith(
-              color: c.heroForeground.withValues(alpha: 0.82),
+              color: c.heroForeground.withValues(alpha: 0.9),
             ),
           ),
           const SizedBox(height: 20),
           Container(
-            width: double.infinity,
-            height: 50,
-            alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: c.heroForeground,
-              borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
+              color: Color.lerp(c.heroForeground, Colors.black, 0.18),
+              borderRadius: BorderRadius.circular(BrandTokens.radiusMd + 2),
             ),
-            child: Text(
-              economy.canStartSession ? 'Play Now' : 'No games left today',
-              style: TextStyle(
-                color: c.heroBackground,
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
+            padding: const EdgeInsets.only(bottom: 3.5),
+            child: Container(
+              width: double.infinity,
+              height: 50,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: c.heroForeground,
+                borderRadius: BorderRadius.circular(BrandTokens.radiusMd + 2),
+              ),
+              child: Text(
+                economy.canStartSession ? 'Play Now' : 'No games left today',
+                style: TextStyle(
+                  color: c.heroBackground,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                ),
               ),
             ),
           ),
@@ -354,7 +387,7 @@ class HomeScreen extends ConsumerWidget {
                 padding: EdgeInsets.all(pad),
                 children: [
                   Wrap(
-                    spacing: 10,
+                    spacing: 8,
                     runSpacing: 8,
                     alignment: WrapAlignment.spaceBetween,
                     crossAxisAlignment: WrapCrossAlignment.center,
@@ -394,9 +427,66 @@ class HomeScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
+                      KnowInteractiveSurface(
+                        tooltip: 'How to use KnowIQ?',
+                        onTap: () => showKnowGuideSheet(context),
+                        color: c.primarySoft,
+                        borderRadius:
+                            BorderRadius.circular(BrandTokens.radiusMd),
+                        border: Border.all(
+                          color: c.primary.withValues(alpha: 0.35),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.help_outline_rounded,
+                                size: 18, color: c.primary),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Guide',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14,
+                                color: c.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 22),
+                  if (state.sessionsCompleted == 0) ...[
+                    const SizedBox(height: 16),
+                    KnowSurfaceCard(
+                      color: c.primarySoft,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      onTap: () => showKnowGuideSheet(context),
+                      child: Row(
+                        children: [
+                          Icon(Icons.explore_outlined,
+                              color: c.primary, size: 22),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'New here? 1. Play Today\'s Puzzles  •  2. Try a Skill  •  3. Keep a Streak',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: c.textPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
                   Text("Today's Puzzles",
                       style: theme.textTheme.headlineMedium),
                   const SizedBox(height: 14),

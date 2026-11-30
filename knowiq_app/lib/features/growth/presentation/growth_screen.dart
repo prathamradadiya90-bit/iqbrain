@@ -83,7 +83,7 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
           ),
         const SizedBox(height: 8),
         Text(
-          BrandTokens.clinicalDisclaimer,
+          'Scores start near 100 and rise as you solve harder puzzles. ${BrandTokens.clinicalDisclaimer}',
           style: theme.textTheme.bodyMedium,
         ),
       ],

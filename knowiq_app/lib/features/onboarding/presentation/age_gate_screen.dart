@@ -85,6 +85,25 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                   ],
                 ),
                 SizedBox(height: isWide ? 24 : 18),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: c.primarySoft,
+                    borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
+                  ),
+                  child: Text(
+                    'Step 1 of 2',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: c.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
                 Text(
                   'How old are you?',
                   style: theme.textTheme.headlineMedium?.copyWith(
@@ -307,10 +326,11 @@ class BaselineIntroAndResultScreen extends ConsumerWidget {
                                   ),
                                   decoration: BoxDecoration(
                                     color: c.emeraldSoft,
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.circular(
+                                        BrandTokens.radiusSm),
                                   ),
                                   child: Text(
-                                    'Free Check',
+                                    'Step 2 of 2 • Free Check',
                                     style: TextStyle(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w700,
@@ -325,7 +345,7 @@ class BaselineIntroAndResultScreen extends ConsumerWidget {
                                 ),
                                 const SizedBox(height: 10),
                                 Text(
-                                  'Try 24 simple puzzles with no timer so we can match your level.',
+                                  'Try 24 simple puzzles with no timer so we can pick the right level for you.',
                                   style: theme.textTheme.bodyLarge?.copyWith(
                                     color: c.textSecondary,
                                   ),
@@ -334,26 +354,32 @@ class BaselineIntroAndResultScreen extends ConsumerWidget {
                                 KnowSurfaceCard(
                                   padding: EdgeInsets.zero,
                                   child: Column(
-                                    children: const [
+                                    children: [
                                       _SimpleFeatureRow(
-                                        icon: Icons.timer_off_outlined,
-                                        title: 'No timer',
+                                        step: '1',
+                                        accent: c.primary,
+                                        softAccent: c.primarySoft,
+                                        title: 'No timer or pressure',
                                         subtitle:
-                                            'Take all the time you need.',
+                                            'Take your time on every question.',
                                       ),
-                                      Divider(height: 1),
+                                      const Divider(height: 1),
                                       _SimpleFeatureRow(
-                                        icon: Icons.grid_view_rounded,
-                                        title: 'All 12 skills',
+                                        step: '2',
+                                        accent: c.emerald,
+                                        softAccent: c.emeraldSoft,
+                                        title: 'Find your best skills',
                                         subtitle:
-                                            'Logic, memory, numbers, and words.',
+                                            'Covers logic, memory, math, and words.',
                                       ),
-                                      Divider(height: 1),
+                                      const Divider(height: 1),
                                       _SimpleFeatureRow(
-                                        icon: Icons.lock_outline_rounded,
-                                        title: 'Private',
+                                        step: '3',
+                                        accent: c.amber,
+                                        softAccent: c.amberSoft,
+                                        title: 'Saved only on this phone',
                                         subtitle:
-                                            'Results stay only on your phone.',
+                                            'Or skip now and play right away.',
                                       ),
                                     ],
                                   ),
@@ -606,19 +632,22 @@ class _AgeStepButton extends StatelessWidget {
 }
 
 class _SimpleFeatureRow extends StatelessWidget {
-  final IconData icon;
+  final String step;
+  final Color accent;
+  final Color softAccent;
   final String title;
   final String subtitle;
 
   const _SimpleFeatureRow({
-    required this.icon,
+    required this.step,
+    required this.accent,
+    required this.softAccent,
     required this.title,
     required this.subtitle,
   });
 
   @override
   Widget build(BuildContext context) {
-    final c = context.kc;
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -629,10 +658,17 @@ class _SimpleFeatureRow extends StatelessWidget {
             height: 40,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: c.primarySoft,
-              borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
+              color: softAccent,
+              borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
             ),
-            child: Icon(icon, size: 22, color: c.primary),
+            child: Text(
+              step,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: accent,
+              ),
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(
