@@ -228,12 +228,12 @@ class KnowPrimaryButton extends StatelessWidget {
           height: 52,
           child: Center(
             child: isLoading
-                ? const SizedBox(
+                ? SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.2,
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onPrimary,
                     ),
                   )
                 : Row(
@@ -241,15 +241,15 @@ class KnowPrimaryButton extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (icon != null) ...[
-                        Icon(icon, size: 21, color: Colors.white),
+                        Icon(icon, size: 21, color: Theme.of(context).colorScheme.onPrimary),
                         const SizedBox(width: 8),
                       ],
                       Flexible(
                         child: Text(
                           label,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onPrimary,
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                           ),

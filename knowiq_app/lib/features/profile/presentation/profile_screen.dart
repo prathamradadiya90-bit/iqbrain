@@ -1,3 +1,4 @@
+import 'learner_portrait.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/brand_tokens.dart';
@@ -235,22 +236,7 @@ class ProfileScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
-                        child: Image.asset(
-                          state.useAlternateIcon
-                              ? BrandTokens.altLogoAsset
-                              : BrandTokens.primaryLogoAsset,
-                          width: 52,
-                          height: 52,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Icon(
-                            Icons.psychology_rounded,
-                            size: 46,
-                            color: c.primary,
-                          ),
-                        ),
-                      ),
+                      LearnerPortrait(state),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(
@@ -269,6 +255,8 @@ class ProfileScreen extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 20),
+                  const PortraitSettings(),
+                  const SizedBox(height:20),
                   if (twoCol)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -319,7 +307,7 @@ class ProfileScreen extends ConsumerWidget {
         content: SingleChildScrollView(
           child: Text(
             '1. Stored on your device: Your age group, scores, streak, and settings stay on your phone. Nothing is uploaded to an account.\n\n'
-            '2. No personal permissions: KnowIQ? never asks for your camera, mic, location, contacts, or photos.\n\n'
+            '2. Your portrait: Only a photo you choose is saved on this device. Sharing a success card includes the portrait in its preview.\n\n'
             '3. Ads & Age Rules (Current: ${band.label}):\n'
             '• Under 13: Zero ads.\n'
             '• Ages 13–17: Limited non-personalized settings; no rewarded video ads.\n'

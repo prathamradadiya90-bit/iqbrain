@@ -1,7 +1,11 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+
+import 'success_story.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/constants/brand_tokens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/know_components.dart';
@@ -30,8 +34,11 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
     final canShare = AdPolicyGuard.canAccessSocialFeatures(state.ageBand);
 
     final sorted = CognitiveField.values.toList()
-      ..sort((a, b) => (state.fieldEstimates[b]?.thetaHat ?? 0)
-          .compareTo(state.fieldEstimates[a]?.thetaHat ?? 0));
+      ..sort(
+        (a, b) => (state.fieldEstimates[b]?.thetaHat ?? 0).compareTo(
+          state.fieldEstimates[a]?.thetaHat ?? 0,
+        ),
+      );
     final strongest = sorted.first;
     final opportunity = sorted.last;
 
@@ -113,9 +120,7 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
         KnowSectionHeader(
           label: 'Skill Scores',
           trailing: SegmentedButton<bool>(
-            style: const ButtonStyle(
-              visualDensity: VisualDensity.compact,
-            ),
+            style: const ButtonStyle(visualDensity: VisualDensity.compact),
             segments: const [
               ButtonSegment(value: false, label: Text('List')),
               ButtonSegment(value: true, label: Text('Chart')),
@@ -136,9 +141,7 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                     for (final f in CognitiveField.values)
                       state.fieldEstimates[f]?.normalizedProgress ?? 0.5,
                   ],
-                  labels: [
-                    for (final f in CognitiveField.values) f.shortName,
-                  ],
+                  labels: [for (final f in CognitiveField.values) f.shortName],
                   primary: c.primary,
                   labelColor: c.textSecondary,
                 ),
@@ -153,10 +156,14 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                 for (var i = 0; i < CognitiveField.values.length; i++) ...[
                   _FieldMasteryBar(
                     field: CognitiveField.values[i],
-                    progress: state.fieldEstimates[CognitiveField.values[i]]
+                    progress:
+                        state
+                            .fieldEstimates[CognitiveField.values[i]]
                             ?.normalizedProgress ??
                         0.5,
-                    indexVal: state.fieldEstimates[CognitiveField.values[i]]
+                    indexVal:
+                        state
+                            .fieldEstimates[CognitiveField.values[i]]
                             ?.practiceIndex ??
                         100,
                   ),
@@ -179,27 +186,32 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
           child: Column(
             children: [
               for (var i = 0; i < state.achievements.length; i++) ...[
-                Builder(builder: (context) {
-                  final a = state.achievements[i];
-                  return ListTile(
-                    leading: Icon(
-                      a.unlocked
-                          ? Icons.workspace_premium_rounded
-                          : Icons.lock_outline_rounded,
-                      size: 22,
-                      color: a.unlocked ? c.amber : c.textSecondary,
-                    ),
-                    title: Text(a.title, style: theme.textTheme.titleMedium),
-                    subtitle: Text(a.subtitle, style: theme.textTheme.bodyMedium),
-                    trailing: Text(
-                      a.unlocked ? 'Earned' : 'Locked',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: a.unlocked ? c.emerald : c.textSecondary,
+                Builder(
+                  builder: (context) {
+                    final a = state.achievements[i];
+                    return ListTile(
+                      leading: Icon(
+                        a.unlocked
+                            ? Icons.workspace_premium_rounded
+                            : Icons.lock_outline_rounded,
+                        size: 22,
+                        color: a.unlocked ? c.amber : c.textSecondary,
                       ),
-                    ),
-                  );
-                }),
+                      title: Text(a.title, style: theme.textTheme.titleMedium),
+                      subtitle: Text(
+                        a.subtitle,
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      trailing: Text(
+                        a.unlocked ? 'Earned' : 'Locked',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: a.unlocked ? c.emerald : c.textSecondary,
+                        ),
+                      ),
+                    );
+                  },
+                ),
                 if (i < state.achievements.length - 1) const Divider(height: 1),
               ],
             ],
@@ -222,8 +234,9 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
               );
             }
           : () {
-              final reviewItems =
-                  state.mistakesQueue.map((m) => m.item).toList();
+              final reviewItems = state.mistakesQueue
+                  .map((m) => m.item)
+                  .toList();
               Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => QuestionCanvasScreen(
@@ -258,17 +271,17 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
-                        child: Text('Your Progress',
-                            style: theme.textTheme.headlineMedium),
+                        child: Text(
+                          'Your Progress',
+                          style: theme.textTheme.headlineMedium,
+                        ),
                       ),
                       if (canShare)
                         IconButton.filledTonal(
-                          tooltip: 'Share streak',
-                          onPressed: () => _openShareCard(
-                            context,
-                            state.streakDays,
-                            state.mysteryOutcomes,
-                          ),
+                          tooltip: 'Share success story',
+                          onPressed: state.sessionsCompleted == 0
+                              ? null
+                              : () => showSuccessStory(context, state),
                           icon: const Icon(Icons.ios_share_rounded),
                         ),
                     ],
@@ -333,122 +346,6 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
       ),
     );
   }
-
-  void _openShareCard(
-    BuildContext context,
-    int streakDays,
-    List<bool> mysteryOutcomes,
-  ) {
-    final c = context.kc;
-    final grid = mysteryOutcomes.isNotEmpty
-        ? mysteryOutcomes
-        : const [true, true, false, true, true, true, true, true];
-    showKnowDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('$streakDays-day streak!',
-                    style: Theme.of(ctx).textTheme.headlineMedium),
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: c.heroBackground,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        'KnowIQ?',
-                        style: TextStyle(
-                          color: c.heroForeground,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '$streakDays',
-                        style: TextStyle(
-                          color: c.amber,
-                          fontSize: 44,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        'days of brain puzzles',
-                        style: TextStyle(
-                          color: c.heroForeground,
-                          fontSize: 15,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        alignment: WrapAlignment.center,
-                        children: grid
-                            .map(
-                              (ok) => Container(
-                                width: 20,
-                                height: 20,
-                                decoration: BoxDecoration(
-                                  color: ok ? c.emerald : c.amber,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                              ),
-                            )
-                            .toList(),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () => Navigator.of(ctx).pop(),
-                      child: const Text(BrandTokens.neutralDismissLabel),
-                    ),
-                    FilledButton.icon(
-                      onPressed: () async {
-                        final squares =
-                            grid.map((ok) => ok ? '🟩' : '🟨').join();
-                        final shareSummary =
-                            'KnowIQ? • $streakDays-day streak • $squares';
-                        await Clipboard.setData(
-                          ClipboardData(text: shareSummary),
-                        );
-                        if (ctx.mounted) Navigator.of(ctx).pop();
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Copied to clipboard!'),
-                            ),
-                          );
-                        }
-                      },
-                      icon: const Icon(Icons.copy_rounded, size: 18),
-                      label: const Text('Copy'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _StatStrip extends StatelessWidget {
@@ -467,8 +364,10 @@ class _StatStrip extends StatelessWidget {
           for (var i = 0; i < entries.length; i++) ...[
             Expanded(
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 14,
+                ),
                 child: Column(
                   children: [
                     Text(
@@ -479,10 +378,7 @@ class _StatStrip extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      entries[i].label,
-                      style: theme.textTheme.bodyMedium,
-                    ),
+                    Text(entries[i].label, style: theme.textTheme.bodyMedium),
                   ],
                 ),
               ),
@@ -574,7 +470,10 @@ class _Radar12Painter extends CustomPainter {
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      tp.paint(canvas, Offset(lblPt.dx - tp.width / 2, lblPt.dy - tp.height / 2));
+      tp.paint(
+        canvas,
+        Offset(lblPt.dx - tp.width / 2, lblPt.dy - tp.height / 2),
+      );
     }
     poly.close();
 
@@ -628,9 +527,8 @@ class _FieldMasteryBar extends StatelessWidget {
               ),
               Text(
                 '$indexVal',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: c.primary,
-                    ),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(color: c.primary),
               ),
             ],
           ),
@@ -669,8 +567,7 @@ class _ConfidenceTrendPainter extends CustomPainter {
 
     double mapY(double v) =>
         size.height - ((v - minVal) / (maxVal - minVal)) * size.height;
-    double mapX(int idx) =>
-        (idx / (points.length - 1)) * (size.width - 16) + 8;
+    double mapX(int idx) => (idx / (points.length - 1)) * (size.width - 16) + 8;
 
     final baselineY = mapY(100.0);
     canvas.drawLine(

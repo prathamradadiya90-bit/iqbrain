@@ -214,7 +214,7 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('2 / day'),
+      find.text('2 / day').hitTestable(),
       200,
       scrollable: find.byType(Scrollable).last,
     );

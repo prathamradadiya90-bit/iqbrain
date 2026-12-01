@@ -73,6 +73,10 @@ class AppState {
   final AgeBand ageBand;
   final bool hasCompletedBaseline;
   final bool comfortMode;
+  final int portrait;
+  final String photo;
+  final String cartoonPhoto;
+  final bool showPhoto;
   final bool darkMode;
   final bool soundEnabled;
   final bool useAlternateIcon;
@@ -101,6 +105,10 @@ class AppState {
     this.ageBand = AgeBand.unknown,
     this.hasCompletedBaseline = false,
     this.comfortMode = false,
+    this.portrait = 1,
+    this.photo = '',
+    this.cartoonPhoto = '',
+    this.showPhoto = false,
     this.darkMode = false,
     this.soundEnabled = true,
     this.useAlternateIcon = false,
@@ -196,6 +204,10 @@ class AppState {
     AgeBand? ageBand,
     bool? hasCompletedBaseline,
     bool? comfortMode,
+    int? portrait,
+    String? photo,
+    String? cartoonPhoto,
+    bool? showPhoto,
     bool? darkMode,
     bool? soundEnabled,
     bool? useAlternateIcon,
@@ -224,6 +236,10 @@ class AppState {
       ageBand: ageBand ?? this.ageBand,
       hasCompletedBaseline: hasCompletedBaseline ?? this.hasCompletedBaseline,
       comfortMode: comfortMode ?? this.comfortMode,
+      portrait: portrait ?? this.portrait,
+      photo: photo ?? this.photo,
+      cartoonPhoto: cartoonPhoto ?? this.cartoonPhoto,
+      showPhoto: showPhoto ?? this.showPhoto,
       darkMode: darkMode ?? this.darkMode,
       soundEnabled: soundEnabled ?? this.soundEnabled,
       useAlternateIcon: useAlternateIcon ?? this.useAlternateIcon,
@@ -397,6 +413,10 @@ class AppController extends Notifier<AppState> {
         ageBand: band,
         hasCompletedBaseline: map['hasCompletedBaseline'] as bool? ?? false,
         comfortMode: map['comfortMode'] as bool? ?? (age != null && age >= 50),
+        portrait: ((map['portrait'] as int?) ?? 1).clamp(0, 3),
+        cartoonPhoto: map['cartoonPhoto'] as String? ?? '',
+        photo: map['photo'] as String? ?? '',
+        showPhoto: map['showPhoto'] as bool? ?? false,
         darkMode: map['darkMode'] as bool? ?? false,
         soundEnabled: map['soundEnabled'] as bool? ?? true,
         useAlternateIcon: map['useAlternateIcon'] as bool? ?? false,
@@ -439,6 +459,10 @@ class AppController extends Notifier<AppState> {
         'userAge': state.userAge,
         'hasCompletedBaseline': state.hasCompletedBaseline,
         'comfortMode': state.comfortMode,
+        'photo': state.photo,
+        'cartoonPhoto': state.cartoonPhoto,
+        'portrait': state.portrait,
+        'showPhoto': state.showPhoto,
         'darkMode': state.darkMode,
         'soundEnabled': state.soundEnabled,
         'useAlternateIcon': state.useAlternateIcon,
@@ -516,6 +540,11 @@ class AppController extends Notifier<AppState> {
       state = state.copyWith(timedChallengeEnabled: value);
     }
     _persist();
+  }
+
+  Future<void> setPortrait({int? cartoon, String? photo, String? cartoonPhoto, required bool showPhoto}) async {
+    state = state.copyWith(portrait: cartoon ?? (photo == '' && state.portrait == 0 ? 1 : state.portrait), photo: photo, cartoonPhoto: photo == '' ? '' : cartoonPhoto, showPhoto: showPhoto);
+    await _persist();
   }
 
   void toggleDarkMode(bool value) {

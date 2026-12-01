@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/constants/brand_tokens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/know_components.dart';
 import '../../app_state/app_controller.dart';
+import '../../profile/presentation/learner_portrait.dart';
 import '../../cognitive_engine/domain/cognitive_field.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
 import '../../session/presentation/question_canvas_screen.dart';
@@ -51,6 +53,7 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
   Widget build(BuildContext context) {
     final c = context.kc;
     final theme = Theme.of(context);
+    final dark = ref.watch(appControllerProvider).darkMode;
 
     return Scaffold(
       body: SafeArea(
@@ -60,70 +63,93 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
             final pad = KnowLayout.pagePadding(w);
             final isWide = w >= 860;
 
-            final brandIntro = Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.asset(
-                        BrandTokens.primaryLogoAsset,
-                        width: 44,
-                        height: 44,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Icon(
-                          Icons.psychology_rounded,
-                          size: 38,
-                          color: c.primary,
+            final brandIntro = Container(
+              padding: EdgeInsets.all(isWide ? 26 : 14),
+              decoration: BoxDecoration(
+                color: c.heroBackground,
+                borderRadius: BorderRadius.circular(26),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.psychology_alt_rounded,
+                        color: c.heroForeground,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'KnowIQ?',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: c.heroForeground,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
+                      IconButton(
+                        tooltip: dark ? 'Use light mode' : 'Use dark mode',
+                        color: c.heroForeground,
+                        icon: Icon(
+                          dark
+                              ? Icons.light_mode_outlined
+                              : Icons.dark_mode_outlined,
+                        ),
+                        onPressed: () => ref
+                            .read(appControllerProvider.notifier)
+                            .toggleDarkMode(!dark),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: Image.asset(
+                      'assets/images/puzzle_garden.png',
+                      height: isWide ? 220 : (w < 360 ? 80 : 132),
+                      fit: BoxFit.cover,
+                      excludeFromSemantics: true,
                     ),
-                    const SizedBox(width: 12),
-                    Text('KnowIQ?', style: theme.textTheme.titleLarge),
+                  ),
+                  if (isWide) ...[
+                    const SizedBox(height: 22),
+                    Text(
+                      'A daily workout for your mind.',
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        color: c.heroForeground,
+                        fontSize: 36,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Explore 12 skills through puzzles that adapt as you play.',
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: c.heroForeground,
+                      ),
+                    ),
                   ],
-                ),
-                SizedBox(height: isWide ? 24 : 18),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: c.primarySoft,
-                    borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
-                  ),
-                  child: Text(
-                    'Step 1 of 2',
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: c.primary,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'How old are you?',
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontSize: isWide ? 34 : 28,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'We use this to pick safe, age-friendly puzzles for you.',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: c.textSecondary,
-                  ),
-                ),
-              ],
+                ],
+              ),
             );
-
             final pickerCard = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                Text(
+                  'Step 1 of 2',
+                  style: theme.textTheme.labelLarge?.copyWith(color: c.primary),
+                ),
+                const SizedBox(height: 6),
+                Text('How old are you?', style: theme.textTheme.headlineMedium),
+                const SizedBox(height: 4),
+                Text(
+                  'Choose your age to set the puzzle pace and privacy options.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 14),
                 KnowSurfaceCard(
                   padding: EdgeInsets.symmetric(
                     vertical: isWide ? 28 : 22,
@@ -150,14 +176,14 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                                 child: Text(
                                   _selectedAge == null ? '--' : '$_selectedAge',
                                   key: ValueKey(_selectedAge),
-                                  style:
-                                      theme.textTheme.headlineMedium?.copyWith(
-                                    fontSize: 44,
-                                    color: _selectedAge == null
-                                        ? c.textSecondary
-                                        : c.primary,
-                                    letterSpacing: 1.5,
-                                  ),
+                                  style: theme.textTheme.headlineMedium
+                                      ?.copyWith(
+                                        fontSize: 44,
+                                        color: _selectedAge == null
+                                            ? c.textSecondary
+                                            : c.primary,
+                                        letterSpacing: 1.5,
+                                      ),
                                 ),
                               ),
                             ),
@@ -178,8 +204,9 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                           for (final preset in [8, 15, 25, 42, 62])
                             ChoiceChip(
                               label: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
                                 child: Text('$preset'),
                               ),
                               selected: _selectedAge == preset,
@@ -235,7 +262,7 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
               return Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 940),
-                  child: Padding(
+                  child: SingleChildScrollView(
                     padding: EdgeInsets.all(pad),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
@@ -327,7 +354,8 @@ class BaselineIntroAndResultScreen extends ConsumerWidget {
                                   decoration: BoxDecoration(
                                     color: c.emeraldSoft,
                                     borderRadius: BorderRadius.circular(
-                                        BrandTokens.radiusSm),
+                                      BrandTokens.radiusSm,
+                                    ),
                                   ),
                                   child: Text(
                                     'Step 2 of 2 • Free Check',
@@ -369,8 +397,7 @@ class BaselineIntroAndResultScreen extends ConsumerWidget {
                                         accent: c.emerald,
                                         softAccent: c.emeraldSoft,
                                         title: 'Find your best skills',
-                                        subtitle:
-                                            'Covers logic, memory, math, and words.',
+                                        subtitle: 'Covers logic, memory, math, and words.',
                                       ),
                                       const Divider(height: 1),
                                       _SimpleFeatureRow(
@@ -451,10 +478,7 @@ class BaselineIntroAndResultScreen extends ConsumerWidget {
 /// Plain-language result summary after completing the quick check.
 class StartingPointResultScreen extends ConsumerWidget {
   final VoidCallback onStartFirstTask;
-  const StartingPointResultScreen({
-    super.key,
-    required this.onStartFirstTask,
-  });
+  const StartingPointResultScreen({super.key, required this.onStartFirstTask});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -464,8 +488,11 @@ class StartingPointResultScreen extends ConsumerWidget {
     final overall = state.overallEstimate;
 
     final sorted = CognitiveField.values.toList()
-      ..sort((a, b) => (state.fieldEstimates[b]?.thetaHat ?? 0)
-          .compareTo(state.fieldEstimates[a]?.thetaHat ?? 0));
+      ..sort(
+        (a, b) => (state.fieldEstimates[b]?.thetaHat ?? 0).compareTo(
+          state.fieldEstimates[a]?.thetaHat ?? 0,
+        ),
+      );
     final top = sorted.take(2).toList();
     final opportunity = sorted.last;
 
@@ -488,8 +515,12 @@ class StartingPointResultScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const SizedBox(height: 10),
-                              Text('You are all set!',
-                                  style: theme.textTheme.headlineMedium),
+                              LearnerPortrait(state, size: 64),
+                              const SizedBox(height: 12),
+                              Text(
+                                'You are all set!',
+                                style: theme.textTheme.headlineMedium,
+                              ),
                               const SizedBox(height: 18),
                               KnowSurfaceCard(
                                 child: Column(
@@ -503,9 +534,9 @@ class StartingPointResultScreen extends ConsumerWidget {
                                       '${overall.rangeLow}–${overall.rangeHigh}',
                                       style: theme.textTheme.headlineMedium
                                           ?.copyWith(
-                                        fontSize: 40,
-                                        color: c.primary,
-                                      ),
+                                            fontSize: 40,
+                                            color: c.primary,
+                                          ),
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
@@ -523,7 +554,9 @@ class StartingPointResultScreen extends ConsumerWidget {
                                     for (final f in [...top, opportunity]) ...[
                                       _SkillQuickRow(
                                         field: f,
-                                        progress: state.fieldEstimates[f]
+                                        progress:
+                                            state
+                                                .fieldEstimates[f]
                                                 ?.normalizedProgress ??
                                             0.5,
                                         tag: f == opportunity
@@ -578,8 +611,10 @@ class _SkillQuickRow extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(
-              child: Text(field.title,
-                  style: Theme.of(context).textTheme.titleMedium),
+              child: Text(
+                field.title,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ),
             Text(tag, style: Theme.of(context).textTheme.bodyMedium),
           ],
@@ -623,9 +658,7 @@ class _AgeStepButton extends StatelessWidget {
       child: SizedBox(
         width: 52,
         height: 52,
-        child: Center(
-          child: Icon(icon, size: 24, color: c.primary),
-        ),
+        child: Center(child: Icon(icon, size: 24, color: c.primary)),
       ),
     );
   }

@@ -237,6 +237,8 @@ void main() {
 
       await ctrl.setAge(28);
       ctrl.toggleSound(false);
+      ctrl.toggleDarkMode(true);
+      await ctrl.setPortrait(cartoon: 0, photo: 'cGhvdG8=', cartoonPhoto: 'Y2FydG9vbg==', showPhoto: false);
       ctrl.setDailyGoal(2);
 
       // Skipping baseline must NOT inflate streak, XP, or daily goal count
@@ -283,6 +285,11 @@ void main() {
       expect(restored.userAge, 28);
       expect(restored.soundEnabled, isFalse);
       expect(restored.dailyGoal, 2);
+      expect(restored.darkMode, isTrue);
+      expect(restored.portrait, 0);
+      expect(restored.photo, 'cGhvdG8=');
+      expect(restored.cartoonPhoto, 'Y2FydG9vbg==');
+      expect(restored.showPhoto, isFalse);
       expect(restored.dailyMysteryCompleted, isTrue);
       expect(restored.mistakesQueue.length, 1);
       expect(restored.mistakesQueue.first.item.itemId, missedSpatial.itemId);
@@ -296,6 +303,8 @@ void main() {
 
       await c2.read(appControllerProvider.notifier).deleteAllLocalData();
       expect(c2.read(appControllerProvider).userAge, isNull);
+      expect(c2.read(appControllerProvider).photo, isEmpty);
+      expect(c2.read(appControllerProvider).cartoonPhoto, isEmpty);
       c2.dispose();
     });
   });

@@ -1,11 +1,11 @@
 {
-    "name": "knowiq_app",
-    "short_name": "knowiq_app",
+    "name": "KnowIQ?",
+    "short_name": "KnowIQ?",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#583681",
+    "theme_color": "#583681",
+    "description": "Adaptive daily puzzles for memory, logic and ten more thinking skills.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

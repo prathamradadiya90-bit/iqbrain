@@ -1,5 +1,8 @@
+import '../../profile/presentation/learner_portrait.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/constants/brand_tokens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/seeded_rng.dart';
@@ -36,7 +39,9 @@ class HomeScreen extends ConsumerWidget {
       final seed = SeededRng.hashSeed(
         '${now.year}-${now.month}-${now.day}-${economy.freeTriesUsedToday}',
       );
-      final items = ref.read(itemRepositoryProvider).buildDailyWorkout(
+      final items = ref
+          .read(itemRepositoryProvider)
+          .buildDailyWorkout(
             todayFields: todayFields,
             fieldTiers: state.fieldTiers,
             exposureHistory: state.exposureHistory,
@@ -65,48 +70,25 @@ class HomeScreen extends ConsumerWidget {
         width: 1.5,
       ),
       borderRadius: BorderRadius.circular(BrandTokens.radiusLg),
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              if (state.sessionsCompleted == 0)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: c.amber,
-                    borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
-                  ),
-                  child: const Text(
-                    'Start here',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13.5,
-                    ),
-                  ),
-                ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
-                ),
-                child: Text(
-                  '${todayFields[0].shortName} & ${todayFields[1].shortName}',
-                  style: TextStyle(
-                    color: c.heroForeground,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
-                  ),
-                ),
-              ),
-            ],
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: AspectRatio(aspectRatio:2,child:Image.asset(
+              'assets/images/puzzle_garden.png',
+              width: double.infinity,
+              fit: BoxFit.fitWidth,
+              excludeFromSemantics: true,
+            )),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            '${todayFields[0].shortName}  /  ${todayFields[1].shortName}',
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: c.heroForeground,
+            ),
           ),
           const SizedBox(height: 16),
           Text(
@@ -156,8 +138,9 @@ class HomeScreen extends ConsumerWidget {
       onTap: state.dailyMysteryCompleted
           ? null
           : () {
-              final mysteryItems =
-                  ref.read(itemRepositoryProvider).buildDailyMystery(now);
+              final mysteryItems = ref
+                  .read(itemRepositoryProvider)
+                  .buildDailyMystery(now);
               Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => QuestionCanvasScreen(
@@ -231,7 +214,7 @@ class HomeScreen extends ConsumerWidget {
             child: Text(
               state.dailyMysteryCompleted ? 'Done' : 'Play',
               style: TextStyle(
-                color: state.dailyMysteryCompleted ? c.emerald : Colors.white,
+                color: state.dailyMysteryCompleted ? c.emerald : theme.colorScheme.onPrimary,
                 fontWeight: FontWeight.w700,
                 fontSize: 14.5,
               ),
@@ -335,7 +318,10 @@ class HomeScreen extends ConsumerWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
-              value: (state.goalProgressCount / state.dailyGoal).clamp(0.0, 1.0),
+              value: (state.goalProgressCount / state.dailyGoal).clamp(
+                0.0,
+                1.0,
+              ),
               minHeight: 8,
               backgroundColor: c.surfaceSubtle,
               valueColor: AlwaysStoppedAnimation(c.emerald),
@@ -412,8 +398,9 @@ class HomeScreen extends ConsumerWidget {
                         ),
                         decoration: BoxDecoration(
                           color: c.surface,
-                          borderRadius:
-                              BorderRadius.circular(BrandTokens.radiusMd),
+                          borderRadius: BorderRadius.circular(
+                            BrandTokens.radiusMd,
+                          ),
                           border: Border.all(color: c.border),
                         ),
                         child: Text(
@@ -431,8 +418,9 @@ class HomeScreen extends ConsumerWidget {
                         tooltip: 'How to use KnowIQ?',
                         onTap: () => showKnowGuideSheet(context),
                         color: c.primarySoft,
-                        borderRadius:
-                            BorderRadius.circular(BrandTokens.radiusMd),
+                        borderRadius: BorderRadius.circular(
+                          BrandTokens.radiusMd,
+                        ),
                         border: Border.all(
                           color: c.primary.withValues(alpha: 0.35),
                         ),
@@ -443,8 +431,11 @@ class HomeScreen extends ConsumerWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.help_outline_rounded,
-                                size: 18, color: c.primary),
+                            Icon(
+                              Icons.help_outline_rounded,
+                              size: 18,
+                              color: c.primary,
+                            ),
                             const SizedBox(width: 4),
                             Text(
                               'Guide',
@@ -459,36 +450,18 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  if (state.sessionsCompleted == 0) ...[
-                    const SizedBox(height: 16),
-                    KnowSurfaceCard(
-                      color: c.primarySoft,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      onTap: () => showKnowGuideSheet(context),
-                      child: Row(
-                        children: [
-                          Icon(Icons.explore_outlined,
-                              color: c.primary, size: 22),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'New here? 1. Play Today\'s Puzzles  •  2. Try a Skill  •  3. Keep a Streak',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: c.textPrimary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
                   const SizedBox(height: 20),
-                  Text("Today's Puzzles",
-                      style: theme.textTheme.headlineMedium),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          "Today's Puzzles",
+                          style: theme.textTheme.headlineMedium,
+                        ),
+                      ),
+                      LearnerPortrait(state, size: 48),
+                    ],
+                  ),
                   const SizedBox(height: 14),
                   if (twoCol)
                     Row(
@@ -536,11 +509,13 @@ class _BannerAdHost extends ConsumerStatefulWidget {
 class _BannerAdHostState extends ConsumerState<_BannerAdHost> {
   @override
   Widget build(BuildContext context) {
-    final widget = ref.read(adGatewayProvider).buildBannerWidget(
-      onLoaded: () {
-        if (mounted) setState(() {});
-      },
-    );
+    final widget = ref
+        .read(adGatewayProvider)
+        .buildBannerWidget(
+          onLoaded: () {
+            if (mounted) setState(() {});
+          },
+        );
     if (widget == null) return const SizedBox.shrink();
     return KnowAdSafeBox(adWidget: widget);
   }

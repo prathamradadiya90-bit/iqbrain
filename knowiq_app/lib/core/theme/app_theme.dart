@@ -44,43 +44,43 @@ class KnowColors extends ThemeExtension<KnowColors> {
   });
 
   static const light = KnowColors(
-    canvas: Color(0xFFF6F7FC),
+    canvas: Color(0xFFF8F5FA),
     surface: Color(0xFFFFFFFF),
-    surfaceSubtle: Color(0xFFEEF1FA),
-    border: Color(0xFFE1E5F2),
-    borderStrong: Color(0xFFC5CCE2),
-    textPrimary: Color(0xFF171B2E),
-    textSecondary: Color(0xFF5A627A),
-    primary: Color(0xFF535DF6),
-    primarySoft: Color(0xFFECEDFF),
-    emerald: Color(0xFF16A36E),
-    emeraldSoft: Color(0xFFE4F8EF),
-    amber: Color(0xFFFF7A30),
-    amberSoft: Color(0xFFFFEFE6),
-    danger: Color(0xFFE04856),
+    surfaceSubtle: Color(0xFFF0EBF5),
+    border: Color(0xFFDFD7E6),
+    borderStrong: Color(0xFFC5B8D1),
+    textPrimary: Color(0xFF292039),
+    textSecondary: Color(0xFF655B70),
+    primary: Color(0xFF653AA3),
+    primarySoft: Color(0xFFEEE4FF),
+    emerald: Color(0xFF167253),
+    emeraldSoft: Color(0xFFDDF5E8),
+    amber: Color(0xFF994712),
+    amberSoft: Color(0xFFFFE9D7),
+    danger: Color(0xFFAC3347),
     dangerSoft: Color(0xFFFEEBEF),
-    heroBackground: Color(0xFF4F5AF2),
+    heroBackground: Color(0xFF583681),
     heroForeground: Color(0xFFFFFFFF),
     shadow: Colors.transparent,
   );
 
   static const dark = KnowColors(
-    canvas: Color(0xFF0E111B),
-    surface: Color(0xFF161B2A),
-    surfaceSubtle: Color(0xFF1E2438),
-    border: Color(0xFF283049),
-    borderStrong: Color(0xFF394466),
-    textPrimary: Color(0xFFF4F6FC),
-    textSecondary: Color(0xFFA9B1C7),
-    primary: Color(0xFF6E78FF),
-    primarySoft: Color(0xFF1D2246),
+    canvas: Color(0xFF16121E),
+    surface: Color(0xFF211B2C),
+    surfaceSubtle: Color(0xFF2D2539),
+    border: Color(0xFF40364D),
+    borderStrong: Color(0xFF655473),
+    textPrimary: Color(0xFFF8F2FC),
+    textSecondary: Color(0xFFCDC1D7),
+    primary: Color(0xFFBFA1F1),
+    primarySoft: Color(0xFF3B2953),
     emerald: Color(0xFF25C287),
     emeraldSoft: Color(0xFF122C24),
     amber: Color(0xFFFF8F4D),
     amberSoft: Color(0xFF2F1F18),
     danger: Color(0xFFF06470),
     dangerSoft: Color(0xFF311820),
-    heroBackground: Color(0xFF434CE0),
+    heroBackground: Color(0xFF503476),
     heroForeground: Color(0xFFFFFFFF),
     shadow: Colors.transparent,
   );
@@ -217,7 +217,7 @@ abstract final class AppTheme {
       colorScheme: ColorScheme(
         brightness: brightness,
         primary: c.primary,
-        onPrimary: Colors.white,
+        onPrimary: isDark ? c.canvas : Colors.white,
         primaryContainer: c.primarySoft,
         onPrimaryContainer: c.primary,
         secondary: c.emerald,
@@ -323,9 +323,9 @@ abstract final class AppTheme {
       ),
       textTheme: TextTheme(
         headlineMedium: TextStyle(
-          fontSize: comfortMode ? 29.0 : 25.0,
+          fontSize: comfortMode ? 32.0 : 29.0,
           fontWeight: FontWeight.w700,
-          letterSpacing: -0.35,
+          letterSpacing: -0.9,
           color: c.textPrimary,
           height: 1.2,
           fontFeatures: const [FontFeature.tabularFigures()],
@@ -368,7 +368,7 @@ abstract final class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: c.primary,
-          foregroundColor: Colors.white,
+          foregroundColor: isDark ? c.canvas : Colors.white,
           shadowColor: Colors.transparent,
           minimumSize: Size(double.infinity, comfortMode ? 56.0 : 48.0),
           shape: RoundedRectangleBorder(
@@ -380,7 +380,7 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: c.primary,
-          foregroundColor: Colors.white,
+          foregroundColor: isDark ? c.canvas : Colors.white,
           elevation: 0,
           shadowColor: Colors.transparent,
           shape: RoundedRectangleBorder(

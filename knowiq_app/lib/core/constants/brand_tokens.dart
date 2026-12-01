@@ -16,8 +16,8 @@ abstract final class BrandTokens {
 
   // Friendly rounded radii matching gamified learning aesthetic
   static const double radiusSm = 10.0;
-  static const double radiusMd = 14.0;
-  static const double radiusLg = 18.0;
+  static const double radiusMd = 18.0;
+  static const double radiusLg = 24.0;
 
   // Touch Targets & Ad Clearance
   static const double minTouchTarget = 48.0;
