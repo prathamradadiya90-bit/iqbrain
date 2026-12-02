@@ -285,14 +285,18 @@ void main() {
       'Profile opens Identity Editor, Notifications, and gated Family Controls',
       (tester) async {
     await _pumpAppAtSize(tester, const Size(430, 932));
+    await tester.ensureVisible(find.text('25'));
     await tester.tap(find.text('25'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Continue'));
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Skip and play now'));
     await tester.tap(find.text('Skip and play now'));
     await tester.pumpAndSettle();
 
     // Open Notifications Center from Home and mark read
+    await tester.ensureVisible(find.byTooltip('Notifications'));
     await tester.tap(find.byTooltip('Notifications'));
     await tester.pumpAndSettle();
     expect(find.text('Notifications & Reminders'), findsOneWidget);
@@ -309,9 +313,11 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).last,
     );
+    await tester.ensureVisible(find.text('Family & Parental Controls'));
     await tester.tap(find.text('Family & Parental Controls'));
     await tester.pumpAndSettle();
     expect(find.text('Guardian Consent Verified'), findsOneWidget);
+    await tester.ensureVisible(find.byType(Switch).first);
     await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
     expect(find.text('Parent / Adult Check'), findsOneWidget);

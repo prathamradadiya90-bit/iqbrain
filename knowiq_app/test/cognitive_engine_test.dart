@@ -245,7 +245,6 @@ void main() {
         cartoonPhotoBase64: 'Y2FydG9vbg==',
         preferCartoonPhoto: true,
       );
-      ctrl.savePausedWorkout(3, 'Logic & Patterns');
       ctrl.markNotificationsRead();
       ctrl.setDailyGoal(2);
 
@@ -280,6 +279,7 @@ void main() {
       expect(c1.read(appControllerProvider).dailyMysteryCompleted, isTrue);
       expect(c1.read(appControllerProvider).mistakesQueue.length, 1);
 
+      ctrl.savePausedWorkout(3, 'Logic & Patterns');
       await Future<void>.delayed(const Duration(milliseconds: 20));
       c1.dispose();
 
