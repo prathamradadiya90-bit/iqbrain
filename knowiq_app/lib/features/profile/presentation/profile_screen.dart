@@ -1,13 +1,14 @@
-import 'learner_portrait.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/brand_tokens.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
 import '../../app_state/app_controller.dart';
+import '../../coach_and_more/presentation/extra_screens.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
 
-/// Clean, easy-to-scan Settings screen with plain words for every age group.
+/// Complete Profile, Personal Identity, Accessibility, Family, Premium & Settings Hub.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -18,15 +19,103 @@ class ProfileScreen extends ConsumerWidget {
     final controller = ref.read(appControllerProvider.notifier);
     final theme = Theme.of(context);
 
+    final profileCard = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const KnowSectionHeader(label: 'Personal Identity'),
+        const SizedBox(height: 10),
+        KnowSurfaceCard(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  KnowAvatar(
+                    config: state.avatarConfig,
+                    displayName: state.userName ?? 'Explorer',
+                    photoBase64: state.activePhotoBase64,
+                    size: 56,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          state.userName ?? 'KnowIQ? Explorer',
+                          style: theme.textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${state.ageTier.title} (${state.ageTier.range}) · Level ${state.currentLevel} · ${state.totalXp} XP',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                  OutlinedButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const IdentityEditorScreen(),
+                      ),
+                    ),
+                    child: const Text('Edit'),
+                  ),
+                ],
+              ),
+              const Divider(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      leading: const Icon(Icons.auto_awesome_outlined, size: 20),
+                      title: const Text('Learning Style',
+                          style: TextStyle(fontSize: 12)),
+                      subtitle: Text(
+                        state.learningPreference,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      leading: const Icon(Icons.translate_rounded, size: 20),
+                      title:
+                          const Text('Language', style: TextStyle(fontSize: 12)),
+                      subtitle: Text(
+                        state.userLanguage ?? 'English',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
     final displayCard = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const KnowSectionHeader(label: 'Display & Sound'),
+        const KnowSectionHeader(label: 'Appearance & Accessibility'),
         const SizedBox(height: 10),
         KnowSurfaceCard(
           padding: EdgeInsets.zero,
           child: Column(
             children: [
+              SwitchListTile(
+                title: const Text('Dark Mode'),
+                subtitle: const Text('Deep Ink theme for comfortable viewing'),
+                value: state.darkMode,
+                onChanged: controller.toggleDarkMode,
+              ),
+              const Divider(),
               SwitchListTile(
                 title: const Text('Big Text Mode'),
                 subtitle: const Text('Larger letters and no timer'),
@@ -35,17 +124,34 @@ class ProfileScreen extends ConsumerWidget {
               ),
               const Divider(),
               SwitchListTile(
-                title: const Text('Sound Effects'),
-                subtitle: const Text('Play sounds when you tap or answer'),
-                value: state.soundEnabled,
-                onChanged: controller.toggleSound,
+                title: const Text('High Contrast'),
+                subtitle: const Text('Stronger borders and text emphasis'),
+                value: state.highContrast,
+                onChanged: (v) =>
+                    controller.updateAccessibility(highContrast: v),
               ),
               const Divider(),
               SwitchListTile(
-                title: const Text('Dark Mode'),
-                subtitle: const Text('Darker screen for night or bright rooms'),
-                value: state.darkMode,
-                onChanged: controller.toggleDarkMode,
+                title: const Text('Reduced Motion'),
+                subtitle: const Text('Minimize screen and button animations'),
+                value: state.reducedMotion,
+                onChanged: (v) =>
+                    controller.updateAccessibility(reducedMotion: v),
+              ),
+              const Divider(),
+              SwitchListTile(
+                title: const Text('Audio Guidance'),
+                subtitle: const Text('Spoken cues for early & 60+ learners'),
+                value: state.audioGuidance,
+                onChanged: (v) =>
+                    controller.updateAccessibility(audioGuidance: v),
+              ),
+              const Divider(),
+              SwitchListTile(
+                title: const Text('Sound Effects'),
+                subtitle: const Text('Play gentle tones when you tap or answer'),
+                value: state.soundEnabled,
+                onChanged: controller.toggleSound,
               ),
               const Divider(),
               Padding(
@@ -54,15 +160,10 @@ class ProfileScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Daily Goal',
-                      style: theme.textTheme.titleMedium,
-                    ),
+                    Text('Daily Goal', style: theme.textTheme.titleMedium),
                     const SizedBox(height: 4),
-                    Text(
-                      'Games to play each day',
-                      style: theme.textTheme.bodyMedium,
-                    ),
+                    Text('Games to play each day',
+                        style: theme.textTheme.bodyMedium),
                     const SizedBox(height: 12),
                     SegmentedButton<int>(
                       segments: const [
@@ -86,58 +187,94 @@ class ProfileScreen extends ConsumerWidget {
     final accountCard = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const KnowSectionHeader(label: 'Privacy & Data'),
+        const KnowSectionHeader(label: 'Safety, Support & Extras'),
         const SizedBox(height: 10),
         KnowSurfaceCard(
           padding: EdgeInsets.zero,
           child: Column(
             children: [
               ListTile(
-                leading: _SettingsIcon(
-                  icon: Icons.verified_outlined,
-                  color: c.emerald,
-                  softColor: c.emeraldSoft,
-                ),
-                title: const Text('Daily Free Games'),
-                subtitle: Text(
-                  state.ageBand.isMinor
-                      ? '3 free games every day • No ads'
-                      : '3 free games every day',
+                leading: Icon(Icons.notifications_outlined, color: c.primary),
+                title: const Text('Notifications & Reminders'),
+                subtitle: Text(state.remindersEnabled
+                    ? 'Daily at ${state.reminderHour}:00'
+                    : 'Paused'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const NotificationsCenterScreen(),
+                  ),
                 ),
               ),
               const Divider(),
               ListTile(
-                leading: _SettingsIcon(
-                  icon: Icons.help_outline_rounded,
-                  color: c.primary,
-                  softColor: c.primarySoft,
+                leading: Icon(Icons.family_restroom_rounded, color: c.emerald),
+                title: const Text('Family & Parental Controls'),
+                subtitle: const Text('Child safety defaults & screen-time cap'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const FamilyControlsScreen(),
+                  ),
                 ),
-                title: const Text('How to use KnowIQ?'),
-                subtitle: const Text('See the quick 3-step guide'),
+              ),
+              const Divider(),
+              ListTile(
+                leading: Icon(Icons.psychology_alt_outlined, color: c.primary),
+                title: const Text('AI Brain Coach'),
+                subtitle: const Text('Step-by-step puzzle explanations'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const AiBrainCoachScreen(),
+                  ),
+                ),
+              ),
+              const Divider(),
+              ListTile(
+                leading: Icon(Icons.workspace_premium_outlined, color: c.amber),
+                title: const Text('KnowIQ? Plus Subscription'),
+                subtitle: Text(state.tryEconomy.isPremium
+                    ? 'Active (Plus Plan)'
+                    : 'Free plan · 3 daily games'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const PremiumPlansScreen(),
+                  ),
+                ),
+              ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.verified_outlined),
+                title: const Text('Daily Free Games'),
+                subtitle: const Text('3 free games every day'),
+              ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.help_outline_rounded),
+                title: const Text('How KnowIQ? works'),
+                subtitle: const Text('Quick 3-step training guide'),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => showKnowGuideSheet(context),
               ),
               const Divider(),
               ListTile(
-                leading: _SettingsIcon(
-                  icon: Icons.widgets_outlined,
-                  color: c.amber,
-                  softColor: c.amberSoft,
-                ),
-                title: const Text('Home Screen Widget'),
-                subtitle: const Text('See your streak on your home screen'),
+                leading: const Icon(Icons.view_quilt_outlined),
+                title: const Text('System States Gallery'),
+                subtitle: const Text('Loading, Empty, Error & Offline states'),
                 trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => _showWidgetGuide(context),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const SystemStatesGalleryScreen(),
+                  ),
+                ),
               ),
               const Divider(),
               ListTile(
-                leading: _SettingsIcon(
-                  icon: Icons.policy_outlined,
-                  color: c.primary,
-                  softColor: c.primarySoft,
-                ),
+                leading: const Icon(Icons.policy_outlined),
                 title: const Text('Privacy Policy'),
-                subtitle: const Text('Your data stays on this phone'),
+                subtitle: const Text('Your data stays on this device'),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => _showPrivacyPolicy(context, state.ageBand),
               ),
@@ -236,17 +373,19 @@ class ProfileScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      LearnerPortrait(state),
-                      const SizedBox(width: 14),
+                      const KnowLogo(
+                        size: 40,
+                        variant: KnowLogoVariant.iconOnly,
+                      ),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Settings',
+                            Text('Profile & Settings',
                                 style: theme.textTheme.headlineMedium),
-                            const SizedBox(height: 2),
                             Text(
-                              'Age ${state.userAge ?? "--"} • ${state.ageBand.label}',
+                              'Age ${state.userAge ?? "--"} • ${state.ageTier.title}',
                               style: theme.textTheme.bodyMedium,
                             ),
                           ],
@@ -254,9 +393,9 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
-                  const PortraitSettings(),
-                  const SizedBox(height:20),
+                  const SizedBox(height: 18),
+                  profileCard,
+                  const SizedBox(height: 18),
                   if (twoCol)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -280,25 +419,6 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  void _showWidgetGuide(BuildContext context) {
-    showKnowDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Add Home Screen Widget'),
-        content: const Text(
-          '• Android: Long-press the KnowIQ? app icon on your home screen and tap Widgets.\n\n'
-          '• iPhone: Long-press your home screen, tap "+", and search for KnowIQ?.',
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Got it'),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _showPrivacyPolicy(BuildContext context, AgeBand band) {
     showKnowDialog<void>(
       context: context,
@@ -306,14 +426,14 @@ class ProfileScreen extends ConsumerWidget {
         title: const Text('Privacy Policy'),
         content: SingleChildScrollView(
           child: Text(
-            '1. Stored on your device: Your age group, scores, streak, and settings stay on your phone. Nothing is uploaded to an account.\n\n'
-            '2. Your portrait: Only a photo you choose is saved on this device. Sharing a success card includes the portrait in its preview.\n\n'
+            '1. Stored on your device: Your age group, scores, streak, and settings stay locally on your device.\n\n'
+            '2. Child Safety: Under-13 profiles have zero ads, no public profiles, and no open messaging.\n\n'
             '3. Ads & Age Rules (Current: ${band.label}):\n'
             '• Under 13: Zero ads.\n'
-            '• Ages 13–17: Limited non-personalized settings; no rewarded video ads.\n'
-            '• Ages 18+: Optional ad consent choices via Google UMP.\n\n'
-            '4. Delete anytime: Tap "Reset All Data" in Settings to wipe everything.\n\n'
-            '5. Note: ${BrandTokens.clinicalDisclaimer}',
+            '• Ages 13–17: No rewarded video ads; parent consent required for changes.\n'
+            '• Ages 18+: Optional ad consent choices.\n\n'
+            '4. Delete anytime: Tap "Reset All Data" to wipe everything.\n\n'
+            '5. Scientific Honesty: ${BrandTokens.clinicalDisclaimer}',
             style: Theme.of(ctx).textTheme.bodyLarge,
           ),
         ),
@@ -324,32 +444,6 @@ class ProfileScreen extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _SettingsIcon extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final Color softColor;
-
-  const _SettingsIcon({
-    required this.icon,
-    required this.color,
-    required this.softColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 38,
-      height: 38,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: softColor,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Icon(icon, size: 20, color: color),
     );
   }
 }

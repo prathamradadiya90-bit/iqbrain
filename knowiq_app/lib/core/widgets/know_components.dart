@@ -190,7 +190,7 @@ class KnowSectionHeader extends StatelessWidget {
   }
 }
 
-/// Tactile primary button with Mimo-inspired rounded corners and crisp bottom lip.
+/// Primary action button with crisp architectural form, focus ring, and loading state.
 class KnowPrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -209,6 +209,7 @@ class KnowPrimaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.kc;
     final enabled = onPressed != null && !isLoading;
+    final onPrimary = Theme.of(context).colorScheme.onPrimary;
     final lipColor = Color.lerp(c.primary, Colors.black, 0.25)!;
 
     return Container(
@@ -233,7 +234,7 @@ class KnowPrimaryButton extends StatelessWidget {
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.2,
-                      color: Theme.of(context).colorScheme.onPrimary,
+                      color: onPrimary,
                     ),
                   )
                 : Row(
@@ -241,7 +242,7 @@ class KnowPrimaryButton extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (icon != null) ...[
-                        Icon(icon, size: 21, color: Theme.of(context).colorScheme.onPrimary),
+                        Icon(icon, size: 20, color: onPrimary),
                         const SizedBox(width: 8),
                       ],
                       Flexible(
@@ -249,7 +250,7 @@ class KnowPrimaryButton extends StatelessWidget {
                           label,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: Theme.of(context).colorScheme.onPrimary,
+                            color: onPrimary,
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                           ),
@@ -264,7 +265,7 @@ class KnowPrimaryButton extends StatelessWidget {
   }
 }
 
-/// Interactive 3-step guide dialog helping any first-time user understand KnowIQ? in seconds.
+/// Interactive 3-step guide dialog helping first-time learners understand KnowIQ? in seconds.
 Future<void> showKnowGuideSheet(BuildContext context) {
   final c = context.kc;
   return showKnowDialog<void>(
@@ -297,7 +298,7 @@ Future<void> showKnowGuideSheet(BuildContext context) {
             step: '1',
             color: c.primary,
             softColor: c.primarySoft,
-            title: 'Play Today\'s Puzzles',
+            title: "Play Today's Puzzles",
             subtitle: 'Tap Play Now on Home for 10 quick warm-up puzzles.',
           ),
           const SizedBox(height: 12),
@@ -320,7 +321,7 @@ Future<void> showKnowGuideSheet(BuildContext context) {
       ),
       actions: [
         KnowPrimaryButton(
-          label: 'Got it, let\'s play!',
+          label: "Got it, let's play!",
           onPressed: () => Navigator.of(ctx).pop(),
         ),
       ],

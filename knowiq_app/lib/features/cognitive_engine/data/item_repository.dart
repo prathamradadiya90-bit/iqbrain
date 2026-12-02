@@ -162,11 +162,12 @@ class ItemRepository {
 
   List<QuestionItem> buildBaselineCheck({required int sessionSeed}) {
     final items = <QuestionItem>[];
-    for (final field in CognitiveField.values) {
+    for (var i = 0; i < CognitiveField.values.length; i++) {
+      final field = CognitiveField.values[i];
       final pool = getItemsForField(
         field: field,
         targetTier: 2,
-        sessionSeed: SeededRng.hashSeed('baseline_${field.id}_$sessionSeed'),
+        sessionSeed: SeededRng.hashSeed('baseline_${field.id}_${sessionSeed + i * 17}'),
       );
       items.addAll(pool.take(2));
     }
@@ -466,6 +467,46 @@ class ItemRepository {
       correctId: 'A',
       hint: 'Read [4, 3, 1, 2] from right to left.',
       explanation: 'Reversing [4, 3, 1, 2] produces [2, 1, 3, 4].',
+    ),
+    QuestionItem(
+      itemId: 'f12_t2_003',
+      parentBaseId: 'f12_t2_003',
+      field: CognitiveField.auditoryProcessing,
+      mechanic: QuestionMechanic.audioVisual,
+      difficultyTier: 2,
+      irtA: 1.15,
+      irtB: -0.1,
+      prompt: 'Match the ascending-then-step-down contour: Low - Med - High - Med',
+      audioContour: [1, 2, 4, 2],
+      options: [
+        QuestionOption(id: 'A', label: '1 - 2 - 4 - 2', toneSteps: [1, 2, 4, 2]),
+        QuestionOption(id: 'B', label: '1 - 3 - 2 - 4', toneSteps: [1, 3, 2, 4]),
+        QuestionOption(id: 'C', label: '4 - 2 - 1 - 2', toneSteps: [4, 2, 1, 2]),
+        QuestionOption(id: 'D', label: '2 - 4 - 2 - 1', toneSteps: [2, 4, 2, 1]),
+      ],
+      correctId: 'A',
+      hint: 'Look for a single peak on the third note followed by a drop to medium.',
+      explanation: 'Rising 1 → 2 → 4 and stepping back to 2 matches 1-2-4-2.',
+    ),
+    QuestionItem(
+      itemId: 'f12_t3_004',
+      parentBaseId: 'f12_t3_004',
+      field: CognitiveField.auditoryProcessing,
+      mechanic: QuestionMechanic.audioVisual,
+      difficultyTier: 3,
+      irtA: 1.25,
+      irtB: 0.2,
+      prompt: 'Which tone contour matches two steady lows followed by a double climb?',
+      audioContour: [1, 1, 3, 4],
+      options: [
+        QuestionOption(id: 'A', label: '1 - 1 - 3 - 4', toneSteps: [1, 1, 3, 4]),
+        QuestionOption(id: 'B', label: '1 - 3 - 3 - 4', toneSteps: [1, 3, 3, 4]),
+        QuestionOption(id: 'C', label: '2 - 2 - 4 - 3', toneSteps: [2, 2, 4, 3]),
+        QuestionOption(id: 'D', label: '4 - 3 - 1 - 1', toneSteps: [4, 3, 1, 1]),
+      ],
+      correctId: 'A',
+      hint: 'Check that the first two steps stay flat at the lowest level.',
+      explanation: 'Two flat low notes (1, 1) climbing to 3 and 4 gives 1-1-3-4.',
     ),
   ];
 }

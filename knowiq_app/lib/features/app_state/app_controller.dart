@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/widgets/know_brand_widgets.dart';
 import '../cognitive_engine/domain/cognitive_field.dart';
 import '../cognitive_engine/domain/irt_engine.dart';
 import '../cognitive_engine/domain/question_item.dart';
@@ -58,28 +59,71 @@ class AchievementBadge {
   final String title;
   final String subtitle;
   final bool unlocked;
+  final String category;
 
   const AchievementBadge({
     required this.id,
     required this.title,
     required this.subtitle,
     required this.unlocked,
+    this.category = 'Milestone',
   });
+}
+
+class AppNotificationItem {
+  final String id;
+  final String title;
+  final String body;
+  final String timeLabel;
+  final bool unread;
+
+  const AppNotificationItem({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.timeLabel,
+    this.unread = true,
+  });
+
+  AppNotificationItem copyWith({bool? unread}) => AppNotificationItem(
+        id: id,
+        title: title,
+        body: body,
+        timeLabel: timeLabel,
+        unread: unread ?? this.unread,
+      );
 }
 
 class AppState {
   final bool isHydrated;
+  final String? userName;
+  final String? userGender;
+  final String? userDob;
+  final String? userCountry;
+  final String? userLanguage;
+  final bool isGoogleAuth;
+  final String? userEmail;
   final int? userAge;
   final AgeBand ageBand;
   final bool hasCompletedBaseline;
   final bool comfortMode;
-  final int portrait;
-  final String photo;
-  final String cartoonPhoto;
-  final bool showPhoto;
+  final bool highContrast;
+  final bool reducedMotion;
+  final bool audioGuidance;
+  final bool simplifiedInterface;
   final bool darkMode;
   final bool soundEnabled;
   final bool useAlternateIcon;
+  final KnowAvatarConfig avatarConfig;
+  final List<String> interests;
+  final String learningPreference;
+  final bool remindersEnabled;
+  final int reminderHour;
+  final bool quietHoursEnabled;
+  final bool parentConsentGranted;
+  final String childName;
+  final int childAge;
+  final int childDailyCapMinutes;
   final int streakDays;
   final int streakFreezes;
   final List<bool> weekCompletion; // Mon..Sun
@@ -98,20 +142,46 @@ class AppState {
   final int sessionsCompletedToday;
   final String lastSessionDate;
   final bool timedChallengeEnabled;
+  final int? pausedQuestionIndex;
+  final String? pausedSessionTitle;
+  final List<AppNotificationItem> notifications;
+  final String photoBase64;
+  final String cartoonPhotoBase64;
+  final bool preferCartoonPhoto;
 
   const AppState({
     this.isHydrated = false,
+    this.userName,
+    this.userGender,
+    this.userDob,
+    this.userCountry,
+    this.userLanguage,
+    this.isGoogleAuth = false,
+    this.userEmail,
     this.userAge,
     this.ageBand = AgeBand.unknown,
     this.hasCompletedBaseline = false,
     this.comfortMode = false,
-    this.portrait = 1,
-    this.photo = '',
-    this.cartoonPhoto = '',
-    this.showPhoto = false,
+    this.highContrast = false,
+    this.reducedMotion = false,
+    this.audioGuidance = false,
+    this.simplifiedInterface = false,
     this.darkMode = false,
     this.soundEnabled = true,
     this.useAlternateIcon = false,
+    this.avatarConfig = const KnowAvatarConfig(),
+    this.photoBase64 = '',
+    this.cartoonPhotoBase64 = '',
+    this.preferCartoonPhoto = true,
+    this.interests = const ['Logic & Puzzles', 'Pattern Recognition', 'Memory Boost'],
+    this.learningPreference = 'Mixed Challenges',
+    this.remindersEnabled = true,
+    this.reminderHour = 20,
+    this.quietHoursEnabled = true,
+    this.parentConsentGranted = false,
+    this.childName = 'Leo',
+    this.childAge = 9,
+    this.childDailyCapMinutes = 15,
     this.streakDays = 0,
     this.streakFreezes = 1,
     this.weekCompletion = const [false, false, false, false, false, false, false],
@@ -130,41 +200,95 @@ class AppState {
     this.sessionsCompletedToday = 0,
     this.lastSessionDate = '',
     this.timedChallengeEnabled = false,
+    this.pausedQuestionIndex,
+    this.pausedSessionTitle,
+    this.notifications = const [
+      AppNotificationItem(
+        id: 'n1',
+        title: 'Daily Practice Ready',
+        body: 'Your next 2-minute challenge is ready whenever you are.',
+        timeLabel: 'Today',
+      ),
+      AppNotificationItem(
+        id: 'n2',
+        title: 'Honest Progress Tracking',
+        body: 'Accuracy trends update after every finished workout.',
+        timeLabel: 'Info',
+      ),
+    ],
   });
 
+  String get activePhotoBase64 => !avatarConfig.usePhoto
+      ? ''
+      : (preferCartoonPhoto && cartoonPhotoBase64.isNotEmpty)
+          ? cartoonPhotoBase64
+          : photoBase64;
+
+  AgeTier get ageTier => AgeTier.fromAge(userAge);
+
+  bool get hasCompletedOnboarding =>
+      (userAge != null && userAge! > 0);
+
   bool get effectiveTimedMode =>
-      timedChallengeEnabled && !comfortMode && !ageBand.isChildOrUnknown;
+      timedChallengeEnabled &&
+      !comfortMode &&
+      !ageTier.untimedDefault &&
+      !ageBand.isChildOrUnknown;
 
   int get goalProgressCount => sessionsCompletedToday.clamp(0, dailyGoal);
 
+  int get currentLevel => 1 + (totalXp ~/ 200);
+  int get xpIntoLevel => totalXp % 200;
+  double get levelProgress => xpIntoLevel / 200.0;
+  int get xpToNextLevel => 200 - xpIntoLevel;
+
+  int get exploredSkillCount =>
+      fieldEstimates.values.where((e) => e.attemptCount > 0).length;
+
   List<AchievementBadge> get achievements {
-    final exploredCount = fieldEstimates.values
-        .where((e) => e.attemptCount > 0)
-        .length;
+    final explored = exploredSkillCount;
     return [
       AchievementBadge(
         id: 'first_session',
         title: 'First Game',
         subtitle: 'Finish your first brain workout',
         unlocked: sessionsCompleted >= 1,
+        category: 'Starter',
       ),
       AchievementBadge(
         id: 'mystery_solver',
         title: 'Mystery Solver',
         subtitle: 'Finish a Daily Mystery',
         unlocked: dailyMysteryCompleted,
+        category: 'Curiosity',
+      ),
+      AchievementBadge(
+        id: 'streak_7',
+        title: '7-Day Habit',
+        subtitle: 'Practice 7 days in a row',
+        unlocked: streakDays >= 7,
+        category: 'Consistency',
       ),
       AchievementBadge(
         id: 'all_12',
-        title: 'All 12 Skills',
-        subtitle: 'Try all 12 skills ($exploredCount of 12)',
-        unlocked: exploredCount >= 12,
+        title: 'All Skills Explorer',
+        subtitle: 'Try all cognitive skills ($explored of ${CognitiveField.values.length})',
+        unlocked: explored >= CognitiveField.values.length,
+        category: 'Mastery',
       ),
       AchievementBadge(
         id: 'xp_100',
-        title: '100 Points',
+        title: '100 XP Milestone',
         subtitle: 'Earn 100 practice points',
         unlocked: totalXp >= 100,
+        category: 'Growth',
+      ),
+      AchievementBadge(
+        id: 'xp_500',
+        title: 'Level 3 Thinker',
+        subtitle: 'Reach 400+ XP with steady practice',
+        unlocked: totalXp >= 400,
+        category: 'Growth',
       ),
     ];
   }
@@ -189,7 +313,7 @@ class AppState {
     );
   }
 
-  /// Rotates 2 cognitive fields per day across all 12 fields (6-day cycle).
+  /// Rotates 2 cognitive fields per day across all fields (6-day cycle).
   List<CognitiveField> todayFields(DateTime now) {
     final dayIdx = (now.difference(DateTime(2026, 1, 1)).inDays % 6).abs();
     final f1 = CognitiveField.values[dayIdx * 2];
@@ -199,18 +323,38 @@ class AppState {
 
   AppState copyWith({
     bool? isHydrated,
+    String? userName,
+    String? userGender,
+    String? userDob,
+    String? userCountry,
+    String? userLanguage,
+    bool? isGoogleAuth,
+    String? userEmail,
     int? userAge,
     bool clearAge = false,
     AgeBand? ageBand,
     bool? hasCompletedBaseline,
     bool? comfortMode,
-    int? portrait,
-    String? photo,
-    String? cartoonPhoto,
-    bool? showPhoto,
+    bool? highContrast,
+    bool? reducedMotion,
+    bool? audioGuidance,
+    bool? simplifiedInterface,
     bool? darkMode,
     bool? soundEnabled,
     bool? useAlternateIcon,
+    KnowAvatarConfig? avatarConfig,
+    String? photoBase64,
+    String? cartoonPhotoBase64,
+    bool? preferCartoonPhoto,
+    List<String>? interests,
+    String? learningPreference,
+    bool? remindersEnabled,
+    int? reminderHour,
+    bool? quietHoursEnabled,
+    bool? parentConsentGranted,
+    String? childName,
+    int? childAge,
+    int? childDailyCapMinutes,
     int? streakDays,
     int? streakFreezes,
     List<bool>? weekCompletion,
@@ -229,20 +373,44 @@ class AppState {
     int? sessionsCompletedToday,
     String? lastSessionDate,
     bool? timedChallengeEnabled,
+    int? pausedQuestionIndex,
+    String? pausedSessionTitle,
+    bool clearPausedSession = false,
+    List<AppNotificationItem>? notifications,
   }) {
     return AppState(
       isHydrated: isHydrated ?? this.isHydrated,
+      userName: userName ?? this.userName,
+      userGender: userGender ?? this.userGender,
+      userDob: userDob ?? this.userDob,
+      userCountry: userCountry ?? this.userCountry,
+      userLanguage: userLanguage ?? this.userLanguage,
+      isGoogleAuth: isGoogleAuth ?? this.isGoogleAuth,
+      userEmail: userEmail ?? this.userEmail,
       userAge: clearAge ? null : (userAge ?? this.userAge),
       ageBand: ageBand ?? this.ageBand,
       hasCompletedBaseline: hasCompletedBaseline ?? this.hasCompletedBaseline,
       comfortMode: comfortMode ?? this.comfortMode,
-      portrait: portrait ?? this.portrait,
-      photo: photo ?? this.photo,
-      cartoonPhoto: cartoonPhoto ?? this.cartoonPhoto,
-      showPhoto: showPhoto ?? this.showPhoto,
+      highContrast: highContrast ?? this.highContrast,
+      reducedMotion: reducedMotion ?? this.reducedMotion,
+      audioGuidance: audioGuidance ?? this.audioGuidance,
+      simplifiedInterface: simplifiedInterface ?? this.simplifiedInterface,
       darkMode: darkMode ?? this.darkMode,
       soundEnabled: soundEnabled ?? this.soundEnabled,
       useAlternateIcon: useAlternateIcon ?? this.useAlternateIcon,
+      avatarConfig: avatarConfig ?? this.avatarConfig,
+      photoBase64: photoBase64 ?? this.photoBase64,
+      cartoonPhotoBase64: cartoonPhotoBase64 ?? this.cartoonPhotoBase64,
+      preferCartoonPhoto: preferCartoonPhoto ?? this.preferCartoonPhoto,
+      interests: interests ?? this.interests,
+      learningPreference: learningPreference ?? this.learningPreference,
+      remindersEnabled: remindersEnabled ?? this.remindersEnabled,
+      reminderHour: reminderHour ?? this.reminderHour,
+      quietHoursEnabled: quietHoursEnabled ?? this.quietHoursEnabled,
+      parentConsentGranted: parentConsentGranted ?? this.parentConsentGranted,
+      childName: childName ?? this.childName,
+      childAge: childAge ?? this.childAge,
+      childDailyCapMinutes: childDailyCapMinutes ?? this.childDailyCapMinutes,
       streakDays: streakDays ?? this.streakDays,
       streakFreezes: streakFreezes ?? this.streakFreezes,
       weekCompletion: weekCompletion ?? this.weekCompletion,
@@ -264,6 +432,13 @@ class AppState {
       lastSessionDate: lastSessionDate ?? this.lastSessionDate,
       timedChallengeEnabled:
           timedChallengeEnabled ?? this.timedChallengeEnabled,
+      pausedQuestionIndex: clearPausedSession
+          ? null
+          : (pausedQuestionIndex ?? this.pausedQuestionIndex),
+      pausedSessionTitle: clearPausedSession
+          ? null
+          : (pausedSessionTitle ?? this.pausedSessionTitle),
+      notifications: notifications ?? this.notifications,
     );
   }
 }
@@ -407,19 +582,57 @@ class AppController extends Notifier<AppState> {
         }
       }
 
+      final savedAvatar = map['avatarConfig'] is Map<String, dynamic>
+          ? KnowAvatarConfig.fromJson(map['avatarConfig'] as Map<String, dynamic>)
+          : const KnowAvatarConfig();
+
+      final savedInterests = map['interests'] is List
+          ? (map['interests'] as List).map((e) => e.toString()).toList()
+          : const ['Logic & Puzzles', 'Pattern Recognition', 'Memory Boost'];
+
+      final readIds = map['readNotificationIds'] is List
+          ? (map['readNotificationIds'] as List).map((e) => e.toString()).toSet()
+          : const <String>{};
+
+      final restoredNotifications = [
+        for (final n in state.notifications)
+          readIds.contains(n.id) ? n.copyWith(unread: false) : n,
+      ];
+
       state = state.copyWith(
         isHydrated: true,
+        userName: map['userName'] as String?,
+        userGender: map['userGender'] as String?,
+        userDob: map['userDob'] as String?,
+        userCountry: map['userCountry'] as String? ?? 'United States',
+        userLanguage: map['userLanguage'] as String? ?? 'English',
+        isGoogleAuth: map['isGoogleAuth'] as bool? ?? false,
+        userEmail: map['userEmail'] as String?,
         userAge: age,
         ageBand: band,
         hasCompletedBaseline: map['hasCompletedBaseline'] as bool? ?? false,
         comfortMode: map['comfortMode'] as bool? ?? (age != null && age >= 50),
-        portrait: ((map['portrait'] as int?) ?? 1).clamp(0, 3),
-        cartoonPhoto: map['cartoonPhoto'] as String? ?? '',
-        photo: map['photo'] as String? ?? '',
-        showPhoto: map['showPhoto'] as bool? ?? false,
+        highContrast: map['highContrast'] as bool? ?? false,
+        reducedMotion: map['reducedMotion'] as bool? ?? false,
+        audioGuidance: map['audioGuidance'] as bool? ?? false,
+        simplifiedInterface: map['simplifiedInterface'] as bool? ?? false,
         darkMode: map['darkMode'] as bool? ?? false,
         soundEnabled: map['soundEnabled'] as bool? ?? true,
         useAlternateIcon: map['useAlternateIcon'] as bool? ?? false,
+        avatarConfig: savedAvatar,
+        photoBase64: map['photoBase64'] as String? ?? '',
+        cartoonPhotoBase64: map['cartoonPhotoBase64'] as String? ?? '',
+        preferCartoonPhoto: map['preferCartoonPhoto'] as bool? ?? true,
+        interests: savedInterests,
+        learningPreference:
+            map['learningPreference'] as String? ?? 'Mixed Challenges',
+        remindersEnabled: map['remindersEnabled'] as bool? ?? true,
+        reminderHour: map['reminderHour'] as int? ?? 20,
+        quietHoursEnabled: map['quietHoursEnabled'] as bool? ?? true,
+        parentConsentGranted: map['parentConsentGranted'] as bool? ?? false,
+        childName: map['childName'] as String? ?? 'Leo',
+        childAge: map['childAge'] as int? ?? 9,
+        childDailyCapMinutes: map['childDailyCapMinutes'] as int? ?? 15,
         streakDays: map['streakDays'] as int? ?? 0,
         streakFreezes: map['streakFreezes'] as int? ?? 1,
         weekCompletion: parsedWeek,
@@ -429,6 +642,9 @@ class AppController extends Notifier<AppState> {
         sessionsCompletedToday: savedTodayCount,
         lastSessionDate: todayStamp,
         timedChallengeEnabled: map['timedChallengeEnabled'] as bool? ?? false,
+        pausedQuestionIndex: (map['pausedQuestionIndex'] as num?)?.toInt(),
+        pausedSessionTitle: map['pausedSessionTitle'] as String?,
+        notifications: restoredNotifications,
         dailyMysteryCompleted:
             isSameDay ? (map['dailyMysteryCompleted'] as bool? ?? false) : false,
         mysteryOutcomes: savedMysteryOutcomes,
@@ -456,16 +672,42 @@ class AppController extends Notifier<AppState> {
     await prefs.setString(
       _prefsKey,
       jsonEncode({
+        'userName': state.userName,
+        'userGender': state.userGender,
+        'userDob': state.userDob,
+        'userCountry': state.userCountry,
+        'userLanguage': state.userLanguage,
+        'isGoogleAuth': state.isGoogleAuth,
+        'userEmail': state.userEmail,
         'userAge': state.userAge,
         'hasCompletedBaseline': state.hasCompletedBaseline,
         'comfortMode': state.comfortMode,
-        'photo': state.photo,
-        'cartoonPhoto': state.cartoonPhoto,
-        'portrait': state.portrait,
-        'showPhoto': state.showPhoto,
+        'highContrast': state.highContrast,
+        'reducedMotion': state.reducedMotion,
+        'audioGuidance': state.audioGuidance,
+        'simplifiedInterface': state.simplifiedInterface,
         'darkMode': state.darkMode,
         'soundEnabled': state.soundEnabled,
         'useAlternateIcon': state.useAlternateIcon,
+        'avatarConfig': state.avatarConfig.toJson(),
+        'photoBase64': state.photoBase64,
+        'cartoonPhotoBase64': state.cartoonPhotoBase64,
+        'preferCartoonPhoto': state.preferCartoonPhoto,
+        'pausedQuestionIndex': state.pausedQuestionIndex,
+        'pausedSessionTitle': state.pausedSessionTitle,
+        'readNotificationIds': [
+          for (final n in state.notifications)
+            if (!n.unread) n.id,
+        ],
+        'interests': state.interests,
+        'learningPreference': state.learningPreference,
+        'remindersEnabled': state.remindersEnabled,
+        'reminderHour': state.reminderHour,
+        'quietHoursEnabled': state.quietHoursEnabled,
+        'parentConsentGranted': state.parentConsentGranted,
+        'childName': state.childName,
+        'childAge': state.childAge,
+        'childDailyCapMinutes': state.childDailyCapMinutes,
         'streakDays': state.streakDays,
         'streakFreezes': state.streakFreezes,
         'weekCompletion': state.weekCompletion,
@@ -505,12 +747,58 @@ class AppController extends Notifier<AppState> {
     );
   }
 
+  Future<void> saveUserProfile({
+    required String name,
+    required String gender,
+    required DateTime dob,
+    required String country,
+    required String language,
+    bool isGoogleAuth = false,
+    String? email,
+  }) async {
+    final now = DateTime.now();
+    var calculatedAge = now.year - dob.year;
+    if (now.month < dob.month || (now.month == dob.month && now.day < dob.day)) {
+      calculatedAge--;
+    }
+    calculatedAge = calculatedAge.clamp(3, 105);
+    final band = AgeBand.fromAge(calculatedAge);
+    final dobStr = _dateStamp(dob);
+
+    state = state.copyWith(
+      userName: name.trim(),
+      userGender: gender,
+      userDob: dobStr,
+      userCountry: country,
+      userLanguage: language,
+      isGoogleAuth: isGoogleAuth,
+      userEmail: email,
+      userAge: calculatedAge,
+      ageBand: band,
+      comfortMode: calculatedAge >= 50 || calculatedAge <= 5
+          ? true
+          : state.comfortMode,
+      audioGuidance: calculatedAge <= 7 || calculatedAge >= 60
+          ? true
+          : state.audioGuidance,
+      timedChallengeEnabled:
+          (calculatedAge >= 50 || band.isChildOrUnknown)
+              ? false
+              : state.timedChallengeEnabled,
+    );
+    await _persist();
+    await ref
+        .read(adGatewayProvider)
+        .configureForAgeBand(band, isPremium: state.tryEconomy.isPremium);
+  }
+
   Future<void> setAge(int age) async {
     final band = AgeBand.fromAge(age);
     state = state.copyWith(
       userAge: age,
       ageBand: band,
       comfortMode: age >= 50 ? true : state.comfortMode,
+      audioGuidance: (age <= 7 || age >= 60) ? true : state.audioGuidance,
       timedChallengeEnabled:
           (age >= 50 || band.isChildOrUnknown) ? false : state.timedChallengeEnabled,
     );
@@ -518,6 +806,61 @@ class AppController extends Notifier<AppState> {
     await ref
         .read(adGatewayProvider)
         .configureForAgeBand(band, isPremium: state.tryEconomy.isPremium);
+  }
+
+  void updateBasicProfile({
+    String? name,
+    String? country,
+    String? language,
+    String? email,
+  }) {
+    state = state.copyWith(
+      userName: name?.trim().isNotEmpty == true ? name!.trim() : state.userName,
+      userCountry: country ?? state.userCountry,
+      userLanguage: language ?? state.userLanguage,
+      userEmail: email ?? state.userEmail,
+    );
+    _persist();
+  }
+
+  void updateAvatarConfig(KnowAvatarConfig config) {
+    state = state.copyWith(avatarConfig: config);
+    _persist();
+  }
+
+  Future<void> updateIdentityPhoto({
+    String? photoBase64,
+    String? cartoonPhotoBase64,
+    bool? preferCartoonPhoto,
+    bool? usePhoto,
+  }) async {
+    state = state.copyWith(
+      photoBase64: photoBase64,
+      cartoonPhotoBase64: cartoonPhotoBase64,
+      preferCartoonPhoto: preferCartoonPhoto,
+      avatarConfig: usePhoto != null
+          ? state.avatarConfig.copyWith(usePhoto: usePhoto)
+          : null,
+    );
+    await _persist();
+  }
+
+  void updateOnboardingPreferences({
+    List<String>? interests,
+    String? learningPreference,
+    int? dailyGoal,
+  }) {
+    state = state.copyWith(
+      interests: interests ?? state.interests,
+      learningPreference: learningPreference ?? state.learningPreference,
+      dailyGoal: dailyGoal?.clamp(1, 3) ?? state.dailyGoal,
+    );
+    _persist();
+  }
+
+  void markBaselineSkipped() {
+    state = state.copyWith(hasCompletedBaseline: true);
+    _persist();
   }
 
   void toggleComfortMode(bool value) {
@@ -528,23 +871,85 @@ class AppController extends Notifier<AppState> {
     _persist();
   }
 
+  void updateAccessibility({
+    bool? highContrast,
+    bool? reducedMotion,
+    bool? audioGuidance,
+    bool? simplifiedInterface,
+  }) {
+    state = state.copyWith(
+      highContrast: highContrast ?? state.highContrast,
+      reducedMotion: reducedMotion ?? state.reducedMotion,
+      audioGuidance: audioGuidance ?? state.audioGuidance,
+      simplifiedInterface: simplifiedInterface ?? state.simplifiedInterface,
+    );
+    _persist();
+  }
+
+  void updateReminderSettings({
+    bool? enabled,
+    int? hour,
+    bool? quietHours,
+  }) {
+    state = state.copyWith(
+      remindersEnabled: enabled ?? state.remindersEnabled,
+      reminderHour: hour ?? state.reminderHour,
+      quietHoursEnabled: quietHours ?? state.quietHoursEnabled,
+    );
+    _persist();
+  }
+
+  void updateFamilySettings({
+    bool? consentGranted,
+    String? childName,
+    int? childAge,
+    int? dailyCapMinutes,
+  }) {
+    state = state.copyWith(
+      parentConsentGranted: consentGranted ?? state.parentConsentGranted,
+      childName: childName ?? state.childName,
+      childAge: childAge ?? state.childAge,
+      childDailyCapMinutes: dailyCapMinutes ?? state.childDailyCapMinutes,
+    );
+    _persist();
+  }
+
+  void markNotificationsRead() {
+    state = state.copyWith(
+      notifications: [
+        for (final n in state.notifications) n.copyWith(unread: false),
+      ],
+    );
+    _persist();
+  }
+
+  void savePausedWorkout(int questionIndex, String title) {
+    state = state.copyWith(
+      pausedQuestionIndex: questionIndex,
+      pausedSessionTitle: title,
+    );
+    _persist();
+  }
+
+  void clearPausedWorkout() {
+    state = state.copyWith(clearPausedSession: true);
+    _persist();
+  }
+
   void setDailyGoal(int goal) {
     state = state.copyWith(dailyGoal: goal.clamp(1, 3));
     _persist();
   }
 
   void toggleTimedChallenge(bool value) {
-    if (state.comfortMode || state.ageBand.isChildOrUnknown) {
+    if (state.comfortMode ||
+        state.ageTier.untimedDefault ||
+        state.ageBand.isChildOrUnknown) {
       state = state.copyWith(timedChallengeEnabled: false);
     } else {
       state = state.copyWith(timedChallengeEnabled: value);
     }
     _persist();
-  }
-
-  Future<void> setPortrait({int? cartoon, String? photo, String? cartoonPhoto, required bool showPhoto}) async {
-    state = state.copyWith(portrait: cartoon ?? (photo == '' && state.portrait == 0 ? 1 : state.portrait), photo: photo, cartoonPhoto: photo == '' ? '' : cartoonPhoto, showPhoto: showPhoto);
-    await _persist();
   }
 
   void toggleDarkMode(bool value) {
@@ -631,13 +1036,11 @@ class AppController extends Notifier<AppState> {
 
       final prevEst = nextEstimates[field] ?? IrtEstimate.initial;
       final updated = IrtEngine.estimateEap(obs);
-      // Smoothly blend prior theta with new session evidence
       final weight = prevEst.attemptCount == 0 ? 1.0 : 0.45;
       final blendedTheta =
           (1.0 - weight) * prevEst.thetaHat + weight * updated.thetaHat;
       final newCount = prevEst.attemptCount + obs.length;
-      final newSe =
-          (prevEst.standardError * 0.85).clamp(0.20, 0.90);
+      final newSe = (prevEst.standardError * 0.85).clamp(0.20, 0.90);
 
       nextEstimates[field] = IrtEstimate(
         thetaHat: blendedTheta,
@@ -670,7 +1073,6 @@ class AppController extends Notifier<AppState> {
       }
     }
 
-    // Update mistakes notebook (+1 day initial interval)
     final updatedMistakes = List<MistakeRecord>.from(state.mistakesQueue);
     for (final m in missedItems) {
       nextExposures[m.parentBaseId] = now;
@@ -685,7 +1087,6 @@ class AppController extends Notifier<AppState> {
       }
     }
 
-    // Consume 1 try only for regular practice sessions (baseline/mystery/review are free)
     var economy = state.tryEconomy;
     if (!isBaseline && countsAsTry && !economy.isPremium && itemTotal > 0) {
       if (economy.freeRemaining > 0) {
@@ -772,6 +1173,7 @@ class AppController extends Notifier<AppState> {
           earnedPractice ? state.sessionsCompleted + 1 : state.sessionsCompleted,
       sessionsCompletedToday: nextTodayCount,
       lastSessionDate: todayStamp,
+      clearPausedSession: true,
     );
     _persist();
   }
@@ -799,7 +1201,6 @@ class AppController extends Notifier<AppState> {
     _persist();
   }
 
-  /// One-tap Local Data Erasure (Google Play User Data / COPPA / DPDP compliant).
   Future<void> deleteAllLocalData() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_prefsKey);

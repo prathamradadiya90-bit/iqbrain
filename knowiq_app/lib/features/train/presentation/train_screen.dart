@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../../../core/constants/brand_tokens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/seeded_rng.dart';
@@ -36,36 +35,34 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
     final base = switch (_filter) {
       _SkillFilter.all => CognitiveField.values,
       _SkillFilter.reasoning => const [
-        CognitiveField.logicalReasoning,
-        CognitiveField.numericalReasoning,
-        CognitiveField.patternRecognition,
-        CognitiveField.fluidAbstract,
-      ],
+          CognitiveField.logicalReasoning,
+          CognitiveField.numericalReasoning,
+          CognitiveField.patternRecognition,
+          CognitiveField.fluidAbstract,
+        ],
       _SkillFilter.memory => const [
-        CognitiveField.workingMemory,
-        CognitiveField.shortTermMemory,
-        CognitiveField.longTermRetrieval,
-      ],
+          CognitiveField.workingMemory,
+          CognitiveField.shortTermMemory,
+          CognitiveField.longTermRetrieval,
+        ],
       _SkillFilter.spatialSpeed => const [
-        CognitiveField.visualSpatial,
-        CognitiveField.processingSpeed,
-      ],
+          CognitiveField.visualSpatial,
+          CognitiveField.processingSpeed,
+        ],
       _SkillFilter.verbalAudio => const [
-        CognitiveField.verbalComprehension,
-        CognitiveField.crystallizedKnowledge,
-        CognitiveField.auditoryProcessing,
-      ],
+          CognitiveField.verbalComprehension,
+          CognitiveField.crystallizedKnowledge,
+          CognitiveField.auditoryProcessing,
+        ],
     };
 
     final q = _searchQuery.trim().toLowerCase();
     if (q.isEmpty) return base;
     return base
-        .where(
-          (f) =>
-              f.title.toLowerCase().contains(q) ||
-              f.summary.toLowerCase().contains(q) ||
-              f.shortName.toLowerCase().contains(q),
-        )
+        .where((f) =>
+            f.title.toLowerCase().contains(q) ||
+            f.summary.toLowerCase().contains(q) ||
+            f.shortName.toLowerCase().contains(q))
         .toList();
   }
 
@@ -93,38 +90,11 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
               child: ListView(
                 padding: EdgeInsets.all(pad),
                 children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      color: c.primarySoft,
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    padding: const EdgeInsets.all(18),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Pick a Skill',
-                                style: theme.textTheme.headlineMedium,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Choose one of 12 skills for a five-puzzle workout.',
-                                style: theme.textTheme.bodyMedium,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Icon(
-                          Icons.extension_rounded,
-                          size: 44,
-                          color: c.primary,
-                        ),
-                      ],
-                    ),
+                  Text('Pick a Skill', style: theme.textTheme.headlineMedium),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Choose any topic for a short 5-puzzle practice.',
+                    style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 14),
                   TextField(
@@ -160,7 +130,8 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                         ChoiceChip(
                           label: Text(entry.$2),
                           selected: _filter == entry.$1,
-                          onSelected: (_) => setState(() => _filter = entry.$1),
+                          onSelected: (_) =>
+                              setState(() => _filter = entry.$1),
                         ),
                     ],
                   ),
@@ -204,8 +175,8 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                           onChanged: timerLocked
                               ? null
                               : (v) => ref
-                                    .read(appControllerProvider.notifier)
-                                    .toggleTimedChallenge(v),
+                                  .read(appControllerProvider.notifier)
+                                  .toggleTimedChallenge(v),
                         ),
                       ],
                     ),
@@ -228,11 +199,8 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                               color: c.primary,
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: Icon(
-                              Icons.group_rounded,
-                              color: theme.colorScheme.onPrimary,
-                              size: 22,
-                            ),
+                            child: const Icon(Icons.group_rounded,
+                                color: Colors.white, size: 22),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -265,16 +233,11 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                     KnowSurfaceCard(
                       child: Column(
                         children: [
-                          Icon(
-                            Icons.search_off_rounded,
-                            size: 36,
-                            color: c.textSecondary,
-                          ),
+                          Icon(Icons.search_off_rounded,
+                              size: 36, color: c.textSecondary),
                           const SizedBox(height: 8),
-                          Text(
-                            'No skills found',
-                            style: theme.textTheme.titleMedium,
-                          ),
+                          Text('No skills found',
+                              style: theme.textTheme.titleMedium),
                           const SizedBox(height: 4),
                           TextButton(
                             onPressed: () {
@@ -341,8 +304,9 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: myCode));
                 if (ctx.mounted) {
-                  ScaffoldMessenger.of(ctx)
-                      .showSnackBar(SnackBar(content: Text('Copied $myCode')));
+                  ScaffoldMessenger.of(ctx).showSnackBar(
+                    SnackBar(content: Text('Copied $myCode')),
+                  );
                 }
               },
               icon: const Icon(Icons.copy_rounded, size: 18),
@@ -407,32 +371,19 @@ class _FieldLibraryCard extends ConsumerWidget {
   const _FieldLibraryCard({required this.field});
 
   IconData _iconFor(CognitiveField f) => switch (f) {
-    CognitiveField.logicalReasoning => Icons.account_tree_outlined,
-    CognitiveField.numericalReasoning => Icons.calculate_outlined,
-    CognitiveField.patternRecognition => Icons.grid_view_rounded,
-    CognitiveField.fluidAbstract => Icons.auto_awesome_mosaic_outlined,
-    CognitiveField.workingMemory => Icons.psychology_alt_outlined,
-    CognitiveField.shortTermMemory => Icons.bolt_outlined,
-    CognitiveField.longTermRetrieval => Icons.history_edu_outlined,
-    CognitiveField.visualSpatial => Icons.view_in_ar_outlined,
-    CognitiveField.verbalComprehension => Icons.menu_book_outlined,
-    CognitiveField.crystallizedKnowledge => Icons.public_outlined,
-    CognitiveField.processingSpeed => Icons.speed_rounded,
-    CognitiveField.auditoryProcessing => Icons.graphic_eq_rounded,
-  };
-
-  (Color, Color) _paletteFor(CognitiveField f, KnowColors c) => switch (f) {
-    CognitiveField.logicalReasoning ||
-    CognitiveField.numericalReasoning ||
-    CognitiveField.patternRecognition ||
-    CognitiveField.fluidAbstract => (c.primary, c.primarySoft),
-    CognitiveField.workingMemory ||
-    CognitiveField.shortTermMemory ||
-    CognitiveField.longTermRetrieval => (c.emerald, c.emeraldSoft),
-    CognitiveField.visualSpatial ||
-    CognitiveField.processingSpeed => (c.amber, c.amberSoft),
-    _ => (c.primary, c.primarySoft),
-  };
+        CognitiveField.logicalReasoning => Icons.account_tree_outlined,
+        CognitiveField.numericalReasoning => Icons.calculate_outlined,
+        CognitiveField.patternRecognition => Icons.grid_view_rounded,
+        CognitiveField.fluidAbstract => Icons.auto_awesome_mosaic_outlined,
+        CognitiveField.workingMemory => Icons.psychology_alt_outlined,
+        CognitiveField.shortTermMemory => Icons.bolt_outlined,
+        CognitiveField.longTermRetrieval => Icons.history_edu_outlined,
+        CognitiveField.visualSpatial => Icons.view_in_ar_outlined,
+        CognitiveField.verbalComprehension => Icons.menu_book_outlined,
+        CognitiveField.crystallizedKnowledge => Icons.public_outlined,
+        CognitiveField.processingSpeed => Icons.speed_rounded,
+        CognitiveField.auditoryProcessing => Icons.graphic_eq_rounded,
+      };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -440,10 +391,8 @@ class _FieldLibraryCard extends ConsumerWidget {
     final state = ref.watch(appControllerProvider);
     final tier = state.fieldTiers[field] ?? 2;
     final theme = Theme.of(context);
-    final (accent, softAccent) = _paletteFor(field, c);
 
     return KnowSurfaceCard(
-      color: Color.lerp(c.surface, softAccent, 0.38),
       padding: const EdgeInsets.all(16),
       tooltip: 'Practice ${field.title}',
       onTap: state.tryEconomy.canStartSession
@@ -451,9 +400,7 @@ class _FieldLibraryCard extends ConsumerWidget {
               final seed = SeededRng.hashSeed(
                 'field_${field.id}_${DateTime.now().millisecondsSinceEpoch}',
               );
-              final items = ref
-                  .read(itemRepositoryProvider)
-                  .getItemsForField(
+              final items = ref.read(itemRepositoryProvider).getItemsForField(
                     field: field,
                     targetTier: tier,
                     sessionSeed: seed,
@@ -473,14 +420,14 @@ class _FieldLibraryCard extends ConsumerWidget {
       child: Row(
         children: [
           Container(
-            width: 48,
-            height: 48,
+            width: 44,
+            height: 44,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: softAccent,
+              color: c.primarySoft,
               borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
             ),
-            child: Icon(_iconFor(field), size: 24, color: accent),
+            child: Icon(_iconFor(field), size: 22, color: c.primary),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -495,31 +442,187 @@ class _FieldLibraryCard extends ConsumerWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: softAccent,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    'Level $tier',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: accent,
-                    ),
+                const SizedBox(height: 6),
+                Text(
+                  'Level $tier',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: c.primary,
                   ),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 6),
+          IconButton(
+            tooltip: '${field.title} details',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => SkillDetailScreen(
+                    field: field,
+                    icon: _iconFor(field),
+                  ),
+                ),
+              );
+            },
+            icon: Icon(Icons.info_outline_rounded, color: c.primary, size: 20),
+          ),
           Icon(Icons.chevron_right_rounded, color: c.textSecondary, size: 24),
         ],
+      ),
+    );
+  }
+}
+
+/// Detailed view for an individual cognitive practice field.
+class SkillDetailScreen extends ConsumerWidget {
+  final CognitiveField field;
+  final IconData icon;
+
+  const SkillDetailScreen({
+    super.key,
+    required this.field,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.kc;
+    final state = ref.watch(appControllerProvider);
+    final tier = state.fieldTiers[field] ?? 2;
+    final est = state.fieldEstimates[field];
+    final window = state.recentWindows[field] ?? const <bool>[];
+    final accuracy = window.isEmpty
+        ? null
+        : ((window.where((ok) => ok).length / window.length) * 100).round();
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(field.title)),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              KnowSurfaceCard(
+                color: c.primarySoft,
+                padding: const EdgeInsets.all(18),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        color: c.primary,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(icon, color: Colors.white, size: 28),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(field.chcMapping,
+                              style: theme.textTheme.labelSmall
+                                  ?.copyWith(color: c.primary)),
+                          const SizedBox(height: 2),
+                          Text(field.title, style: theme.textTheme.titleLarge),
+                          const SizedBox(height: 4),
+                          Text(field.summary, style: theme.textTheme.bodyMedium),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: KnowSurfaceCard(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Practice Level',
+                              style: theme.textTheme.labelSmall),
+                          const SizedBox(height: 4),
+                          Text('Tier $tier / 5',
+                              style: theme.textTheme.titleLarge),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: KnowSurfaceCard(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Recent Accuracy',
+                              style: theme.textTheme.labelSmall),
+                          const SizedBox(height: 4),
+                          Text(
+                            accuracy == null ? 'Not yet tried' : '$accuracy%',
+                            style: theme.textTheme.titleLarge,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              KnowSurfaceCard(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Activity Summary', style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Completed items: ${est?.attemptCount ?? 0} · Recommended next set: 5 adaptive puzzles (~1–2 min).',
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: state.tryEconomy.canStartSession
+                    ? () {
+                        final seed = SeededRng.hashSeed(
+                          'detail_${field.id}_${DateTime.now().millisecondsSinceEpoch}',
+                        );
+                        final items = ref
+                            .read(itemRepositoryProvider)
+                            .getItemsForField(
+                              field: field,
+                              targetTier: tier,
+                              sessionSeed: seed,
+                            );
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => QuestionCanvasScreen(
+                              items: items,
+                              isBaseline: false,
+                              sessionTitle: field.title,
+                              untimed: !state.effectiveTimedMode,
+                            ),
+                          ),
+                        );
+                      }
+                    : null,
+                child: const Text('Start 5-Puzzle Practice'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

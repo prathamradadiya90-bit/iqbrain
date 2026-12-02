@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../features/monetization/domain/ad_policy_guard.dart';
 
-/// Semantic design-system colors adapting cleanly across Light, Dark, and Comfort modes.
+/// Semantic KnowIQ? color tokens across Warm Cream Light, Deep Ink Dark, and High-Contrast modes.
 @immutable
 class KnowColors extends ThemeExtension<KnowColors> {
   final Color canvas;
@@ -10,8 +11,15 @@ class KnowColors extends ThemeExtension<KnowColors> {
   final Color borderStrong;
   final Color textPrimary;
   final Color textSecondary;
-  final Color primary;
-  final Color primarySoft;
+  final Color primary; // Electric Violet #7055E8
+  final Color primarySoft; // Soft Lavender
+  final Color secondary; // Fresh Lime #C7F36B
+  final Color secondaryInk;
+  final Color coral; // Warm Coral #FF806B
+  final Color coralSoft;
+  final Color mutedBlue;
+  final Color warmYellow;
+  final Color lightMint;
   final Color emerald;
   final Color emeraldSoft;
   final Color amber;
@@ -32,6 +40,13 @@ class KnowColors extends ThemeExtension<KnowColors> {
     required this.textSecondary,
     required this.primary,
     required this.primarySoft,
+    required this.secondary,
+    required this.secondaryInk,
+    required this.coral,
+    required this.coralSoft,
+    required this.mutedBlue,
+    required this.warmYellow,
+    required this.lightMint,
     required this.emerald,
     required this.emeraldSoft,
     required this.amber,
@@ -44,45 +59,59 @@ class KnowColors extends ThemeExtension<KnowColors> {
   });
 
   static const light = KnowColors(
-    canvas: Color(0xFFF8F5FA),
+    canvas: Color(0xFFFAF9F5), // Warm Cream
     surface: Color(0xFFFFFFFF),
-    surfaceSubtle: Color(0xFFF0EBF5),
-    border: Color(0xFFDFD7E6),
-    borderStrong: Color(0xFFC5B8D1),
-    textPrimary: Color(0xFF292039),
-    textSecondary: Color(0xFF655B70),
-    primary: Color(0xFF653AA3),
-    primarySoft: Color(0xFFEEE4FF),
-    emerald: Color(0xFF167253),
-    emeraldSoft: Color(0xFFDDF5E8),
-    amber: Color(0xFF994712),
-    amberSoft: Color(0xFFFFE9D7),
-    danger: Color(0xFFAC3347),
-    dangerSoft: Color(0xFFFEEBEF),
-    heroBackground: Color(0xFF583681),
+    surfaceSubtle: Color(0xFFF2EFE7),
+    border: Color(0xFFE4DFD3),
+    borderStrong: Color(0xFFC8C0AF),
+    textPrimary: Color(0xFF171725),
+    textSecondary: Color(0xFF56586C),
+    primary: Color(0xFF7055E8), // Electric Violet
+    primarySoft: Color(0xFFEFEAFE), // Soft Lavender
+    secondary: Color(0xFFC7F36B), // Fresh Lime
+    secondaryInk: Color(0xFF1C2B08),
+    coral: Color(0xFFFF806B), // Warm Coral
+    coralSoft: Color(0xFFFFF0ED),
+    mutedBlue: Color(0xFF4E8DF5),
+    warmYellow: Color(0xFFF6C945),
+    lightMint: Color(0xFFBCEFD7),
+    emerald: Color(0xFF169C6E),
+    emeraldSoft: Color(0xFFE4F6EE),
+    amber: Color(0xFFD9821E),
+    amberSoft: Color(0xFFFEF1DF),
+    danger: Color(0xFFDC3545),
+    dangerSoft: Color(0xFFFCE8EA),
+    heroBackground: Color(0xFF7055E8),
     heroForeground: Color(0xFFFFFFFF),
-    shadow: Colors.transparent,
+    shadow: Color(0x12171725),
   );
 
   static const dark = KnowColors(
-    canvas: Color(0xFF16121E),
-    surface: Color(0xFF211B2C),
-    surfaceSubtle: Color(0xFF2D2539),
-    border: Color(0xFF40364D),
-    borderStrong: Color(0xFF655473),
-    textPrimary: Color(0xFFF8F2FC),
-    textSecondary: Color(0xFFCDC1D7),
-    primary: Color(0xFFBFA1F1),
-    primarySoft: Color(0xFF3B2953),
-    emerald: Color(0xFF25C287),
-    emeraldSoft: Color(0xFF122C24),
-    amber: Color(0xFFFF8F4D),
-    amberSoft: Color(0xFF2F1F18),
-    danger: Color(0xFFF06470),
-    dangerSoft: Color(0xFF311820),
-    heroBackground: Color(0xFF503476),
-    heroForeground: Color(0xFFFFFFFF),
-    shadow: Colors.transparent,
+    canvas: Color(0xFF171725), // Deep Ink
+    surface: Color(0xFF202033),
+    surfaceSubtle: Color(0xFF292940),
+    border: Color(0xFF33334F),
+    borderStrong: Color(0xFF4A4A70),
+    textPrimary: Color(0xFFF5F4FA),
+    textSecondary: Color(0xFFB8B8CE),
+    primary: Color(0xFF8B75F5),
+    primarySoft: Color(0xFF27214A),
+    secondary: Color(0xFFC7F36B),
+    secondaryInk: Color(0xFF172406),
+    coral: Color(0xFFFF9380),
+    coralSoft: Color(0xFF3B2223),
+    mutedBlue: Color(0xFF6BA3FF),
+    warmYellow: Color(0xFFFFD666),
+    lightMint: Color(0xFF1F4236),
+    emerald: Color(0xFF34C993),
+    emeraldSoft: Color(0xFF14352A),
+    amber: Color(0xFFF2A84B),
+    amberSoft: Color(0xFF332312),
+    danger: Color(0xFFF26B78),
+    dangerSoft: Color(0xFF3A1A1E),
+    heroBackground: Color(0xFF27214A),
+    heroForeground: Color(0xFFF5F4FA),
+    shadow: Color(0x33000000),
   );
 
   @override
@@ -96,6 +125,13 @@ class KnowColors extends ThemeExtension<KnowColors> {
     Color? textSecondary,
     Color? primary,
     Color? primarySoft,
+    Color? secondary,
+    Color? secondaryInk,
+    Color? coral,
+    Color? coralSoft,
+    Color? mutedBlue,
+    Color? warmYellow,
+    Color? lightMint,
     Color? emerald,
     Color? emeraldSoft,
     Color? amber,
@@ -116,6 +152,13 @@ class KnowColors extends ThemeExtension<KnowColors> {
       textSecondary: textSecondary ?? this.textSecondary,
       primary: primary ?? this.primary,
       primarySoft: primarySoft ?? this.primarySoft,
+      secondary: secondary ?? this.secondary,
+      secondaryInk: secondaryInk ?? this.secondaryInk,
+      coral: coral ?? this.coral,
+      coralSoft: coralSoft ?? this.coralSoft,
+      mutedBlue: mutedBlue ?? this.mutedBlue,
+      warmYellow: warmYellow ?? this.warmYellow,
+      lightMint: lightMint ?? this.lightMint,
       emerald: emerald ?? this.emerald,
       emeraldSoft: emeraldSoft ?? this.emeraldSoft,
       amber: amber ?? this.amber,
@@ -141,6 +184,13 @@ class KnowColors extends ThemeExtension<KnowColors> {
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       primary: Color.lerp(primary, other.primary, t)!,
       primarySoft: Color.lerp(primarySoft, other.primarySoft, t)!,
+      secondary: Color.lerp(secondary, other.secondary, t)!,
+      secondaryInk: Color.lerp(secondaryInk, other.secondaryInk, t)!,
+      coral: Color.lerp(coral, other.coral, t)!,
+      coralSoft: Color.lerp(coralSoft, other.coralSoft, t)!,
+      mutedBlue: Color.lerp(mutedBlue, other.mutedBlue, t)!,
+      warmYellow: Color.lerp(warmYellow, other.warmYellow, t)!,
+      lightMint: Color.lerp(lightMint, other.lightMint, t)!,
       emerald: Color.lerp(emerald, other.emerald, t)!,
       emeraldSoft: Color.lerp(emeraldSoft, other.emeraldSoft, t)!,
       amber: Color.lerp(amber, other.amber, t)!,
@@ -159,16 +209,27 @@ extension KnowColorsContext on BuildContext {
       Theme.of(this).extension<KnowColors>() ?? KnowColors.light;
 }
 
-/// Editorial-Cognitive Material 3 Theme builder supporting Light, Dark, and Comfort (50+).
+/// Material 3 Theme builder supporting Light, Dark, Comfort, High-Contrast, and 7 Age Tiers.
 abstract final class AppTheme {
   static ThemeData build({
     required Brightness brightness,
     required bool comfortMode,
+    bool highContrast = false,
+    AgeTier ageTier = AgeTier.youngAdult,
   }) {
     final isDark = brightness == Brightness.dark;
-    final c = isDark ? KnowColors.dark : KnowColors.light;
-    final bodySize = comfortMode ? 18.5 : 16.0;
-    final titleSize = comfortMode ? 23.0 : 20.0;
+    var c = isDark ? KnowColors.dark : KnowColors.light;
+    if (highContrast) {
+      c = c.copyWith(
+        border: c.borderStrong,
+        textSecondary: c.textPrimary,
+      );
+    }
+
+    final scale = comfortMode ? (ageTier.fontScale.clamp(1.14, 1.25)) : ageTier.fontScale;
+    final bodySize = 15.0 * scale;
+    final titleSize = 20.0 * scale;
+    final minTouch = comfortMode ? 58.0 : ageTier.minTouch;
 
     return ThemeData(
       useMaterial3: true,
@@ -190,7 +251,7 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         backgroundColor: c.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: c.borderStrong),
         ),
       ),
@@ -201,27 +262,26 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         backgroundColor: c.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           side: BorderSide(color: c.borderStrong),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         elevation: 0,
-        backgroundColor: isDark ? c.surfaceSubtle : c.heroBackground,
-        contentTextStyle: TextStyle(color: c.heroForeground),
+        backgroundColor: isDark ? c.surfaceSubtle : const Color(0xFF171725),
+        contentTextStyle: const TextStyle(color: Colors.white),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: BorderSide(color: c.borderStrong),
+          borderRadius: BorderRadius.circular(12),
         ),
       ),
       colorScheme: ColorScheme(
         brightness: brightness,
         primary: c.primary,
-        onPrimary: isDark ? c.canvas : Colors.white,
+        onPrimary: Colors.white,
         primaryContainer: c.primarySoft,
         onPrimaryContainer: c.primary,
-        secondary: c.emerald,
-        onSecondary: isDark ? const Color(0xFF0A0D18) : Colors.white,
+        secondary: c.secondary,
+        onSecondary: c.secondaryInk,
         secondaryContainer: c.primarySoft,
         onSecondaryContainer: c.primary,
         error: c.danger,
@@ -243,7 +303,7 @@ abstract final class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
-            fontSize: 13,
+            fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
             color: selected ? c.primary : c.textSecondary,
           );
@@ -255,12 +315,12 @@ abstract final class AppTheme {
         selectedIconTheme: IconThemeData(color: c.primary, size: 22),
         unselectedIconTheme: IconThemeData(color: c.textSecondary, size: 22),
         selectedLabelTextStyle: TextStyle(
-          fontSize: 13,
+          fontSize: 12.5,
           fontWeight: FontWeight.w700,
           color: c.primary,
         ),
         unselectedLabelTextStyle: TextStyle(
-          fontSize: 13,
+          fontSize: 12.5,
           fontWeight: FontWeight.w600,
           color: c.textSecondary,
         ),
@@ -277,7 +337,7 @@ abstract final class AppTheme {
           }),
           side: WidgetStatePropertyAll(BorderSide(color: c.borderStrong)),
           shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
         ),
       ),
@@ -286,46 +346,54 @@ abstract final class AppTheme {
         color: c.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(
-            color: comfortMode ? c.borderStrong : c.border,
-            width: comfortMode ? 1.8 : 1.3,
+            color: (comfortMode || highContrast) ? c.borderStrong : c.border,
+            width: (comfortMode || highContrast) ? 1.5 : 1.0,
           ),
         ),
         margin: EdgeInsets.zero,
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: c.surface,
+        backgroundColor: c.surfaceSubtle,
         selectedColor: c.primarySoft,
         labelStyle: TextStyle(
-          fontSize: comfortMode ? 16.0 : 14.5,
+          fontSize: 13.5 * scale,
           fontWeight: FontWeight.w600,
           color: c.textPrimary,
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        side: BorderSide(color: c.border, width: 1.3),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+        side: BorderSide(color: c.border),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: c.surface,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: c.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: c.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: c.primary, width: 1.8),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: c.primary, width: 2.0),
         ),
       ),
       textTheme: TextTheme(
+        displaySmall: TextStyle(
+          fontSize: 30.0 * scale,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.5,
+          color: c.textPrimary,
+          height: 1.15,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
         headlineMedium: TextStyle(
-          fontSize: comfortMode ? 32.0 : 29.0,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.9,
+          fontSize: 24.0 * scale,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.35,
           color: c.textPrimary,
           height: 1.2,
           fontFeatures: const [FontFeature.tabularFigures()],
@@ -335,11 +403,11 @@ abstract final class AppTheme {
           fontWeight: FontWeight.w700,
           letterSpacing: -0.2,
           color: c.textPrimary,
-          height: 1.28,
+          height: 1.26,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
         titleMedium: TextStyle(
-          fontSize: comfortMode ? 18.5 : 16.5,
+          fontSize: 16.5 * scale,
           fontWeight: FontWeight.w700,
           color: c.textPrimary,
           fontFeatures: const [FontFeature.tabularFigures()],
@@ -347,32 +415,32 @@ abstract final class AppTheme {
         bodyLarge: TextStyle(
           fontSize: bodySize,
           color: c.textPrimary,
-          height: 1.5,
+          height: 1.48,
         ),
         bodyMedium: TextStyle(
-          fontSize: comfortMode ? 16.5 : 14.5,
+          fontSize: 13.5 * scale,
           color: c.textSecondary,
-          height: 1.45,
+          height: 1.44,
         ),
         labelSmall: TextStyle(
-          fontSize: comfortMode ? 15.0 : 13.5,
+          fontSize: 12.0 * scale,
           fontWeight: FontWeight.w700,
-          letterSpacing: 0.15,
+          letterSpacing: 0.35,
           color: c.textSecondary,
         ),
         labelLarge: TextStyle(
-          fontSize: comfortMode ? 17.5 : 15.5,
+          fontSize: 15.0 * scale,
           fontWeight: FontWeight.w700,
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: c.primary,
-          foregroundColor: isDark ? c.canvas : Colors.white,
+          foregroundColor: Colors.white,
           shadowColor: Colors.transparent,
-          minimumSize: Size(double.infinity, comfortMode ? 56.0 : 48.0),
+          minimumSize: Size(double.infinity, minTouch),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(14),
           ),
           elevation: 0,
         ),
@@ -380,22 +448,24 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: c.primary,
-          foregroundColor: isDark ? c.canvas : Colors.white,
+          foregroundColor: Colors.white,
+          minimumSize: Size(0, minTouch),
           elevation: 0,
           shadowColor: Colors.transparent,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: c.textPrimary,
+          minimumSize: Size(0, minTouch),
           elevation: 0,
           shadowColor: Colors.transparent,
           side: BorderSide(color: c.borderStrong),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
       ),

@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'core/constants/brand_tokens.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/know_brand_widgets.dart';
 import 'core/widgets/know_components.dart';
 import 'features/app_state/app_controller.dart';
 import 'features/growth/presentation/growth_screen.dart';
 import 'features/home/presentation/home_screen.dart';
-import 'features/monetization/domain/ad_policy_guard.dart';
 import 'features/onboarding/presentation/age_gate_screen.dart';
 import 'features/profile/presentation/profile_screen.dart';
+import 'features/rewards/presentation/rewards_screen.dart';
 import 'features/train/presentation/train_screen.dart';
 
 void main() {
@@ -31,10 +31,14 @@ class KnowIQApp extends ConsumerWidget {
       theme: AppTheme.build(
         brightness: Brightness.light,
         comfortMode: state.comfortMode,
+        highContrast: state.highContrast,
+        ageTier: state.ageTier,
       ),
       darkTheme: AppTheme.build(
         brightness: Brightness.dark,
         comfortMode: state.comfortMode,
+        highContrast: state.highContrast,
+        ageTier: state.ageTier,
       ),
       themeMode: state.darkMode ? ThemeMode.dark : ThemeMode.light,
       home: _RootRouter(state: state),
@@ -59,7 +63,7 @@ class _RootRouter extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    KnowSkeletonBox(height: 56, width: 56, radius: 16),
+                    KnowLogo(size: 56, variant: KnowLogoVariant.iconOnly),
                     SizedBox(height: 18),
                     KnowSkeletonBox(height: 28, width: 220),
                     SizedBox(height: 12),
@@ -72,7 +76,7 @@ class _RootRouter extends StatelessWidget {
         ),
       );
     }
-    if (state.ageBand == AgeBand.unknown) {
+    if (!state.hasCompletedOnboarding) {
       return const AgeGateScreen();
     }
     if (!state.hasCompletedBaseline) {
@@ -109,9 +113,14 @@ class _MainTabShellState extends ConsumerState<MainTabShell> {
       activeIcon: Icons.show_chart_rounded,
     ),
     (
-      label: 'Settings',
-      icon: Icons.settings_outlined,
-      activeIcon: Icons.settings_rounded,
+      label: 'Rewards',
+      icon: Icons.emoji_events_outlined,
+      activeIcon: Icons.emoji_events_rounded,
+    ),
+    (
+      label: 'Profile',
+      icon: Icons.person_outline_rounded,
+      activeIcon: Icons.person_rounded,
     ),
   ];
 
@@ -119,6 +128,7 @@ class _MainTabShellState extends ConsumerState<MainTabShell> {
     HomeScreen(),
     TrainScreen(),
     GrowthScreen(),
+    RewardsScreen(),
     ProfileScreen(),
   ];
 
@@ -133,7 +143,8 @@ class _MainTabShellState extends ConsumerState<MainTabShell> {
     final c = context.kc;
     final state = ref.watch(appControllerProvider);
     final controller = ref.read(appControllerProvider.notifier);
-    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final reduceMotion =
+        state.reducedMotion || (MediaQuery.maybeOf(context)?.disableAnimations ?? false);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -143,7 +154,7 @@ class _MainTabShellState extends ConsumerState<MainTabShell> {
 
         final bodyContent = AnimatedSwitcher(
           duration:
-              reduceMotion ? Duration.zero : const Duration(milliseconds: 200),
+              reduceMotion ? Duration.zero : const Duration(milliseconds: 190),
           switchInCurve: Curves.easeOutCubic,
           child: KeyedSubtree(
             key: ValueKey(_tabIndex),
@@ -179,7 +190,6 @@ class _MainTabShellState extends ConsumerState<MainTabShell> {
           );
         }
 
-        // Tablet (640-1023px) NavigationRail & Desktop (1024px+) Sidebar
         return Scaffold(
           body: Row(
             children: [
@@ -189,7 +199,8 @@ class _MainTabShellState extends ConsumerState<MainTabShell> {
                   destinations: _destinations,
                   onSelect: _selectTab,
                   state: state,
-                  onToggleTheme: () => controller.toggleDarkMode(!state.darkMode),
+                  onToggleTheme: () =>
+                      controller.toggleDarkMode(!state.darkMode),
                 )
               else
                 Container(
@@ -204,18 +215,11 @@ class _MainTabShellState extends ConsumerState<MainTabShell> {
                       labelType: NavigationRailLabelType.all,
                       backgroundColor: Colors.transparent,
                       indicatorColor: c.primarySoft,
-                      leading: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: Image.asset(
-                            BrandTokens.primaryLogoAsset,
-                            width: 36,
-                            height: 36,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) =>
-                                Icon(Icons.psychology_rounded, color: c.primary),
-                          ),
+                      leading: const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: KnowLogo(
+                          size: 36,
+                          variant: KnowLogoVariant.iconOnly,
                         ),
                       ),
                       destinations: [
@@ -270,38 +274,16 @@ class _DesktopSidebar extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.asset(
-                      state.useAlternateIcon
-                          ? BrandTokens.altLogoAsset
-                          : BrandTokens.primaryLogoAsset,
-                      width: 38,
-                      height: 38,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) =>
-                          Icon(Icons.psychology_rounded, color: c.primary),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('KnowIQ?', style: theme.textTheme.titleMedium),
-                        Text(
-                          state.ageBand.label,
-                          style: theme.textTheme.bodyMedium
-                              ?.copyWith(fontSize: 12),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              const KnowLogo(size: 34, variant: KnowLogoVariant.compact),
+              const SizedBox(height: 6),
+              Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: Text(
+                  state.ageTier.title,
+                  style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
+                ),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 20),
               for (var i = 0; i < destinations.length; i++) ...[
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
@@ -334,7 +316,7 @@ class _DesktopSidebar extends StatelessWidget {
                         Text(
                           destinations[i].label,
                           style: TextStyle(
-                            fontSize: 15.5,
+                            fontSize: 15,
                             fontWeight: selectedIndex == i
                                 ? FontWeight.w700
                                 : FontWeight.w500,
@@ -359,31 +341,26 @@ class _DesktopSidebar extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        alignment: WrapAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            '${state.streakDays}d streak',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: c.amber,
-                              fontSize: 14,
-                            ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${state.streakDays}d streak',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: c.coral,
+                            fontSize: 13.5,
                           ),
-                          Text(
-                            '${state.totalXp} pts',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: c.primary,
-                              fontSize: 14,
-                            ),
+                        ),
+                        Text(
+                          '${state.totalXp} XP',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: c.primary,
+                            fontSize: 13.5,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 8),
                     InkWell(
@@ -403,8 +380,7 @@ class _DesktopSidebar extends StatelessWidget {
                             const SizedBox(width: 8),
                             Text(
                               state.darkMode ? 'Light mode' : 'Dark mode',
-                              style: theme.textTheme.bodyMedium
-                                  ?.copyWith(fontSize: 14.5),
+                              style: theme.textTheme.bodyMedium,
                             ),
                           ],
                         ),

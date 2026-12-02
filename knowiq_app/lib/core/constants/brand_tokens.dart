@@ -1,10 +1,10 @@
-/// Single source of truth for KnowIQ? layout scales, breakpoints, assets, and safe copy.
+/// Single source of truth for KnowIQ? layout scales, breakpoints, brand copy, and tokens.
 abstract final class BrandTokens {
   // Responsive Breakpoints (dp/px)
   static const double compactBreakpoint = 640.0;
   static const double expandedBreakpoint = 1024.0;
-  static const double maxDesktopContentWidth = 1120.0;
-  static const double maxMobileColumnWidth = 540.0;
+  static const double maxDesktopContentWidth = 1160.0;
+  static const double maxMobileColumnWidth = 560.0;
 
   // 4dp Spacing Scale
   static const double spaceXs = 4.0;
@@ -13,25 +13,33 @@ abstract final class BrandTokens {
   static const double spaceLg = 16.0;
   static const double spaceXl = 24.0;
   static const double space2xl = 32.0;
+  static const double space3xl = 40.0;
 
-  // Friendly rounded radii matching gamified learning aesthetic
+  // Modern Friendly-Productivity Radii
   static const double radiusSm = 10.0;
-  static const double radiusMd = 18.0;
-  static const double radiusLg = 24.0;
+  static const double radiusMd = 14.0;
+  static const double radiusLg = 20.0;
+  static const double radiusXl = 26.0;
 
   // Touch Targets & Ad Clearance
   static const double minTouchTarget = 48.0;
   static const double comfortTouchTarget = 60.0;
   static const double adBannerClearance = 16.0;
 
-  // Brand Assets
+  // Brand Assets (fallbacks alongside custom vector KnowLogo / QuoMascot)
   static const String primaryLogoAsset = 'assets/images/neon_brainbulb_logo.png';
   static const String altLogoAsset = 'assets/images/glowing_brain_icon.png';
 
-  // Policy-safe plain-language copy
+  // Core Taglines & Honest Non-Clinical Copy
+  static const String brandName = 'KnowIQ?';
+  static const String tagline = 'Small challenges. Visible progress.';
+  static const String welcomeHeadline = 'Your mind has more to explore.';
+  static const String baselineTitle = "Let's discover your thinking strengths.";
   static const String clinicalDisclaimer =
-      'For fun & daily practice — not a medical or IQ test.';
+      'Personal practice snapshot & thinking growth — not a clinical or validated IQ test.';
+  static const String coachDisclaimer =
+      'AI Brain Coach provides step-by-step puzzle explanations only—never medical or psychological diagnosis.';
   static const String neutralDismissLabel = 'Cancel';
   static const String welcomeBackMessage =
-      'Welcome back! Pick up right where you left off.';
+      'Your next challenge is ready whenever you are.';
 }

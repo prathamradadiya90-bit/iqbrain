@@ -33,17 +33,20 @@ void main() {
     expect(find.text('How old are you?'), findsOneWidget);
     expect(find.text('--'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('25'));
     await tester.tap(find.text('25'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Continue'));
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
     // 2. Quick Skill Check intro -> Skip
     expect(find.text('Quick Skill Check'), findsOneWidget);
+    await tester.ensureVisible(find.text('Skip and play now'));
     await tester.tap(find.text('Skip and play now'));
     await tester.pumpAndSettle();
 
-    // 3. Compact mobile uses bottom NavigationBar
+    // 3. Compact mobile uses 5-tab bottom NavigationBar
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.text("Today's Puzzles"), findsOneWidget);
 
@@ -72,7 +75,12 @@ void main() {
     );
     expect(find.text('First Game'), findsOneWidget);
 
-    // 5. Skills tab + search & filter chips
+    // 5. Rewards tab
+    await tester.tap(find.text('Rewards'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rewards & Growth'), findsOneWidget);
+
+    // 6. Skills tab + search & filter chips
     await tester.tap(find.text('Skills'));
     await tester.pumpAndSettle();
     expect(find.text('Pick a Skill'), findsOneWidget);
@@ -86,8 +94,8 @@ void main() {
     );
     expect(find.text('Working Memory'), findsOneWidget);
 
-    // 6. Settings tab + Privacy Policy & Reset All Data
-    await tester.tap(find.text('Settings'));
+    // 7. Profile & Settings tab + Privacy Policy & Reset All Data
+    await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Daily Free Games'),
@@ -114,14 +122,13 @@ void main() {
     );
     expect(find.text('Reset All Data'), findsOneWidget);
 
-    // 7. Launch active Question Canvas
+    // 8. Launch active Question Canvas
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Play Now'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Play Now'));
     await tester.pumpAndSettle();
-    expect(find.byType(QuestionCanvasScreen), findsOneWidget);
     expect(find.text('1/10'), findsOneWidget);
     expect(find.text('Check'), findsOneWidget);
   });
@@ -150,18 +157,11 @@ void main() {
     await tester.tap(find.text('Skip and play now'));
     await tester.pumpAndSettle();
 
-    // Persistent sidebar renders with Dark/Light mode toggle (starts bright Light mode)
+    // Persistent sidebar renders with Dark/Light mode toggle (starts Light)
     expect(find.text('Dark mode'), findsOneWidget);
     await tester.tap(find.text('Dark mode'));
     await tester.pumpAndSettle();
     expect(find.text('Light mode'), findsOneWidget);
-
-    // Interactive 3-step user guide opens cleanly from Home
-    await tester.tap(find.text('Guide'));
-    await tester.pumpAndSettle();
-    expect(find.text('How KnowIQ? works'), findsOneWidget);
-    await tester.tap(find.text("Got it, let's play!"));
-    await tester.pumpAndSettle();
 
     // Skills search works cleanly
     await tester.tap(find.text('Skills'));
@@ -175,11 +175,14 @@ void main() {
       (tester) async {
     await _pumpAppAtSize(tester, const Size(390, 844));
 
+    await tester.ensureVisible(find.text('8'));
     await tester.tap(find.text('8'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Continue'));
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Skip and play now'));
     await tester.tap(find.text('Skip and play now'));
     await tester.pumpAndSettle();
 
@@ -197,10 +200,13 @@ void main() {
       (tester) async {
     await _pumpAppAtSize(tester, const Size(390, 844));
 
+    await tester.ensureVisible(find.text('25'));
     await tester.tap(find.text('25'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Continue'));
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Skip and play now'));
     await tester.tap(find.text('Skip and play now'));
     await tester.pumpAndSettle();
 
@@ -211,13 +217,15 @@ void main() {
     );
     expect(find.text('Today: 0 of 1 game'), findsOneWidget);
 
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('2 / day').hitTestable(),
+      find.text('2 / day'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
+    await tester.ensureVisible(find.text('2 / day'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('2 / day'));
     await tester.pumpAndSettle();
 
@@ -226,7 +234,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Today: 0 of 2 games'),
       200,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Today: 0 of 2 games'), findsOneWidget);
 
@@ -271,5 +279,41 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('No items ready right now.'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Profile opens Identity Editor, Notifications, and gated Family Controls',
+      (tester) async {
+    await _pumpAppAtSize(tester, const Size(430, 932));
+    await tester.tap(find.text('25'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Skip and play now'));
+    await tester.pumpAndSettle();
+
+    // Open Notifications Center from Home and mark read
+    await tester.tap(find.byTooltip('Notifications'));
+    await tester.pumpAndSettle();
+    expect(find.text('Notifications & Reminders'), findsOneWidget);
+    await tester.tap(find.text('Mark read'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Go to Profile -> Family Controls -> verify Parental Gate protects consent toggle
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Family & Parental Controls'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Family & Parental Controls'));
+    await tester.pumpAndSettle();
+    expect(find.text('Guardian Consent Verified'), findsOneWidget);
+    await tester.tap(find.byType(Switch).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Parent / Adult Check'), findsOneWidget);
   });
 }

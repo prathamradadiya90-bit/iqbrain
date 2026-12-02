@@ -6,8 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/widgets/know_brand_widgets.dart';
 import '../../app_state/app_controller.dart';
-import '../../profile/presentation/learner_portrait.dart';
 
 Future<void> showSuccessStory(
   BuildContext context,
@@ -125,7 +125,12 @@ class _StoryDialogState extends State<_StoryDialog> {
                     children: [
                       Row(
                         children: [
-                          LearnerPortrait(state, size: 48),
+                          KnowAvatar(
+                            config: state.avatarConfig,
+                            displayName: state.userName ?? 'Explorer',
+                            photoBase64: state.activePhotoBase64,
+                            size: 48,
+                          ),
                           const Spacer(),
                           const Text(
                             'KnowIQ?',

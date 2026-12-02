@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../../../core/constants/brand_tokens.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
+import '../../../core/widgets/quo_companion.dart';
 import '../../app_state/app_controller.dart';
-import '../../profile/presentation/learner_portrait.dart';
 import '../../cognitive_engine/domain/cognitive_field.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
 import '../../session/presentation/question_canvas_screen.dart';
 
-/// Clean, simple age picker starting blank ('--') so any age group can get started easily.
+/// Complete KnowIQ? Age-Adaptive Onboarding & Neutral Age Gate.
+/// Preserves fast 1-tap age selection while supporting interests, daily goals,
+/// learning preferences, account/guest options, and avatar/photo setup.
 class AgeGateScreen extends ConsumerStatefulWidget {
   const AgeGateScreen({super.key});
 
@@ -20,6 +22,22 @@ class AgeGateScreen extends ConsumerStatefulWidget {
 
 class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
   int? _selectedAge;
+  int _step = 0; // 0: Welcome + Age Gate, 1: Interests & Goal, 2: Identity & Account
+  final _nameCtrl = TextEditingController();
+  final Set<String> _selectedInterests = {
+    'Logic & Puzzles',
+    'Pattern Recognition',
+    'Memory Boost',
+  };
+  int _dailyGoal = 1;
+  String _learningPref = 'Mixed Challenges';
+  KnowAvatarConfig _avatar = const KnowAvatarConfig();
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    super.dispose();
+  }
 
   void _stepAge(int delta) {
     setState(() {
@@ -31,29 +49,34 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
     });
   }
 
-  Future<void> _continue() async {
+  Future<void> _finishOnboarding() async {
     final age = _selectedAge;
     if (age == null) return;
-    await ref.read(appControllerProvider.notifier).setAge(age);
+    final ctrl = ref.read(appControllerProvider.notifier);
+    ctrl.updateOnboardingPreferences(
+      interests: _selectedInterests.toList(),
+      learningPreference: _learningPref,
+      dailyGoal: _dailyGoal,
+    );
+    ctrl.updateAvatarConfig(_avatar);
+    if (_nameCtrl.text.trim().isNotEmpty) {
+      ctrl.updateBasicProfile(name: _nameCtrl.text.trim());
+    }
+    await ctrl.setAge(age);
   }
 
   String _previewText(int? age) {
-    if (age == null) return 'Tap an age or use - and +';
-    final band = AgeBand.fromAge(age);
-    return switch (band) {
-      AgeBand.childUnder13 => 'Kid mode: No ads and calm pace',
-      AgeBand.teen13To17 => 'Teen mode: Safe privacy, no ad tracking',
-      AgeBand.adult50Plus => '50+ mode: Bigger text and no timer',
-      AgeBand.adult18Plus => 'Adult mode: All puzzles unlocked',
-      AgeBand.unknown => 'Tap an age',
-    };
+    if (age == null) return 'Tap an age group or use - and +';
+    final tier = AgeTier.fromAge(age);
+    return '${tier.title} (${tier.range}): ${tier.guidance}';
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.kc;
     final theme = Theme.of(context);
-    final dark = ref.watch(appControllerProvider).darkMode;
+    final selectedTier =
+        _selectedAge == null ? null : AgeTier.fromAge(_selectedAge);
 
     return Scaffold(
       body: SafeArea(
@@ -63,249 +86,417 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
             final pad = KnowLayout.pagePadding(w);
             final isWide = w >= 860;
 
-            final brandIntro = Container(
-              padding: EdgeInsets.all(isWide ? 26 : 14),
-              decoration: BoxDecoration(
-                color: c.heroBackground,
-                borderRadius: BorderRadius.circular(26),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.psychology_alt_rounded,
-                        color: c.heroForeground,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'KnowIQ?',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: c.heroForeground,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: dark ? 'Use light mode' : 'Use dark mode',
-                        color: c.heroForeground,
-                        icon: Icon(
-                          dark
-                              ? Icons.light_mode_outlined
-                              : Icons.dark_mode_outlined,
-                        ),
-                        onPressed: () => ref
-                            .read(appControllerProvider.notifier)
-                            .toggleDarkMode(!dark),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Image.asset(
-                      'assets/images/puzzle_garden.png',
-                      height: isWide ? 220 : (w < 360 ? 80 : 132),
-                      fit: BoxFit.cover,
-                      excludeFromSemantics: true,
-                    ),
-                  ),
-                  if (isWide) ...[
-                    const SizedBox(height: 22),
-                    Text(
-                      'A daily workout for your mind.',
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        color: c.heroForeground,
-                        fontSize: 36,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Explore 12 skills through puzzles that adapt as you play.',
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: c.heroForeground,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            );
-            final pickerCard = Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            final brandIntro = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  'Step 1 of 2',
-                  style: theme.textTheme.labelLarge?.copyWith(color: c.primary),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    KnowLogo(
+                      size: isWide ? 40 : 30,
+                      variant: isWide
+                          ? KnowLogoVariant.full
+                          : KnowLogoVariant.compact,
+                    ),
+                    if (!isWide) const QuoMascot(mood: QuoMood.welcome, size: 42),
+                  ],
                 ),
-                const SizedBox(height: 6),
-                Text('How old are you?', style: theme.textTheme.headlineMedium),
-                const SizedBox(height: 4),
-                Text(
-                  'Choose your age to set the puzzle pace and privacy options.',
-                  style: theme.textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 14),
-                KnowSurfaceCard(
-                  padding: EdgeInsets.symmetric(
-                    vertical: isWide ? 28 : 22,
-                    horizontal: w < 360 ? 14 : 20,
-                  ),
-                  child: Column(
+                SizedBox(height: isWide ? 24 : 10),
+                if (isWide) ...[
+                  Row(
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _AgeStepButton(
-                            tooltip: 'Decrease age by 1',
-                            icon: Icons.remove_rounded,
-                            onTap: () => _stepAge(-1),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
-                            child: Semantics(
-                              label: _selectedAge == null
-                                  ? 'Age not selected'
-                                  : 'Selected age $_selectedAge',
-                              child: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 160),
-                                child: Text(
-                                  _selectedAge == null ? '--' : '$_selectedAge',
-                                  key: ValueKey(_selectedAge),
-                                  style: theme.textTheme.headlineMedium
-                                      ?.copyWith(
-                                        fontSize: 44,
-                                        color: _selectedAge == null
-                                            ? c.textSecondary
-                                            : c.primary,
-                                        letterSpacing: 1.5,
-                                      ),
-                                ),
+                      const QuoMascot(mood: QuoMood.welcome, size: 64),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              BrandTokens.welcomeHeadline,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: c.primary,
                               ),
                             ),
-                          ),
-                          _AgeStepButton(
-                            tooltip: 'Increase age by 1',
-                            icon: Icons.add_rounded,
-                            onTap: () => _stepAge(1),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        alignment: WrapAlignment.center,
-                        children: [
-                          for (final preset in [8, 15, 25, 42, 62])
-                            ChoiceChip(
-                              label: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                ),
-                                child: Text('$preset'),
-                              ),
-                              selected: _selectedAge == preset,
-                              onSelected: (_) =>
-                                  setState(() => _selectedAge = preset),
+                            const SizedBox(height: 2),
+                            Text(
+                              BrandTokens.tagline,
+                              style: theme.textTheme.bodyMedium,
                             ),
-                        ],
-                      ),
-                      const SizedBox(height: 18),
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
-                        child: Container(
-                          key: ValueKey(_previewText(_selectedAge)),
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 11,
-                          ),
-                          decoration: BoxDecoration(
-                            color: c.primarySoft,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            _previewText(_selectedAge),
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: c.primary,
-                            ),
-                          ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Saved only on this device. Kids under 13 never see ads.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium,
-                ),
-                if (isWide) ...[
-                  const SizedBox(height: 20),
-                  KnowPrimaryButton(
-                    label: 'Continue',
-                    onPressed: _selectedAge == null ? null : _continue,
-                  ),
+                  const SizedBox(height: 22),
                 ],
+                Text(
+                  _step == 0
+                      ? 'How old are you?'
+                      : _step == 1
+                          ? 'Personalize your practice'
+                          : 'Choose your KnowIQ? identity',
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    fontSize: isWide ? 32 : 22,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  _step == 0
+                      ? 'KnowIQ? adapts text size, challenge pacing, and privacy safety for every age group.'
+                      : _step == 1
+                          ? 'Pick topics you enjoy and a gentle 1–3 minute daily goal.'
+                          : 'Represent yourself with a custom avatar or your own photo.',
+                  style: (isWide ? theme.textTheme.bodyLarge : theme.textTheme.bodyMedium)
+                      ?.copyWith(color: c.textSecondary),
+                ),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: (_step + 1) / 3,
+                    minHeight: 6,
+                    backgroundColor: c.surfaceSubtle,
+                    color: c.primary,
+                  ),
+                ),
               ],
             );
 
-            if (isWide) {
-              return Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 940),
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.all(pad),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Expanded(flex: 5, child: brandIntro),
-                        const SizedBox(width: 40),
-                        Expanded(flex: 6, child: pickerCard),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }
-
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: BrandTokens.maxMobileColumnWidth,
-                ),
-                child: Padding(
-                  padding: EdgeInsets.all(pad),
-                  child: Column(
+            final ageCard = KnowSurfaceCard(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Expanded(
-                        child: SingleChildScrollView(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SizedBox(height: 8),
-                              brandIntro,
-                              const SizedBox(height: 22),
-                              pickerCard,
-                            ],
+                      Flexible(
+                        child: Text('Your age',
+                            style: theme.textTheme.titleMedium),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: c.primarySoft,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            selectedTier?.title ?? 'Select',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: c.primary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      KnowPrimaryButton(
-                        label: 'Continue',
-                        onPressed: _selectedAge == null ? null : _continue,
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      _StepperButton(
+                        icon: Icons.remove_rounded,
+                        tooltip: 'Decrease age',
+                        onTap: () => _stepAge(-1),
+                      ),
+                      Expanded(
+                        child: Center(
+                          child: Text(
+                            _selectedAge == null ? '--' : '$_selectedAge',
+                            style: theme.textTheme.displaySmall?.copyWith(
+                              fontSize: 40,
+                              color: _selectedAge == null
+                                  ? c.textSecondary
+                                  : c.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      _StepperButton(
+                        icon: Icons.add_rounded,
+                        tooltip: 'Increase age',
+                        onTap: () => _stepAge(1),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.center,
+                    children: [4, 6, 8, 15, 25, 42, 65].map((age) {
+                      final selected = _selectedAge == age;
+                      return ChoiceChip(
+                        label: Text('$age'),
+                        selected: selected,
+                        onSelected: (_) => setState(() => _selectedAge = age),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
+                      border: Border.all(color: c.border),
+                    ),
+                    child: Text(
+                      _previewText(_selectedAge),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: c.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (selectedTier != null && selectedTier.parentAssisted) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: c.emeraldSoft,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: c.emerald.withValues(alpha: 0.4)),
+                      ),
+                      child: Text(
+                        'Parent-assisted safety mode: No ads, no public profiles, and untimed puzzles.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: c.emerald,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: _selectedAge == null ? null : _finishOnboarding,
+                    child: const Text('Continue'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _selectedAge == null
+                        ? null
+                        : () => setState(() => _step = 1),
+                    child: const Text('Customize goals & avatar first'),
+                  ),
+                ],
+              ),
+            );
+
+            final stepOneCard = KnowSurfaceCard(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Interests', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      'Logic & Puzzles',
+                      'Mental Math',
+                      'Pattern Recognition',
+                      'Memory Boost',
+                      'Word Fluency',
+                      'Spatial Shapes',
+                    ].map((tag) {
+                      final active = _selectedInterests.contains(tag);
+                      return FilterChip(
+                        label: Text(tag),
+                        selected: active,
+                        onSelected: (v) => setState(() {
+                          if (v) {
+                            _selectedInterests.add(tag);
+                          } else if (_selectedInterests.length > 1) {
+                            _selectedInterests.remove(tag);
+                          }
+                        }),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 16),
+                  Text('Daily Practice Goal', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  SegmentedButton<int>(
+                    segments: const [
+                      ButtonSegment(value: 1, label: Text('1–2 min')),
+                      ButtonSegment(value: 2, label: Text('3 min')),
+                      ButtonSegment(value: 3, label: Text('5 min')),
+                    ],
+                    selected: {_dailyGoal},
+                    onSelectionChanged: (s) =>
+                        setState(() => _dailyGoal = s.first),
+                  ),
+                  const SizedBox(height: 16),
+                  Text('Learning Style', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      'Mixed Challenges',
+                      'Visual',
+                      'Numbers',
+                      'Words',
+                      'Memory',
+                    ].map((pref) {
+                      return ChoiceChip(
+                        label: Text(pref),
+                        selected: _learningPref == pref,
+                        onSelected: (_) =>
+                            setState(() => _learningPref = pref),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => setState(() => _step = 0),
+                          child: const Text('Back'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () => setState(() => _step = 2),
+                          child: const Text('Next: Identity'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+
+            final stepTwoCard = KnowSurfaceCard(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: KnowAvatar(
+                      config: _avatar,
+                      displayName:
+                          _nameCtrl.text.isEmpty ? 'Player' : _nameCtrl.text,
+                      size: 80,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment(value: false, label: Text('Cartoon Avatar')),
+                      ButtonSegment(value: true, label: Text('Photo Badge')),
+                    ],
+                    selected: {_avatar.usePhoto},
+                    onSelectionChanged: (s) => setState(
+                      () => _avatar = _avatar.copyWith(usePhoto: s.first),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _nameCtrl,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'First name or nickname (optional)',
+                      hintText: 'e.g., Maya',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Glasses'),
+                        selected: _avatar.glasses,
+                        onSelected: (v) => setState(
+                          () => _avatar = _avatar.copyWith(glasses: v),
+                        ),
+                      ),
+                      ActionChip(
+                        label: const Text('Cycle Hair'),
+                        onPressed: () => setState(
+                          () => _avatar = _avatar.copyWith(
+                            hairStyle: (_avatar.hairStyle + 1) % 4,
+                          ),
+                        ),
+                      ),
+                      ActionChip(
+                        label: const Text('Cycle Color'),
+                        onPressed: () => setState(
+                          () => _avatar = _avatar.copyWith(
+                            bgIndex: (_avatar.bgIndex + 1) % 5,
+                            outfitIndex: (_avatar.outfitIndex + 1) % 5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => setState(() => _step = 1),
+                          child: const Text('Back'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: _finishOnboarding,
+                          child: const Text('Start KnowIQ?'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+
+            final activePanel = switch (_step) {
+              1 => stepOneCard,
+              2 => stepTwoCard,
+              _ => ageCard,
+            };
+
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 980),
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(pad),
+                  child: isWide
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(child: brandIntro),
+                            const SizedBox(width: 40),
+                            SizedBox(width: 440, child: activePanel),
+                          ],
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            brandIntro,
+                            const SizedBox(height: 18),
+                            activePanel,
+                          ],
+                        ),
                 ),
               ),
             );
@@ -316,330 +507,12 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
   }
 }
 
-/// Simple, friendly onboarding screen for the optional starting skill check.
-class BaselineIntroAndResultScreen extends ConsumerWidget {
-  const BaselineIntroAndResultScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.kc;
-    final state = ref.watch(appControllerProvider);
-    final theme = Theme.of(context);
-
-    if (!state.hasCompletedBaseline) {
-      return Scaffold(
-        body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final pad = KnowLayout.pagePadding(constraints.maxWidth);
-              return Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  child: Padding(
-                    padding: EdgeInsets.all(pad),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: SingleChildScrollView(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const SizedBox(height: 14),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: c.emeraldSoft,
-                                    borderRadius: BorderRadius.circular(
-                                      BrandTokens.radiusSm,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    'Step 2 of 2 • Free Check',
-                                    style: TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: c.emerald,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 14),
-                                Text(
-                                  'Quick Skill Check',
-                                  style: theme.textTheme.headlineMedium,
-                                ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  'Try 24 simple puzzles with no timer so we can pick the right level for you.',
-                                  style: theme.textTheme.bodyLarge?.copyWith(
-                                    color: c.textSecondary,
-                                  ),
-                                ),
-                                const SizedBox(height: 22),
-                                KnowSurfaceCard(
-                                  padding: EdgeInsets.zero,
-                                  child: Column(
-                                    children: [
-                                      _SimpleFeatureRow(
-                                        step: '1',
-                                        accent: c.primary,
-                                        softAccent: c.primarySoft,
-                                        title: 'No timer or pressure',
-                                        subtitle:
-                                            'Take your time on every question.',
-                                      ),
-                                      const Divider(height: 1),
-                                      _SimpleFeatureRow(
-                                        step: '2',
-                                        accent: c.emerald,
-                                        softAccent: c.emeraldSoft,
-                                        title: 'Find your best skills',
-                                        subtitle: 'Covers logic, memory, math, and words.',
-                                      ),
-                                      const Divider(height: 1),
-                                      _SimpleFeatureRow(
-                                        step: '3',
-                                        accent: c.amber,
-                                        softAccent: c.amberSoft,
-                                        title: 'Saved only on this phone',
-                                        subtitle:
-                                            'Or skip now and play right away.',
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        KnowPrimaryButton(
-                          label: 'Start Quick Check',
-                          icon: Icons.play_arrow_rounded,
-                          onPressed: () {
-                            final items = ref
-                                .read(itemRepositoryProvider)
-                                .buildBaselineCheck(sessionSeed: 20261129);
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => QuestionCanvasScreen(
-                                  items: items,
-                                  isBaseline: true,
-                                  sessionTitle: 'Quick Skill Check',
-                                  untimed: true,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 10),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 46,
-                          child: TextButton(
-                            onPressed: () {
-                              ref
-                                  .read(appControllerProvider.notifier)
-                                  .recordSessionCompletion(
-                                    isBaseline: true,
-                                    resultsByField: const {},
-                                    missedItems: const [],
-                                  );
-                            },
-                            child: const Text(
-                              'Skip and play now',
-                              style: TextStyle(
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      );
-    }
-
-    return StartingPointResultScreen(
-      onStartFirstTask: () => Navigator.of(context).pop(),
-    );
-  }
-}
-
-/// Plain-language result summary after completing the quick check.
-class StartingPointResultScreen extends ConsumerWidget {
-  final VoidCallback onStartFirstTask;
-  const StartingPointResultScreen({super.key, required this.onStartFirstTask});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.kc;
-    final state = ref.watch(appControllerProvider);
-    final theme = Theme.of(context);
-    final overall = state.overallEstimate;
-
-    final sorted = CognitiveField.values.toList()
-      ..sort(
-        (a, b) => (state.fieldEstimates[b]?.thetaHat ?? 0).compareTo(
-          state.fieldEstimates[a]?.thetaHat ?? 0,
-        ),
-      );
-    final top = sorted.take(2).toList();
-    final opportunity = sorted.last;
-
-    return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final pad = KnowLayout.pagePadding(constraints.maxWidth);
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: Padding(
-                  padding: EdgeInsets.all(pad),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: SingleChildScrollView(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SizedBox(height: 10),
-                              LearnerPortrait(state, size: 64),
-                              const SizedBox(height: 12),
-                              Text(
-                                'You are all set!',
-                                style: theme.textTheme.headlineMedium,
-                              ),
-                              const SizedBox(height: 18),
-                              KnowSurfaceCard(
-                                child: Column(
-                                  children: [
-                                    Text(
-                                      'Your starting level',
-                                      style: theme.textTheme.bodyMedium,
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      '${overall.rangeLow}–${overall.rangeHigh}',
-                                      style: theme.textTheme.headlineMedium
-                                          ?.copyWith(
-                                            fontSize: 40,
-                                            color: c.primary,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      BrandTokens.clinicalDisclaimer,
-                                      textAlign: TextAlign.center,
-                                      style: theme.textTheme.bodyMedium,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              KnowSurfaceCard(
-                                child: Column(
-                                  children: [
-                                    for (final f in [...top, opportunity]) ...[
-                                      _SkillQuickRow(
-                                        field: f,
-                                        progress:
-                                            state
-                                                .fieldEstimates[f]
-                                                ?.normalizedProgress ??
-                                            0.5,
-                                        tag: f == opportunity
-                                            ? 'Practice next'
-                                            : 'Strong skill',
-                                      ),
-                                      if (f != opportunity)
-                                        const SizedBox(height: 14),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      KnowPrimaryButton(
-                        label: 'Go to Home',
-                        onPressed: onStartFirstTask,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _SkillQuickRow extends StatelessWidget {
-  final CognitiveField field;
-  final double progress;
-  final String tag;
-
-  const _SkillQuickRow({
-    required this.field,
-    required this.progress,
-    required this.tag,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.kc;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Text(
-                field.title,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            Text(tag, style: Theme.of(context).textTheme.bodyMedium),
-          ],
-        ),
-        const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: LinearProgressIndicator(
-            value: progress,
-            minHeight: 8,
-            backgroundColor: c.primarySoft,
-            valueColor: AlwaysStoppedAnimation(c.primary),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _AgeStepButton extends StatelessWidget {
+class _StepperButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
 
-  const _AgeStepButton({
+  const _StepperButton({
     required this.icon,
     required this.tooltip,
     required this.onTap,
@@ -648,73 +521,211 @@ class _AgeStepButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.kc;
-    return KnowInteractiveSurface(
-      onTap: onTap,
-      tooltip: tooltip,
-      color: c.surfaceSubtle,
-      hoverColor: c.primarySoft,
-      borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
-      border: Border.all(color: c.borderStrong),
-      child: SizedBox(
-        width: 52,
-        height: 52,
-        child: Center(child: Icon(icon, size: 24, color: c.primary)),
+    return Tooltip(
+      message: tooltip,
+      child: KnowInteractiveSurface(
+        onTap: onTap,
+        color: c.surfaceSubtle,
+        borderRadius: BorderRadius.circular(14),
+        padding: const EdgeInsets.all(14),
+        child: Icon(icon, size: 24, color: c.textPrimary),
       ),
     );
   }
 }
 
-class _SimpleFeatureRow extends StatelessWidget {
-  final String step;
-  final Color accent;
-  final Color softAccent;
-  final String title;
-  final String subtitle;
-
-  const _SimpleFeatureRow({
-    required this.step,
-    required this.accent,
-    required this.softAccent,
-    required this.title,
-    required this.subtitle,
-  });
+/// Honest Starting Snapshot (Baseline) introduction & completion screen.
+class BaselineIntroAndResultScreen extends ConsumerWidget {
+  const BaselineIntroAndResultScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.kc;
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: softAccent,
-              borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
-            ),
-            child: Text(
-              step,
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                color: accent,
+    final repo = ref.read(itemRepositoryProvider);
+    final state = ref.watch(appControllerProvider);
+
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: KnowLogo(size: 32, variant: KnowLogoVariant.compact),
+                  ),
+                  const SizedBox(height: 16),
+                  const Center(
+                    child: QuoMascot(mood: QuoMood.explaining, size: 76),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Quick Skill Check',
+                    style: theme.textTheme.headlineMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    BrandTokens.baselineTitle,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: c.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Try a short 24-item Starting Snapshot across all thinking skills so KnowIQ? can match challenge difficulty to you.',
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: 14),
+                  KnowSurfaceCard(
+                    color: c.primarySoft,
+                    padding: const EdgeInsets.all(14),
+                    child: Text(
+                      BrandTokens.clinicalDisclaimer,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: c.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Included practice fields (${CognitiveField.values.length})',
+                    style: theme.textTheme.labelSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: CognitiveField.values
+                        .map((f) => Chip(label: Text(f.shortName)))
+                        .toList(),
+                  ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: () {
+                      final items = repo.buildBaselineCheck(
+                        sessionSeed: DateTime.now().millisecondsSinceEpoch,
+                      );
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => QuestionCanvasScreen(
+                            items: items,
+                            isBaseline: true,
+                            countsAsTry: false,
+                            sessionTitle: 'Starting Snapshot',
+                            untimed: state.ageTier.untimedDefault ||
+                                state.comfortMode ||
+                                state.ageBand.isChildOrUnknown,
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text('Start Snapshot'),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton(
+                    onPressed: () {
+                      ref
+                          .read(appControllerProvider.notifier)
+                          .markBaselineSkipped();
+                    },
+                    child: const Text('Skip and play now'),
+                  ),
+                ],
               ),
             ),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+      ),
+    );
+  }
+}
+
+/// Honest Starting Snapshot Results screen shown after completing the baseline check.
+class StartingPointResultScreen extends ConsumerWidget {
+  final VoidCallback onStartFirstTask;
+
+  const StartingPointResultScreen({
+    super.key,
+    required this.onStartFirstTask,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.kc;
+    final state = ref.watch(appControllerProvider);
+    final theme = Theme.of(context);
+    final sorted = CognitiveField.values.toList()
+      ..sort((a, b) => (state.fieldEstimates[b]?.thetaHat ?? 0)
+          .compareTo(state.fieldEstimates[a]?.thetaHat ?? 0));
+    final strongest = sorted.first;
+    final explore = sorted.last;
+
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: ListView(
+              padding: const EdgeInsets.all(24),
               children: [
-                Text(title, style: theme.textTheme.titleMedium),
-                const SizedBox(height: 2),
-                Text(subtitle, style: theme.textTheme.bodyMedium),
+                const Center(
+                  child: QuoMascot(mood: QuoMood.celebrate, size: 84),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Your Starting Snapshot',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineMedium,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'We calibrated your initial difficulty tiers across all thinking fields.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyLarge,
+                ),
+                const SizedBox(height: 18),
+                KnowSurfaceCard(
+                  color: c.primarySoft,
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Practice Strength',
+                          style: theme.textTheme.labelSmall
+                              ?.copyWith(color: c.primary)),
+                      const SizedBox(height: 4),
+                      Text(strongest.title, style: theme.textTheme.titleLarge),
+                      const SizedBox(height: 12),
+                      Text('Great Field to Explore Next',
+                          style: theme.textTheme.labelSmall),
+                      const SizedBox(height: 4),
+                      Text(explore.title, style: theme.textTheme.titleMedium),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                KnowSurfaceCard(
+                  padding: const EdgeInsets.all(14),
+                  child: Text(
+                    BrandTokens.clinicalDisclaimer,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+                const SizedBox(height: 22),
+                ElevatedButton(
+                  onPressed: onStartFirstTask,
+                  child: const Text('Go to Home Dashboard'),
+                ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

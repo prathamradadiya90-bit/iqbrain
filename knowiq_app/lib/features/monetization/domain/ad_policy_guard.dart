@@ -26,6 +26,111 @@ enum AgeBand {
   }
 }
 
+/// Seven granular age-adaptive UX profiles preserving one cohesive KnowIQ? brand.
+enum AgeTier {
+  preschool(
+    range: '3–4',
+    title: 'Preschool',
+    guidance: 'Parent-assisted · Audio-first · Extra-large targets',
+    defaultAge: 4,
+    fontScale: 1.18,
+    minTouch: 64.0,
+    untimedDefault: true,
+    parentAssisted: true,
+  ),
+  earlyLearner(
+    range: '5–7',
+    title: 'Early Learners',
+    guidance: 'Simple reading · Large buttons · Gentle pace',
+    defaultAge: 6,
+    fontScale: 1.12,
+    minTouch: 58.0,
+    untimedDefault: true,
+    parentAssisted: true,
+  ),
+  child(
+    range: '8–12',
+    title: 'Children',
+    guidance: 'Parent-managed · Private by default · No ads',
+    defaultAge: 10,
+    fontScale: 1.05,
+    minTouch: 52.0,
+    untimedDefault: true,
+    parentAssisted: true,
+  ),
+  teen(
+    range: '13–17',
+    title: 'Teenagers',
+    guidance: 'Modern pace · Personal milestones · Safeguarded sharing',
+    defaultAge: 15,
+    fontScale: 1.0,
+    minTouch: 48.0,
+    untimedDefault: false,
+    parentAssisted: false,
+  ),
+  youngAdult(
+    range: '18–35',
+    title: 'Young Adults',
+    guidance: 'Full skill analytics · Optional challenge timer',
+    defaultAge: 25,
+    fontScale: 1.0,
+    minTouch: 48.0,
+    untimedDefault: false,
+    parentAssisted: false,
+  ),
+  adult(
+    range: '36–60',
+    title: 'Adults',
+    guidance: 'Detailed insights · Personal goals · Flexible pacing',
+    defaultAge: 42,
+    fontScale: 1.03,
+    minTouch: 50.0,
+    untimedDefault: false,
+    parentAssisted: false,
+  ),
+  olderAdult(
+    range: '60+',
+    title: 'Older Adults',
+    guidance: 'Larger text · High clarity · Comfortable untimed pace',
+    defaultAge: 65,
+    fontScale: 1.18,
+    minTouch: 60.0,
+    untimedDefault: true,
+    parentAssisted: false,
+  );
+
+  final String range;
+  final String title;
+  final String guidance;
+  final int defaultAge;
+  final double fontScale;
+  final double minTouch;
+  final bool untimedDefault;
+  final bool parentAssisted;
+
+  const AgeTier({
+    required this.range,
+    required this.title,
+    required this.guidance,
+    required this.defaultAge,
+    required this.fontScale,
+    required this.minTouch,
+    required this.untimedDefault,
+    required this.parentAssisted,
+  });
+
+  static AgeTier fromAge(int? age) {
+    if (age == null || age <= 0) return AgeTier.youngAdult;
+    if (age <= 4) return AgeTier.preschool;
+    if (age <= 7) return AgeTier.earlyLearner;
+    if (age <= 12) return AgeTier.child;
+    if (age <= 17) return AgeTier.teen;
+    if (age <= 35) return AgeTier.youngAdult;
+    if (age <= 60) return AgeTier.adult;
+    return AgeTier.olderAdult;
+  }
+}
+
 class TryEconomyState {
   static const int freeTriesPerDay = 3;
   static const int maxRewardedExtraPerDay = 5;
@@ -58,28 +163,32 @@ class TryEconomyState {
 }
 
 abstract final class AdPolicyGuard {
-  /// Child or unknown-age users NEVER initialize ad tracking or see ads.
+  /// Under-13 and unknown age NEVER initialize ad SDKs.
   static bool canInitializeAdSdk(AgeBand band, {required bool isPremium}) =>
       !isPremium && !band.isChildOrUnknown;
 
-  /// Only non-premium 18+ adults see opt-in Rewarded Ads.
+  /// Rewarded ads restricted strictly to 18+ non-premium users within daily cap.
   static bool canOfferRewardedAd({
     required AgeBand band,
     required TryEconomyState economy,
   }) =>
-      !economy.isPremium &&
       !band.isMinor &&
+      !band.isChildOrUnknown &&
+      !economy.isPremium &&
       economy.canEarnAnotherRewardedTry;
 
-  /// Only non-premium 18+ adults may see safe-spaced Adaptive Banners on non-game tabs.
+  /// Adaptive banners only outside active question flow and never for U13/unknown/premium.
   static bool canShowNonGameBanner({
     required AgeBand band,
     required bool isPremium,
     required bool isInsideQuestionFlow,
   }) =>
-      !isInsideQuestionFlow && !isPremium && !band.isMinor;
+      !isInsideQuestionFlow && !isPremium && !band.isChildOrUnknown;
 
-  static bool canAccessSocialFeatures(AgeBand band) => !band.isChildOrUnknown;
+  /// Social sharing blocked for under-13 and unknown ages; parent-managed/safeguarded otherwise.
+  static bool canAccessSocialFeatures(AgeBand band) =>
+      !band.isChildOrUnknown;
 
+  /// Minors require parental consent/gate for account, purchases, and social changes.
   static bool requiresParentalGate(AgeBand band) => band.isMinor;
 }

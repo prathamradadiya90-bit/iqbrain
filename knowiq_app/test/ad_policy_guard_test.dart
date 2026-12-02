@@ -82,5 +82,21 @@ void main() {
         isFalse,
       );
     });
+
+    test('7-tier AgeTier mapping sets age-appropriate safety defaults', () {
+      expect(AgeTier.fromAge(4), AgeTier.preschool);
+      expect(AgeTier.fromAge(7), AgeTier.earlyLearner);
+      expect(AgeTier.fromAge(10), AgeTier.child);
+      expect(AgeTier.fromAge(15), AgeTier.teen);
+      expect(AgeTier.fromAge(21), AgeTier.youngAdult);
+      expect(AgeTier.fromAge(40), AgeTier.adult);
+      expect(AgeTier.fromAge(68), AgeTier.olderAdult);
+
+      expect(AgeTier.preschool.untimedDefault, isTrue);
+      expect(AgeTier.olderAdult.untimedDefault, isTrue);
+      expect(AgeTier.youngAdult.untimedDefault, isFalse);
+      expect(AgeTier.child.isKidSafeTier, isTrue);
+      expect(AgeTier.teen.isKidSafeTier, isFalse);
+    });
   });
 }

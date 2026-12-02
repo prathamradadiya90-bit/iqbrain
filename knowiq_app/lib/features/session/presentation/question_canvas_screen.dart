@@ -1,18 +1,16 @@
-import '../../growth/presentation/success_story.dart';
-import '../../profile/presentation/learner_portrait.dart';
-
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../../../core/constants/brand_tokens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/sound_fx_service.dart';
 import '../../../core/widgets/confetti_burst.dart';
 import '../../../core/widgets/know_components.dart';
+import '../../../core/widgets/quo_companion.dart';
 import '../../app_state/app_controller.dart';
+import '../../coach_and_more/presentation/extra_screens.dart';
+import '../../growth/presentation/success_story.dart';
 import '../../cognitive_engine/domain/cognitive_field.dart';
 import '../../cognitive_engine/domain/irt_engine.dart';
 import '../../cognitive_engine/domain/question_item.dart';
@@ -31,6 +29,7 @@ class QuestionCanvasScreen extends ConsumerStatefulWidget {
   final bool isMistakeReview;
   final String sessionTitle;
   final bool untimed;
+  final int initialQuestionIndex;
 
   const QuestionCanvasScreen({
     super.key,
@@ -41,6 +40,7 @@ class QuestionCanvasScreen extends ConsumerStatefulWidget {
     this.isMistakeReview = false,
     required this.sessionTitle,
     this.untimed = true,
+    this.initialQuestionIndex = 0,
   });
 
   @override
@@ -69,12 +69,17 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
   final List<bool> _outcomeHistory = [];
   int _correctCount = 0;
 
-  QuestionItem get _current => widget.items[_index];
+  late final List<QuestionItem> _activeItems = widget.items.length > 12
+      ? widget.items.take(12).toList()
+      : widget.items;
+
+  QuestionItem get _current => _activeItems[_index];
 
   @override
   void initState() {
     super.initState();
-    if (widget.items.isNotEmpty) {
+    if (_activeItems.isNotEmpty) {
+      _index = widget.initialQuestionIndex.clamp(0, _activeItems.length - 1);
       _prepareCurrentItem();
     }
   }
@@ -153,7 +158,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
   }
 
   Future<void> _submitAnswer() async {
-    if (_isSubmitting || widget.items.isEmpty) return;
+    if (_isSubmitting || _activeItems.isEmpty) return;
     final chosen = _selectedId;
     if (chosen == null) return;
     _isSubmitting = true;
@@ -162,12 +167,10 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
     final isCorrect = chosen == item.correctId;
     final soundOn = ref.read(appControllerProvider).soundEnabled;
 
-    unawaited(
-      SoundFxService.playAnswerFeedback(
-        isCorrect: isCorrect,
-        soundEnabled: soundOn,
-      ),
-    );
+    unawaited(SoundFxService.playAnswerFeedback(
+      isCorrect: isCorrect,
+      soundEnabled: soundOn,
+    ));
 
     _outcomeHistory.add(isCorrect);
     if (isCorrect) {
@@ -178,9 +181,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
       _missedItems.add(item);
     }
 
-    _resultsByField
-        .putIfAbsent(item.field, () => [])
-        .add(
+    _resultsByField.putIfAbsent(item.field, () => []).add(
           ObservedResponse(
             irtA: item.irtA,
             irtB: item.irtB,
@@ -198,12 +199,12 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
       builder: (_) => _FeedbackSheet(
         isCorrect: isCorrect,
         item: item,
-        isLast: _index == widget.items.length - 1,
+        isLast: _index == _activeItems.length - 1,
       ),
     );
 
     if (!mounted) return;
-    if (_index < widget.items.length - 1) {
+    if (_index < _activeItems.length - 1) {
       setState(() {
         _index++;
         _prepareCurrentItem();
@@ -219,10 +220,10 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
         missedItems: widget.isMistakeReview ? const [] : _missedItems,
       );
       if (widget.isMistakeReview) {
-        for (var i = 0; i < widget.items.length; i++) {
+        for (var i = 0; i < _activeItems.length; i++) {
           final solved = i < _outcomeHistory.length && _outcomeHistory[i];
           controller.resolveMistakeItem(
-            widget.items[i].parentBaseId,
+            _activeItems[i].parentBaseId,
             mastered: solved,
           );
         }
@@ -240,7 +241,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
           MaterialPageRoute(
             builder: (_) => _SessionSummaryScreen(
               title: widget.sessionTitle,
-              total: widget.items.length,
+              total: _activeItems.length,
               correct: _correctCount,
               outcomes: _outcomeHistory,
             ),
@@ -267,7 +268,9 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
             onPressed: () {
               Navigator.of(ctx).pop();
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Thanks! Report saved.')),
+                const SnackBar(
+                  content: Text('Thanks! Report saved.'),
+                ),
               );
             },
             child: const Text('Report'),
@@ -282,7 +285,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
     final c = context.kc;
     final state = ref.watch(appControllerProvider);
     final theme = Theme.of(context);
-    if (widget.items.isEmpty) {
+    if (_activeItems.isEmpty) {
       return Scaffold(
         appBar: AppBar(title: Text(widget.sessionTitle)),
         body: Center(
@@ -305,7 +308,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
         ),
       );
     }
-    final progress = (_index + 1) / widget.items.length;
+    final progress = (_index + 1) / _activeItems.length;
     final tileMinHeight = state.comfortMode
         ? BrandTokens.comfortTouchTarget
         : BrandTokens.minTouchTarget;
@@ -346,7 +349,20 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                             children: [
                               IconButton(
                                 tooltip: 'Exit session',
-                                onPressed: () => Navigator.of(context).pop(),
+                                onPressed: () {
+                                  if (_index > 0 &&
+                                      !widget.isBaseline &&
+                                      !widget.isDailyMystery &&
+                                      !widget.isMistakeReview) {
+                                    ref
+                                        .read(appControllerProvider.notifier)
+                                        .savePausedWorkout(
+                                          _index,
+                                          widget.sessionTitle,
+                                        );
+                                  }
+                                  Navigator.of(context).pop();
+                                },
                                 icon: const Icon(Icons.close_rounded),
                               ),
                               Expanded(
@@ -356,15 +372,14 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                     value: progress,
                                     minHeight: 8,
                                     backgroundColor: c.primarySoft,
-                                    valueColor: AlwaysStoppedAnimation(
-                                      c.primary,
-                                    ),
+                                    valueColor:
+                                        AlwaysStoppedAnimation(c.primary),
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 10),
                               Text(
-                                '${_index + 1}/${widget.items.length}',
+                                '${_index + 1}/${_activeItems.length}',
                                 style: theme.textTheme.titleMedium,
                               ),
                               IconButton(
@@ -380,20 +395,13 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                             runSpacing: 6,
                             children: [
                               Chip(
-                                avatar: Icon(
-                                  Icons.extension_outlined,
-                                  size: 18,
-                                  color: c.primary,
-                                ),
-                                backgroundColor: c.primarySoft,
                                 label: Text(_current.field.title),
                                 visualDensity: VisualDensity.compact,
                               ),
                               if (!widget.untimed)
                                 Chip(
-                                  backgroundColor: _paceElapsed
-                                      ? c.amberSoft
-                                      : c.emeraldSoft,
+                                  backgroundColor:
+                                      _paceElapsed ? c.amberSoft : c.emeraldSoft,
                                   label: Text(
                                     _paceElapsed
                                         ? 'Take your time'
@@ -436,10 +444,8 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                             ),
                           ],
                           const SizedBox(height: 10),
-                          Text(
-                            _current.prompt,
-                            style: theme.textTheme.titleLarge,
-                          ),
+                          Text(_current.prompt,
+                              style: theme.textTheme.titleLarge),
                           const SizedBox(height: 12),
                           Expanded(
                             child: SingleChildScrollView(
@@ -460,18 +466,15 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                       padding: const EdgeInsets.all(14),
                                       child: Row(
                                         children: [
-                                          Icon(
-                                            Icons.lightbulb_outline_rounded,
-                                            color: c.primary,
-                                          ),
+                                          Icon(Icons.lightbulb_outline_rounded,
+                                              color: c.primary),
                                           const SizedBox(width: 10),
                                           Expanded(
                                             child: Text(
                                               _current.hint,
                                               style: theme.textTheme.bodyMedium
                                                   ?.copyWith(
-                                                    color: c.textPrimary,
-                                                  ),
+                                                      color: c.textPrimary),
                                             ),
                                           ),
                                         ],
@@ -482,8 +485,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                   if (!_memoryRevealed)
                                     Padding(
                                       padding: const EdgeInsets.symmetric(
-                                        vertical: 20,
-                                      ),
+                                          vertical: 20),
                                       child: Text(
                                         'Watch and remember...',
                                         style: theme.textTheme.bodyLarge,
@@ -493,9 +495,8 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                               QuestionMechanic.matrixGrid ||
                                           _current.mechanic ==
                                               QuestionMechanic.spatialRotate) &&
-                                      _current.options.any(
-                                        (o) => o.visual != null,
-                                      ))
+                                      _current.options
+                                          .any((o) => o.visual != null))
                                     GridView.count(
                                       crossAxisCount: 2,
                                       shrinkWrap: true,
@@ -512,8 +513,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                           onTap: () {
                                             SoundFxService.tapSelection();
                                             setState(
-                                              () => _selectedId = opt.id,
-                                            );
+                                                () => _selectedId = opt.id);
                                           },
                                         );
                                       }).toList(),
@@ -525,20 +525,20 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                         const gap = 10.0;
                                         final itemW =
                                             (box.maxWidth - gap * (cols - 1)) /
-                                            cols;
+                                                cols;
                                         return Wrap(
                                           spacing: gap,
                                           runSpacing: gap,
-                                          children: _current.options.asMap().entries.map((
-                                            entry,
-                                          ) {
+                                          children: _current.options
+                                              .asMap()
+                                              .entries
+                                              .map((entry) {
                                             final optIdx = entry.key;
                                             final opt = entry.value;
                                             final selected =
                                                 _selectedId == opt.id;
-                                            final badge = String.fromCharCode(
-                                              65 + optIdx,
-                                            );
+                                            final badge =
+                                                String.fromCharCode(65 + optIdx);
 
                                             return SizedBox(
                                               width: itemW,
@@ -557,14 +557,13 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                                 ),
                                                 padding:
                                                     const EdgeInsets.symmetric(
-                                                      horizontal: 14,
-                                                      vertical: 12,
-                                                    ),
+                                                  horizontal: 14,
+                                                  vertical: 12,
+                                                ),
                                                 onTap: () {
                                                   SoundFxService.tapSelection();
-                                                  setState(
-                                                    () => _selectedId = opt.id,
-                                                  );
+                                                  setState(() =>
+                                                      _selectedId = opt.id);
                                                 },
                                                 child: ConstrainedBox(
                                                   constraints: BoxConstraints(
@@ -578,14 +577,14 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                                         height: 28,
                                                         alignment:
                                                             Alignment.center,
-                                                        decoration: BoxDecoration(
+                                                        decoration:
+                                                            BoxDecoration(
                                                           color: selected
                                                               ? c.primary
                                                               : c.primarySoft,
                                                           borderRadius:
-                                                              BorderRadius.circular(
-                                                                8,
-                                                              ),
+                                                              BorderRadius
+                                                                  .circular(8),
                                                         ),
                                                         child: Text(
                                                           badge,
@@ -594,15 +593,14 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                                                 FontWeight.w800,
                                                             fontSize: 13,
                                                             color: selected
-                                                                ? theme.colorScheme.onPrimary
+                                                                ? Colors.white
                                                                 : c.primary,
                                                           ),
                                                         ),
                                                       ),
                                                       const SizedBox(width: 12),
                                                       Expanded(
-                                                        child:
-                                                            opt.toneSteps !=
+                                                        child: opt.toneSteps !=
                                                                 null
                                                             ? _ToneBars(
                                                                 steps: opt
@@ -657,20 +655,18 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                       ),
                                     );
                                   },
-                                  icon: const Icon(
-                                    Icons.volume_up_rounded,
-                                    size: 20,
-                                  ),
+                                  icon: const Icon(Icons.volume_up_rounded,
+                                      size: 20),
                                   label: const Text('Read'),
                                 ),
                                 TextButton.icon(
                                   onPressed: () =>
                                       setState(() => _showHint = !_showHint),
                                   icon: const Icon(
-                                    Icons.tips_and_updates_outlined,
-                                    size: 18,
-                                  ),
-                                  label: Text(_showHint ? 'Hide hint' : 'Hint'),
+                                      Icons.tips_and_updates_outlined,
+                                      size: 18),
+                                  label:
+                                      Text(_showHint ? 'Hide hint' : 'Hint'),
                                 ),
                               ],
                             ),
@@ -678,9 +674,8 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                           const SizedBox(height: 4),
                           KnowPrimaryButton(
                             label: 'Check',
-                            onPressed: _selectedId == null
-                                ? null
-                                : _submitAnswer,
+                            onPressed:
+                                _selectedId == null ? null : _submitAnswer,
                           ),
                         ],
                       ),
@@ -841,8 +836,9 @@ class _StimulusView extends StatelessWidget {
               Text(
                 item.subPrompt!,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: c.textSecondary),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: c.textSecondary,
+                    ),
               ),
             ],
           ],
@@ -864,8 +860,10 @@ class _StimulusView extends StatelessWidget {
           child: Text(
             item.subPrompt!,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(color: c.primary, letterSpacing: 0.5),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: c.primary,
+                  letterSpacing: 0.5,
+                ),
           ),
         ),
       );
@@ -896,12 +894,10 @@ class _AnimatedAudioContourCardState extends State<_AnimatedAudioContourCard> {
   Future<void> _playWithBars() async {
     if (_playing) return;
     setState(() => _playing = true);
-    unawaited(
-      SoundFxService.playToneSequence(
-        widget.steps,
-        soundEnabled: widget.soundEnabled,
-      ),
-    );
+    unawaited(SoundFxService.playToneSequence(
+      widget.steps,
+      soundEnabled: widget.soundEnabled,
+    ));
     for (var i = 0; i < widget.steps.length; i++) {
       if (!mounted) return;
       setState(() => _activeIdx = i);
@@ -935,8 +931,8 @@ class _AnimatedAudioContourCardState extends State<_AnimatedAudioContourCard> {
               _playing
                   ? 'Playing...'
                   : widget.soundEnabled
-                  ? 'Play sounds'
-                  : 'Show notes (muted)',
+                      ? 'Play sounds'
+                      : 'Show notes (muted)',
             ),
           ),
         ],
@@ -950,7 +946,11 @@ class _ToneBars extends StatelessWidget {
   final String label;
   final int? activeIndex;
 
-  const _ToneBars({required this.steps, required this.label, this.activeIndex});
+  const _ToneBars({
+    required this.steps,
+    required this.label,
+    this.activeIndex,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1101,27 +1101,33 @@ class _SessionSummaryScreen extends ConsumerWidget {
       body: SafeArea(
         child: Stack(
           children: [
-            const Align(alignment: Alignment.topCenter, child: ConfettiBurst()),
+            const Align(
+              alignment: Alignment.topCenter,
+              child: ConfettiBurst(),
+            ),
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 520),
-                child: SingleChildScrollView(
+                child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      LearnerPortrait(state, size: 80),
-                      const SizedBox(height: 14),
+                      const QuoMascot(
+                        mood: QuoMood.celebrate,
+                        size: 76,
+                      ),
+                      const SizedBox(height: 12),
                       Text(
-                        pct >= 60 ? 'Great job!' : 'Nice practice!',
+                        pct >= 60 ? 'Great job!' : 'Nice thinking!',
                         style: Theme.of(context).textTheme.headlineMedium,
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       Text(
                         '$correct of $total right ($pct%)',
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,
@@ -1139,17 +1145,43 @@ class _SessionSummaryScreen extends ConsumerWidget {
                             )
                             .toList(),
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 16),
                       KnowSurfaceCard(
                         child: Text(
-                          'Streak: ${state.streakDays} ${state.streakDays == 1 ? 'day' : 'days'}',
+                          'Streak: ${state.streakDays} ${state.streakDays == 1 ? 'day' : 'days'} · ${state.totalXp} XP total',
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),
-                      const SizedBox(height: 20),
-                      if (canOfferAd &&
-                          state.tryEconomy.totalRemaining == 0) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => AiBrainCoachScreen(
+                                initialTopic: title,
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.psychology_alt_outlined),
+                        label: const Text('Review with AI Brain Coach'),
+                      ),
+                      if (AdPolicyGuard.canAccessSocialFeatures(state.ageBand)) ...[
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: () => showSuccessStory(
+                            context,
+                            state,
+                            result: '$correctCount of $total right',
+                            activity: title,
+                          ),
+                          icon: const Icon(Icons.ios_share_rounded),
+                          label: const Text('Share Achievement Card'),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      if (canOfferAd && state.tryEconomy.totalRemaining == 0) ...[
                         OutlinedButton.icon(
                           onPressed: () async {
                             final ok = await ref
@@ -1168,18 +1200,6 @@ class _SessionSummaryScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 10),
                       ],
-                      if (AdPolicyGuard.canAccessSocialFeatures(state.ageBand))
-                        OutlinedButton.icon(
-                          onPressed: () => showSuccessStory(
-                            context,
-                            state,
-                            result: '$correct of $total right',
-                            activity: title,
-                          ),
-                          icon: const Icon(Icons.ios_share),
-                          label: const Text('Share success story'),
-                        ),
-                      const SizedBox(height: 8),
                       KnowPrimaryButton(
                         label: 'Back to Home',
                         onPressed: () => Navigator.of(context).pop(),

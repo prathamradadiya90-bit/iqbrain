@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knowiq_app/core/utils/seeded_rng.dart';
+import 'package:knowiq_app/core/widgets/know_brand_widgets.dart';
 import 'package:knowiq_app/features/app_state/app_controller.dart';
 import 'package:knowiq_app/features/cognitive_engine/data/item_repository.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/cognitive_field.dart';
@@ -238,7 +239,14 @@ void main() {
       await ctrl.setAge(28);
       ctrl.toggleSound(false);
       ctrl.toggleDarkMode(true);
-      await ctrl.setPortrait(cartoon: 0, photo: 'cGhvdG8=', cartoonPhoto: 'Y2FydG9vbg==', showPhoto: false);
+      ctrl.updateAvatarConfig(const KnowAvatarConfig(usePhoto: true, bgIndex: 2));
+      await ctrl.updateIdentityPhoto(
+        photoBase64: 'cGhvdG8=',
+        cartoonPhotoBase64: 'Y2FydG9vbg==',
+        preferCartoonPhoto: true,
+      );
+      ctrl.savePausedWorkout(3, 'Logic & Patterns');
+      ctrl.markNotificationsRead();
       ctrl.setDailyGoal(2);
 
       // Skipping baseline must NOT inflate streak, XP, or daily goal count
@@ -286,10 +294,14 @@ void main() {
       expect(restored.soundEnabled, isFalse);
       expect(restored.dailyGoal, 2);
       expect(restored.darkMode, isTrue);
-      expect(restored.portrait, 0);
-      expect(restored.photo, 'cGhvdG8=');
-      expect(restored.cartoonPhoto, 'Y2FydG9vbg==');
-      expect(restored.showPhoto, isFalse);
+      expect(restored.avatarConfig.usePhoto, isTrue);
+      expect(restored.avatarConfig.bgIndex, 2);
+      expect(restored.photoBase64, 'cGhvdG8=');
+      expect(restored.cartoonPhotoBase64, 'Y2FydG9vbg==');
+      expect(restored.activePhotoBase64, 'Y2FydG9vbg==');
+      expect(restored.pausedQuestionIndex, 3);
+      expect(restored.pausedSessionTitle, 'Logic & Patterns');
+      expect(restored.notifications.every((n) => !n.unread), isTrue);
       expect(restored.dailyMysteryCompleted, isTrue);
       expect(restored.mistakesQueue.length, 1);
       expect(restored.mistakesQueue.first.item.itemId, missedSpatial.itemId);
@@ -303,8 +315,10 @@ void main() {
 
       await c2.read(appControllerProvider.notifier).deleteAllLocalData();
       expect(c2.read(appControllerProvider).userAge, isNull);
-      expect(c2.read(appControllerProvider).photo, isEmpty);
-      expect(c2.read(appControllerProvider).cartoonPhoto, isEmpty);
+      expect(c2.read(appControllerProvider).photoBase64, isEmpty);
+      expect(c2.read(appControllerProvider).cartoonPhotoBase64, isEmpty);
+      expect(c2.read(appControllerProvider).pausedQuestionIndex, isNull);
+      expect(c2.read(appControllerProvider).notifications.any((n) => n.unread), isTrue);
       c2.dispose();
     });
   });
