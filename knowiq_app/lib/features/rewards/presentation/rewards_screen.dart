@@ -285,7 +285,7 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
                 },
               ),
               const SizedBox(height: 22),
-              const KnowSectionHeader(label: 'Share Achievement Studio'),
+              const KnowSectionHeader(label: 'Share Your Progress'),
               const SizedBox(height: 10),
               if (!canShare)
                 KnowSurfaceCard(
@@ -306,136 +306,135 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
                 )
               else
                 KnowSurfaceCard(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(18),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
+                        alignment: WrapAlignment.center,
                         children: ['9:16 Story', '1:1 Square', '4:5 Portrait']
                             .map((fmt) => ChoiceChip(
-                                  label: Text(fmt),
+                                  label: Text(fmt.split(' ').last),
                                   selected: _shareFormat == fmt,
                                   onSelected: (_) =>
                                       setState(() => _shareFormat = fmt),
                                 ))
                             .toList(),
                       ),
-                      const SizedBox(height: 12),
-                      Center(
-                        child: Container(
-                          width: _shareFormat == '9:16 Story' ? 230 : 280,
-                          padding: const EdgeInsets.all(18),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [c.primary, const Color(0xFF3E289E)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
+                      const SizedBox(height: 16),
+                      Container(
+                        width: _shareFormat == '9:16 Story' ? 236 : 272,
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [c.primary, const Color(0xFF3E289E)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Column(
+                          children: [
+                            const KnowLogo(
+                              size: 26,
+                              variant: KnowLogoVariant.monochromeLight,
                             ),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Column(
-                            children: [
-                              const KnowLogo(
-                                size: 26,
-                                variant: KnowLogoVariant.monochromeLight,
+                            const SizedBox(height: 12),
+                            KnowAvatar(
+                              config: state.avatarConfig,
+                              displayName: state.userName ?? 'Explorer',
+                              photoBase64: state.activePhotoBase64,
+                              size: 54,
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              _selectedMilestone,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                color: Colors.white,
                               ),
-                              const SizedBox(height: 12),
-                              KnowAvatar(
-                                config: state.avatarConfig,
-                                displayName: state.userName ?? 'Explorer',
-                                photoBase64: state.activePhotoBase64,
-                                size: 54,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${state.sessionsCompleted} ${state.sessionsCompleted == 1 ? 'game' : 'games'} · ${state.totalXp} XP',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: Colors.white.withValues(alpha: 0.86),
                               ),
-                              const SizedBox(height: 10),
-                              Text(
-                                _selectedMilestone,
+                            ),
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: c.secondary,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                BrandTokens.tagline,
                                 textAlign: TextAlign.center,
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: c.secondaryInk,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 11.5,
                                 ),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${state.sessionsCompleted} workouts · ${state.totalXp} XP · $_shareFormat',
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: Colors.white.withValues(alpha: 0.86),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: c.secondary,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  BrandTokens.tagline,
-                                  style: TextStyle(
-                                    color: c.secondaryInk,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      Center(
-                        child: FilledButton.icon(
-                          onPressed: () => showSuccessStory(
-                            context,
-                            state,
-                            result: _selectedMilestone,
-                            activity: '$_shareFormat Card',
-                          ),
-                          icon: const Icon(Icons.image_outlined),
-                          label: const Text('Export / Save PNG Card'),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 16),
                       Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                        spacing: 10,
+                        runSpacing: 10,
                         alignment: WrapAlignment.center,
                         children: [
-                          'WhatsApp',
-                          'Instagram',
-                          'LinkedIn',
-                          'X',
-                        ].map((target) => OutlinedButton(
-                              onPressed: () async {
-                                final text =
-                                    '$_selectedMilestone on KnowIQ? (${state.sessionsCompleted} workouts · ${state.totalXp} XP · ${state.streakDays}d streak)';
-                                await Clipboard.setData(ClipboardData(text: text));
-                                var shared = false;
-                                try {
-                                  final res = await SharePlus.instance.share(
-                                    ShareParams(text: text, title: 'KnowIQ? Milestone'),
-                                  );
-                                  shared = res.status != ShareResultStatus.unavailable;
-                                } catch (_) {
-                                  shared = false;
-                                }
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        shared
-                                            ? 'Shared $_shareFormat milestone to $target.'
-                                            : 'Copied $_shareFormat summary for $target (no private details included).',
-                                      ),
+                          FilledButton.icon(
+                            onPressed: () => showSuccessStory(
+                              context,
+                              state,
+                              result: _selectedMilestone,
+                              activity: '$_shareFormat Card',
+                            ),
+                            icon: const Icon(Icons.image_outlined),
+                            label: const Text('Save / Share Image'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () async {
+                              final text =
+                                  '$_selectedMilestone on KnowIQ? (${state.sessionsCompleted} games · ${state.totalXp} XP · ${state.streakDays}d streak)';
+                              await Clipboard.setData(ClipboardData(text: text));
+                              var shared = false;
+                              try {
+                                final res = await SharePlus.instance.share(
+                                  ShareParams(
+                                    text: text,
+                                    title: 'KnowIQ? Milestone',
+                                  ),
+                                );
+                                shared =
+                                    res.status != ShareResultStatus.unavailable;
+                              } catch (_) {
+                                shared = false;
+                              }
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      shared
+                                          ? 'Shared milestone summary!'
+                                          : 'Copied milestone summary to clipboard.',
                                     ),
-                                  );
-                                }
-                              },
-                              child: Text('Share to $target'),
-                            )).toList(),
+                                  ),
+                                );
+                              }
+                            },
+                            icon: const Icon(Icons.ios_share_rounded, size: 18),
+                            label: const Text('Copy Summary'),
+                          ),
+                        ],
                       ),
                     ],
                   ),

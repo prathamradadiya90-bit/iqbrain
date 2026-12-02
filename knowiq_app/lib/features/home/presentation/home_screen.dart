@@ -355,7 +355,7 @@ class HomeScreen extends ConsumerWidget {
             child: Icon(
               state.dailyMysteryCompleted
                   ? Icons.verified_rounded
-                  : Icons.auto_awesome_rounded,
+                  : Icons.extension_rounded,
               color: state.dailyMysteryCompleted ? c.emerald : c.amber,
             ),
           ),

@@ -91,9 +91,9 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                 padding: EdgeInsets.all(pad),
                 children: [
                   Text('Pick a Skill', style: theme.textTheme.headlineMedium),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   Text(
-                    'Choose any topic for a short 5-puzzle practice.',
+                    'Tap any card below to play a quick round.',
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 14),
@@ -136,98 +136,129 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  KnowSurfaceCard(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          state.effectiveTimedMode
-                              ? Icons.timer_outlined
-                              : Icons.self_improvement_rounded,
-                          color: state.effectiveTimedMode ? c.amber : c.emerald,
-                          size: 22,
+                  Builder(
+                    builder: (_) {
+                      final timerCard = KnowSurfaceCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Row(
+                          children: [
+                            Icon(
+                              state.effectiveTimedMode
+                                  ? Icons.timer_outlined
+                                  : Icons.self_improvement_rounded,
+                              color: state.effectiveTimedMode
+                                  ? c.amber
+                                  : c.emerald,
+                              size: 22,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    state.effectiveTimedMode
+                                        ? '25-second timer: On'
+                                        : '25-second timer: Off',
+                                    style: theme.textTheme.titleMedium,
+                                  ),
+                                  Text(
+                                    timerLocked
+                                        ? 'Off for Kid and Big Text modes'
+                                        : (state.effectiveTimedMode
+                                            ? '25s limit per puzzle'
+                                            : 'No timer — go at your own pace'),
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Switch(
+                              value: state.effectiveTimedMode,
+                              onChanged: timerLocked
+                                  ? null
+                                  : (v) => ref
+                                      .read(appControllerProvider.notifier)
+                                      .toggleTimedChallenge(v),
+                            ),
+                          ],
+                        ),
+                      );
+
+                      final friendCard = !allowSocial
+                          ? null
+                          : KnowSurfaceCard(
+                              color: c.primarySoft,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: c.primary,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: const Icon(Icons.group_rounded,
+                                        color: Colors.white, size: 20),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Play with a friend',
+                                          style: theme.textTheme.titleMedium,
+                                        ),
+                                        Text(
+                                          'Share a daily puzzle code',
+                                          style: theme.textTheme.bodyMedium,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  FilledButton(
+                                    onPressed: () => _openChallengeDialog(
+                                        context, ref, state),
+                                    child: const Text('Play'),
+                                  ),
+                                ],
+                              ),
+                            );
+
+                      if (w >= 760 && friendCard != null) {
+                        return IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text(
-                                state.effectiveTimedMode
-                                    ? '25-second timer: On'
-                                    : '25-second timer: Off',
-                                style: theme.textTheme.titleMedium,
-                              ),
-                              Text(
-                                timerLocked
-                                    ? 'Off for Kid and Big Text modes'
-                                    : 'Turn off to go at your own pace',
-                                style: theme.textTheme.bodyMedium,
-                              ),
+                              Expanded(child: timerCard),
+                              const SizedBox(width: 12),
+                              Expanded(child: friendCard),
                             ],
                           ),
-                        ),
-                        Switch(
-                          value: state.effectiveTimedMode,
-                          onChanged: timerLocked
-                              ? null
-                              : (v) => ref
-                                  .read(appControllerProvider.notifier)
-                                  .toggleTimedChallenge(v),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (allowSocial) ...[
-                    const SizedBox(height: 12),
-                    KnowSurfaceCard(
-                      color: c.primarySoft,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
-                      child: Row(
+                        );
+                      }
+                      return Column(
                         children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: c.primary,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(Icons.group_rounded,
-                                color: Colors.white, size: 22),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Play with a friend',
-                                  style: theme.textTheme.titleMedium,
-                                ),
-                                Text(
-                                  'Share a daily puzzle code',
-                                  style: theme.textTheme.bodyMedium,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          FilledButton(
-                            onPressed: () =>
-                                _openChallengeDialog(context, ref, state),
-                            child: const Text('Play'),
-                          ),
+                          timerCard,
+                          if (friendCard != null) ...[
+                            const SizedBox(height: 10),
+                            friendCard,
+                          ],
                         ],
-                      ),
-                    ),
-                  ],
+                      );
+                    },
+                  ),
                   const SizedBox(height: 16),
                   if (fields.isEmpty)
                     KnowSurfaceCard(
@@ -374,7 +405,7 @@ class _FieldLibraryCard extends ConsumerWidget {
         CognitiveField.logicalReasoning => Icons.account_tree_outlined,
         CognitiveField.numericalReasoning => Icons.calculate_outlined,
         CognitiveField.patternRecognition => Icons.grid_view_rounded,
-        CognitiveField.fluidAbstract => Icons.auto_awesome_mosaic_outlined,
+        CognitiveField.fluidAbstract => Icons.grid_view_rounded,
         CognitiveField.workingMemory => Icons.psychology_alt_outlined,
         CognitiveField.shortTermMemory => Icons.bolt_outlined,
         CognitiveField.longTermRetrieval => Icons.history_edu_outlined,
@@ -417,59 +448,100 @@ class _FieldLibraryCard extends ConsumerWidget {
               );
             }
           : null,
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: c.primarySoft,
-              borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
-            ),
-            child: Icon(_iconFor(field), size: 22, color: c.primary),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(field.title, style: theme.textTheme.titleMedium),
-                const SizedBox(height: 3),
-                Text(
-                  field.summary,
-                  style: theme.textTheme.bodyMedium,
-                  maxLines: 2,
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: c.primarySoft,
+                  borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
+                ),
+                child: Icon(_iconFor(field), size: 21, color: c.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  field.title,
+                  style: theme.textTheme.titleMedium,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  'Level $tier',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: c.primary,
+              ),
+              IconButton(
+                tooltip: '${field.title} details',
+                visualDensity: VisualDensity.compact,
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => SkillDetailScreen(
+                        field: field,
+                        icon: _iconFor(field),
+                      ),
+                    ),
+                  );
+                },
+                icon: Icon(Icons.info_outline_rounded,
+                    color: c.textSecondary, size: 19),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            field.summary,
+            style: theme.textTheme.bodyMedium,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: c.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    'Difficulty $tier/5',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: c.textSecondary,
+                    ),
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          IconButton(
-            tooltip: '${field.title} details',
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => SkillDetailScreen(
-                    field: field,
-                    icon: _iconFor(field),
+              ),
+              const SizedBox(width: 8),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Play',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: c.primary,
+                    ),
                   ),
-                ),
-              );
-            },
-            icon: Icon(Icons.info_outline_rounded, color: c.primary, size: 20),
+                  const SizedBox(width: 2),
+                  Icon(Icons.arrow_forward_rounded,
+                      color: c.primary, size: 16),
+                ],
+              ),
+            ],
           ),
-          Icon(Icons.chevron_right_rounded, color: c.textSecondary, size: 24),
         ],
       ),
     );

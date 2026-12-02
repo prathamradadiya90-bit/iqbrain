@@ -66,9 +66,20 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
   }
 
   String _previewText(int? age) {
-    if (age == null) return 'Tap an age group or use - and +';
+    if (age == null) return 'Pick your age so puzzles fit just right';
     final tier = AgeTier.fromAge(age);
-    return '${tier.title} (${tier.range}): ${tier.guidance}';
+    return switch (tier) {
+      AgeTier.preschool ||
+      AgeTier.earlyLearner ||
+      AgeTier.child =>
+        'Kid-safe mode: No ads, no timer & parent controls',
+      AgeTier.teen => 'Teen mode: Daily puzzles, streaks & safe sharing',
+      AgeTier.youngAdult ||
+      AgeTier.adult =>
+        'Full brain insights, daily challenges & optional timer',
+      AgeTier.olderAdult =>
+        'Comfort mode: Larger clear text & relaxed untimed pace',
+    };
   }
 
   @override
@@ -163,8 +174,17 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
               ],
             );
 
+            final isChildMode = selectedTier?.parentAssisted ?? false;
+            const quickAges = [
+              (age: 8, label: 'Kid'),
+              (age: 15, label: 'Teen'),
+              (age: 25, label: 'Adult'),
+              (age: 42, label: '40s'),
+              (age: 65, label: '60+'),
+            ];
+
             final ageCard = KnowSurfaceCard(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(22),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -172,73 +192,128 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Flexible(
-                        child: Text('Your age',
-                            style: theme.textTheme.titleMedium),
+                        child: Text(
+                          'Select age',
+                          style: theme.textTheme.titleLarge,
+                        ),
                       ),
                       const SizedBox(width: 8),
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: c.primarySoft,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            selectedTier?.title ?? 'Select',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: c.primary,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12,
-                            ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isChildMode ? c.emeraldSoft : c.primarySoft,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          selectedTier?.title ?? 'Quick setup',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: isChildMode ? c.emerald : c.primary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      _StepperButton(
-                        icon: Icons.remove_rounded,
-                        tooltip: 'Decrease age',
-                        onTap: () => _stepAge(-1),
-                      ),
-                      Expanded(
-                        child: Center(
-                          child: Text(
-                            _selectedAge == null ? '--' : '$_selectedAge',
-                            style: theme.textTheme.displaySmall?.copyWith(
-                              fontSize: 40,
-                              color: _selectedAge == null
-                                  ? c.textSecondary
-                                  : c.primary,
-                            ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: c.border),
+                    ),
+                    child: Row(
+                      children: [
+                        _StepperButton(
+                          icon: Icons.remove_rounded,
+                          tooltip: 'Decrease age',
+                          onTap: () => _stepAge(-1),
+                        ),
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _selectedAge == null ? '--' : '$_selectedAge',
+                                style: theme.textTheme.displaySmall?.copyWith(
+                                  fontSize: 42,
+                                  height: 1.05,
+                                  color: _selectedAge == null
+                                      ? c.textSecondary
+                                      : c.primary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _selectedAge == null
+                                    ? 'Tap + / - or pick below'
+                                    : 'years old',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontSize: 12.5,
+                                  color: c.textSecondary,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                      _StepperButton(
-                        icon: Icons.add_rounded,
-                        tooltip: 'Increase age',
-                        onTap: () => _stepAge(1),
-                      ),
-                    ],
+                        _StepperButton(
+                          icon: Icons.add_rounded,
+                          tooltip: 'Increase age',
+                          onTap: () => _stepAge(1),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 14),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     alignment: WrapAlignment.center,
-                    children: [4, 6, 8, 15, 25, 42, 65].map((age) {
-                      final selected = _selectedAge == age;
-                      return ChoiceChip(
-                        label: Text('$age'),
-                        selected: selected,
-                        onSelected: (_) => setState(() => _selectedAge = age),
+                    children: quickAges.map((preset) {
+                      final selected = _selectedAge == preset.age;
+                      return KnowInteractiveSurface(
+                        onTap: () => setState(() => _selectedAge = preset.age),
+                        color: selected ? c.primarySoft : c.surface,
+                        hoverColor: c.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: selected ? c.primary : c.border,
+                          width: selected ? 1.8 : 1.0,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              preset.label,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: selected ? c.primary : c.textSecondary,
+                              ),
+                            ),
+                            Text(
+                              '${preset.age}',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: selected ? c.primary : c.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
                       );
                     }).toList(),
                   ),
@@ -249,74 +324,74 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: c.surfaceSubtle,
-                      borderRadius: BorderRadius.circular(BrandTokens.radiusSm),
-                      border: Border.all(color: c.border),
+                      color: isChildMode ? c.emeraldSoft : c.primarySoft,
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Text(
-                      _previewText(_selectedAge),
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: c.textPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          isChildMode
+                              ? Icons.verified_user_rounded
+                              : Icons.tune_rounded,
+                          size: 18,
+                          color: isChildMode ? c.emerald : c.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _previewText(_selectedAge),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: c.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  if (selectedTier != null && selectedTier.parentAssisted) ...[
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: c.emeraldSoft,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: c.emerald.withValues(alpha: 0.4)),
-                      ),
-                      child: Text(
-                        'Parent-assisted safety mode: No ads, no public profiles, and untimed puzzles.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: c.emerald,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 18),
                   ElevatedButton(
                     onPressed: _selectedAge == null ? null : _finishOnboarding,
                     child: const Text('Continue'),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   TextButton(
                     onPressed: _selectedAge == null
                         ? null
                         : () => setState(() => _step = 1),
-                    child: const Text('Customize goals & avatar first'),
+                    child: const Text('Customize goals & avatar'),
                   ),
                 ],
               ),
             );
 
             final stepOneCard = KnowSurfaceCard(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(22),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Interests', style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 8),
+                  Text('What do you enjoy?', style: theme.textTheme.titleLarge),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Pick one or more topics',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      'Logic & Puzzles',
-                      'Mental Math',
-                      'Pattern Recognition',
-                      'Memory Boost',
-                      'Word Fluency',
-                      'Spatial Shapes',
-                    ].map((tag) {
+                      ('Logic & Puzzles', 'Logic'),
+                      ('Mental Math', 'Numbers'),
+                      ('Pattern Recognition', 'Patterns'),
+                      ('Memory Boost', 'Memory'),
+                      ('Word Fluency', 'Words'),
+                      ('Spatial Shapes', 'Shapes'),
+                    ].map((pair) {
+                      final (tag, label) = pair;
                       final active = _selectedInterests.contains(tag);
                       return FilterChip(
-                        label: Text(tag),
+                        label: Text(label),
                         selected: active,
                         onSelected: (v) => setState(() {
                           if (v) {
@@ -328,8 +403,8 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                       );
                     }).toList(),
                   ),
-                  const SizedBox(height: 16),
-                  Text('Daily Practice Goal', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 18),
+                  Text('Daily goal', style: theme.textTheme.titleMedium),
                   const SizedBox(height: 8),
                   SegmentedButton<int>(
                     segments: const [
@@ -341,28 +416,28 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                     onSelectionChanged: (s) =>
                         setState(() => _dailyGoal = s.first),
                   ),
-                  const SizedBox(height: 16),
-                  Text('Learning Style', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 18),
+                  Text('Preferred style', style: theme.textTheme.titleMedium),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      'Mixed Challenges',
-                      'Visual',
-                      'Numbers',
-                      'Words',
-                      'Memory',
-                    ].map((pref) {
+                      ('Mixed Challenges', 'Mixed'),
+                      ('Visual', 'Visual'),
+                      ('Numbers', 'Numbers'),
+                      ('Words', 'Words'),
+                      ('Memory', 'Memory'),
+                    ].map((pair) {
+                      final (pref, label) = pair;
                       return ChoiceChip(
-                        label: Text(pref),
+                        label: Text(label),
                         selected: _learningPref == pref,
-                        onSelected: (_) =>
-                            setState(() => _learningPref = pref),
+                        onSelected: (_) => setState(() => _learningPref = pref),
                       );
                     }).toList(),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 20),
                   Row(
                     children: [
                       Expanded(
@@ -375,7 +450,7 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                       Expanded(
                         child: ElevatedButton(
                           onPressed: () => setState(() => _step = 2),
-                          child: const Text('Next: Identity'),
+                          child: const Text('Next'),
                         ),
                       ),
                     ],
@@ -385,41 +460,44 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
             );
 
             final stepTwoCard = KnowSurfaceCard(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(22),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Text('Pick your look', style: theme.textTheme.titleLarge),
+                  const SizedBox(height: 12),
                   Center(
                     child: KnowAvatar(
                       config: _avatar,
                       displayName:
                           _nameCtrl.text.isEmpty ? 'Player' : _nameCtrl.text,
-                      size: 80,
+                      size: 84,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   SegmentedButton<bool>(
                     segments: const [
-                      ButtonSegment(value: false, label: Text('Cartoon Avatar')),
-                      ButtonSegment(value: true, label: Text('Photo Badge')),
+                      ButtonSegment(value: false, label: Text('Avatar')),
+                      ButtonSegment(value: true, label: Text('Initials')),
                     ],
                     selected: {_avatar.usePhoto},
                     onSelectionChanged: (s) => setState(
                       () => _avatar = _avatar.copyWith(usePhoto: s.first),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   TextField(
                     controller: _nameCtrl,
                     onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
-                      labelText: 'First name or nickname (optional)',
-                      hintText: 'e.g., Maya',
+                      labelText: 'Your name (optional)',
+                      hintText: 'e.g. Maya',
                     ),
                   ),
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
+                    runSpacing: 8,
                     children: [
                       ChoiceChip(
                         label: const Text('Glasses'),
@@ -429,7 +507,7 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                         ),
                       ),
                       ActionChip(
-                        label: const Text('Cycle Hair'),
+                        label: const Text('Change hair'),
                         onPressed: () => setState(
                           () => _avatar = _avatar.copyWith(
                             hairStyle: (_avatar.hairStyle + 1) % 4,
@@ -437,7 +515,7 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                         ),
                       ),
                       ActionChip(
-                        label: const Text('Cycle Color'),
+                        label: const Text('Change colors'),
                         onPressed: () => setState(
                           () => _avatar = _avatar.copyWith(
                             bgIndex: (_avatar.bgIndex + 1) % 5,
@@ -447,7 +525,7 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 18),
                   Row(
                     children: [
                       Expanded(

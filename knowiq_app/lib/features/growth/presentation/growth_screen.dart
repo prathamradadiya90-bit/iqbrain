@@ -52,26 +52,26 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
     final levelCard = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        KnowSectionHeader(
+          label: 'Your Level',
+          trailing: Text(
+            state.sessionsCompleted == 0
+                ? 'Not started'
+                : 'Index ${overall.practiceIndex}',
+            style: theme.textTheme.titleMedium?.copyWith(color: c.primary),
+          ),
+        ),
+        const SizedBox(height: 10),
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: ['Week', 'Month', '3M', 'All']
+          children: ['Week', 'Month', 'All']
               .map((tf) => ChoiceChip(
                     label: Text(tf),
                     selected: _timeframe == tf,
                     onSelected: (_) => setState(() => _timeframe = tf),
                   ))
               .toList(),
-        ),
-        const SizedBox(height: 12),
-        KnowSectionHeader(
-          label: 'Your Level',
-          trailing: Text(
-            state.sessionsCompleted == 0
-                ? 'Not started ($_timeframe)'
-                : '${overall.rangeLow}–${overall.rangeHigh} ($_timeframe)',
-            style: theme.textTheme.titleMedium?.copyWith(color: c.primary),
-          ),
         ),
         const SizedBox(height: 10),
         if (visibleTrends.length < 2)
@@ -84,8 +84,8 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                 Expanded(
                   child: Text(
                     visibleTrends.isEmpty
-                        ? 'Finish 2 games in this timeframe ($_timeframe) to see your chart.'
-                        : 'Finish 1 more game in $_timeframe to unlock your chart.',
+                        ? 'Play 2 games to unlock your progress chart.'
+                        : 'Play 1 more game to unlock your progress chart.',
                     style: theme.textTheme.bodyLarge,
                   ),
                 ),
@@ -107,11 +107,6 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
               ),
             ),
           ),
-        const SizedBox(height: 8),
-        Text(
-          BrandTokens.clinicalDisclaimer,
-          style: theme.textTheme.bodyMedium,
-        ),
       ],
     );
 
@@ -177,15 +172,17 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
             child: Column(
               children: [
                 for (var i = 0; i < CognitiveField.values.length; i++) ...[
-                  _FieldMasteryBar(
-                    field: CognitiveField.values[i],
-                    progress: state.fieldEstimates[CognitiveField.values[i]]
-                            ?.normalizedProgress ??
-                        0.5,
-                    indexVal: state.fieldEstimates[CognitiveField.values[i]]
-                            ?.practiceIndex ??
-                        100,
-                  ),
+                  Builder(builder: (_) {
+                    final f = CognitiveField.values[i];
+                    final est = state.fieldEstimates[f];
+                    final tried = (est?.attemptCount ?? 0) > 0;
+                    return _FieldMasteryBar(
+                      field: f,
+                      progress: tried ? (est?.normalizedProgress ?? 0.5) : 0.0,
+                      indexVal: est?.practiceIndex ?? 100,
+                      tried: tried,
+                    );
+                  }),
                   if (i < CognitiveField.values.length - 1)
                     const Divider(height: 1),
                 ],
@@ -195,59 +192,12 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
       ],
     );
 
-    final badgesSection = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const KnowSectionHeader(label: 'Badges'),
-        const SizedBox(height: 10),
-        KnowSurfaceCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (var i = 0; i < state.achievements.length; i++) ...[
-                Builder(builder: (context) {
-                  final a = state.achievements[i];
-                  return ListTile(
-                    leading: Icon(
-                      a.unlocked
-                          ? Icons.workspace_premium_rounded
-                          : Icons.lock_outline_rounded,
-                      size: 22,
-                      color: a.unlocked ? c.amber : c.textSecondary,
-                    ),
-                    title: Text(a.title, style: theme.textTheme.titleMedium),
-                    subtitle: Text(a.subtitle, style: theme.textTheme.bodyMedium),
-                    trailing: Text(
-                      a.unlocked ? 'Earned' : 'Locked',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: a.unlocked ? c.emerald : c.textSecondary,
-                      ),
-                    ),
-                  );
-                }),
-                if (i < state.achievements.length - 1) const Divider(height: 1),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-
-    final mistakesButton = KnowPrimaryButton(
-      label: 'Practice Mistakes (${state.mistakesQueue.length})',
-      icon: Icons.refresh_rounded,
-      onPressed: state.mistakesQueue.isEmpty
-          ? () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'No mistakes to review yet — wrong answers show up here!',
-                  ),
-                ),
-              );
-            }
-          : () {
+    final mistakesButton = state.mistakesQueue.isEmpty
+        ? null
+        : KnowPrimaryButton(
+            label: 'Practice Mistakes (${state.mistakesQueue.length})',
+            icon: Icons.refresh_rounded,
+            onPressed: () {
               final reviewItems =
                   state.mistakesQueue.map((m) => m.item).toList();
               Navigator.of(context).push(
@@ -263,7 +213,7 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                 ),
               );
             },
-    );
+          );
 
     return SafeArea(
       child: LayoutBuilder(
@@ -313,14 +263,16 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                         accent: c.emerald,
                       ),
                       (
-                        label: 'Mistakes',
-                        value: '${state.mistakesQueue.length}',
+                        label: 'Skills Tried',
+                        value: '${state.exploredSkillCount}/12',
                         accent: c.primary,
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  mistakesButton,
+                  if (mistakesButton != null) ...[
+                    const SizedBox(height: 14),
+                    mistakesButton,
+                  ],
                   const SizedBox(height: 20),
                   if (twoCol)
                     Row(
@@ -333,8 +285,6 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                               levelCard,
                               const SizedBox(height: 16),
                               tipCard,
-                              const SizedBox(height: 18),
-                              badgesSection,
                             ],
                           ),
                         ),
@@ -348,8 +298,6 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                     tipCard,
                     const SizedBox(height: 20),
                     skillsSection,
-                    const SizedBox(height: 20),
-                    badgesSection,
                   ],
                 ],
               ),
@@ -628,11 +576,13 @@ class _FieldMasteryBar extends StatelessWidget {
   final CognitiveField field;
   final double progress;
   final int indexVal;
+  final bool tried;
 
   const _FieldMasteryBar({
     required this.field,
     required this.progress,
     required this.indexVal,
+    required this.tried,
   });
 
   @override
@@ -653,9 +603,10 @@ class _FieldMasteryBar extends StatelessWidget {
                 ),
               ),
               Text(
-                '$indexVal',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: c.primary,
+                tried ? '$indexVal pts' : 'Not tried',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: tried ? c.primary : c.textSecondary,
                     ),
               ),
             ],

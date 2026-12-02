@@ -68,17 +68,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Chart'));
     await tester.pumpAndSettle();
+
+    // 5. Rewards tab (owns Achievement Badges)
+    await tester.tap(find.text('Rewards'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rewards & Growth'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Badges'),
+      find.text('First Game'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
     expect(find.text('First Game'), findsOneWidget);
-
-    // 5. Rewards tab
-    await tester.tap(find.text('Rewards'));
-    await tester.pumpAndSettle();
-    expect(find.text('Rewards & Growth'), findsOneWidget);
 
     // 6. Skills tab + search & filter chips
     await tester.tap(find.text('Skills'));
@@ -98,11 +98,11 @@ void main() {
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Daily Free Games'),
+      find.text('KnowIQ? Plus Subscription'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('Daily Free Games'), findsOneWidget);
+    expect(find.text('KnowIQ? Plus Subscription'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Privacy Policy'),
       200,
@@ -310,7 +310,7 @@ void main() {
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('System States Gallery'),
+      find.text('Family & Parental Controls'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
