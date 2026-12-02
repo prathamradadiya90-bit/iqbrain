@@ -537,7 +537,7 @@ class KnowProgressRing extends StatelessWidget {
               fill: color ?? c.primary,
             ),
           ),
-          if (center != null) center!,
+          ?center,
         ],
       ),
     );

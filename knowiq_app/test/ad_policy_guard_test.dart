@@ -95,8 +95,8 @@ void main() {
       expect(AgeTier.preschool.untimedDefault, isTrue);
       expect(AgeTier.olderAdult.untimedDefault, isTrue);
       expect(AgeTier.youngAdult.untimedDefault, isFalse);
-      expect(AgeTier.child.isKidSafeTier, isTrue);
-      expect(AgeTier.teen.isKidSafeTier, isFalse);
+      expect(AgeTier.child.parentAssisted, isTrue);
+      expect(AgeTier.teen.parentAssisted, isFalse);
     });
   });
 }

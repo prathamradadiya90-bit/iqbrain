@@ -1173,7 +1173,7 @@ class _SessionSummaryScreen extends ConsumerWidget {
                           onPressed: () => showSuccessStory(
                             context,
                             state,
-                            result: '$correctCount of $total right',
+                            result: '$correct of $total right',
                             activity: title,
                           ),
                           icon: const Icon(Icons.ios_share_rounded),
