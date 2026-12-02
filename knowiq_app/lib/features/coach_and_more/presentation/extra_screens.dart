@@ -503,8 +503,11 @@ class FamilyControlsScreen extends ConsumerWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('${state.childName} (Age ${state.childAge})',
-                            style: theme.textTheme.titleLarge),
+                        Expanded(
+                          child: Text('${state.childName} (Age ${state.childAge})',
+                              style: theme.textTheme.titleLarge),
+                        ),
+                        const SizedBox(width: 8),
                         Chip(
                           label: Text(state.parentConsentGranted
                               ? 'Parent Verified'
@@ -624,9 +627,12 @@ class PremiumPlansScreen extends ConsumerWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('KnowIQ? Plus',
-                            style: theme.textTheme.titleLarge
-                                ?.copyWith(color: c.primary)),
+                        Expanded(
+                          child: Text('KnowIQ? Plus',
+                              style: theme.textTheme.titleLarge
+                                  ?.copyWith(color: c.primary)),
+                        ),
+                        const SizedBox(width: 8),
                         Text(
                           isPrem ? 'Active' : '\$4.16/mo billed yearly',
                           style: theme.textTheme.titleMedium
