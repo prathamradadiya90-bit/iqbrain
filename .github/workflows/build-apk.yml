@@ -69,16 +69,16 @@ jobs:
           set +e
           flutter --version | tee build_log.txt
           echo "=== Building split release APKs ===" | tee -a build_log.txt
-          flutter build apk --release --split-per-abi 2>&1 | tee -a build_log.txt
+          flutter build apk --release --split-per-abi --android-skip-build-dependency-validation 2>&1 | tee -a build_log.txt
           REL_SPLIT_STATUS=${PIPESTATUS[0]}
 
           if [ "$REL_SPLIT_STATUS" -ne 0 ]; then
             echo "=== Split release failed ($REL_SPLIT_STATUS); trying universal release ===" | tee -a build_log.txt
-            flutter build apk --release 2>&1 | tee -a build_log.txt
+            flutter build apk --release --android-skip-build-dependency-validation 2>&1 | tee -a build_log.txt
             REL_UNI_STATUS=${PIPESTATUS[0]}
             if [ "$REL_UNI_STATUS" -ne 0 ]; then
               echo "=== Release failed ($REL_UNI_STATUS); building debug APK for testing ===" | tee -a build_log.txt
-              flutter build apk --debug 2>&1 | tee -a build_log.txt
+              flutter build apk --debug --android-skip-build-dependency-validation 2>&1 | tee -a build_log.txt
             fi
           fi
 
