@@ -35,6 +35,24 @@ class HomeScreen extends ConsumerWidget {
     );
 
     void launchDailyWorkout() {
+      final paused = state.pausedWorkout;
+      if (paused != null && paused.items.isNotEmpty) {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => QuestionCanvasScreen(
+              items: paused.items,
+              isBaseline: false,
+              countsAsTry: paused.countsAsTry,
+              sessionTitle: paused.title,
+              untimed: paused.untimed,
+              initialQuestionIndex: paused.questionIndex,
+              initialOutcomes: paused.outcomes,
+              initialMissedItems: paused.missedItems,
+            ),
+          ),
+        );
+        return;
+      }
       if (!economy.canStartSession) return;
       final seed = SeededRng.hashSeed(
         '${now.year}-${now.month}-${now.day}-${economy.freeTriesUsedToday}',
@@ -146,8 +164,12 @@ class HomeScreen extends ConsumerWidget {
       ],
     );
 
+    final hasPaused = state.pausedSessionTitle != null;
+    final pausedTotal = state.pausedWorkout?.items.length ?? 10;
+    final pausedStep = ((state.pausedQuestionIndex ?? 0) + 1).clamp(1, pausedTotal);
+
     final heroCard = KnowInteractiveSurface(
-      onTap: economy.canStartSession ? launchDailyWorkout : null,
+      onTap: (hasPaused || economy.canStartSession) ? launchDailyWorkout : null,
       color: c.heroBackground,
       hoverColor: Color.lerp(c.heroBackground, c.secondary, 0.10),
       border: Border.all(color: c.primary.withValues(alpha: 0.3), width: 1.2),
@@ -192,8 +214,8 @@ class HomeScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            state.pausedSessionTitle != null
-                ? 'Resume Daily Workout'
+            hasPaused
+                ? 'Resume ${state.pausedSessionTitle}'
                 : 'Daily Brain Workout',
             style: theme.textTheme.headlineMedium?.copyWith(
               color: c.heroForeground,
@@ -201,9 +223,11 @@ class HomeScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            state.goalProgressCount >= state.dailyGoal
-                ? 'Today’s goal complete! Play another round anytime.'
-                : '10 short puzzles matched to your comfort level',
+            hasPaused
+                ? 'Paused at puzzle $pausedStep of $pausedTotal — pick up where you left off'
+                : state.goalProgressCount >= state.dailyGoal
+                    ? 'Today’s goal complete! Play another round anytime.'
+                    : '10 short puzzles matched to your comfort level',
             style: theme.textTheme.bodyLarge?.copyWith(
               color: c.heroForeground.withValues(alpha: 0.86),
             ),
@@ -218,7 +242,9 @@ class HomeScreen extends ConsumerWidget {
               borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
             ),
             child: Text(
-              economy.canStartSession ? 'Play Now' : 'No games left today',
+              hasPaused
+                  ? 'Resume ($pausedStep/$pausedTotal)'
+                  : (economy.canStartSession ? 'Play Now' : 'No games left today'),
               style: TextStyle(
                 color: c.secondaryInk,
                 fontWeight: FontWeight.w800,

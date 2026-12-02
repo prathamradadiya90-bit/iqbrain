@@ -39,18 +39,70 @@ class WeeklyPoint {
   final String label;
   final int index;
   final int margin;
-  const WeeklyPoint(this.label, this.index, this.margin);
+  final DateTime? recordedAt;
+  const WeeklyPoint(this.label, this.index, this.margin, [this.recordedAt]);
 
   Map<String, dynamic> toJson() => {
         'label': label,
         'index': index,
         'margin': margin,
+        if (recordedAt != null) 'recordedAt': recordedAt!.toIso8601String(),
       };
 
   factory WeeklyPoint.fromJson(Map<String, dynamic> json) => WeeklyPoint(
         json['label'] as String? ?? 'S1',
         (json['index'] as num?)?.toInt() ?? 100,
         (json['margin'] as num?)?.toInt() ?? 12,
+        DateTime.tryParse(json['recordedAt'] as String? ?? ''),
+      );
+}
+
+class PausedWorkoutSnapshot {
+  final String title;
+  final int questionIndex;
+  final List<QuestionItem> items;
+  final List<bool> outcomes;
+  final List<QuestionItem> missedItems;
+  final bool countsAsTry;
+  final bool untimed;
+
+  const PausedWorkoutSnapshot({
+    required this.title,
+    required this.questionIndex,
+    required this.items,
+    this.outcomes = const [],
+    this.missedItems = const [],
+    this.countsAsTry = true,
+    this.untimed = true,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'title': title,
+        'questionIndex': questionIndex,
+        'items': items.map((q) => q.toJson()).toList(),
+        'outcomes': outcomes,
+        'missedItems': missedItems.map((q) => q.toJson()).toList(),
+        'countsAsTry': countsAsTry,
+        'untimed': untimed,
+      };
+
+  factory PausedWorkoutSnapshot.fromJson(Map<String, dynamic> json) =>
+      PausedWorkoutSnapshot(
+        title: json['title'] as String? ?? 'Daily Workout',
+        questionIndex: (json['questionIndex'] as num?)?.toInt() ?? 0,
+        items: (json['items'] as List<dynamic>? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(QuestionItem.fromJson)
+            .toList(),
+        outcomes: (json['outcomes'] as List<dynamic>? ?? const [])
+            .map((e) => e == true)
+            .toList(),
+        missedItems: (json['missedItems'] as List<dynamic>? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(QuestionItem.fromJson)
+            .toList(),
+        countsAsTry: json['countsAsTry'] as bool? ?? true,
+        untimed: json['untimed'] as bool? ?? true,
       );
 }
 
@@ -141,9 +193,11 @@ class AppState {
   final int dailyGoal; // 1..3 sessions/day
   final int sessionsCompletedToday;
   final String lastSessionDate;
+  final String lastWeekStamp;
   final bool timedChallengeEnabled;
   final int? pausedQuestionIndex;
   final String? pausedSessionTitle;
+  final PausedWorkoutSnapshot? pausedWorkout;
   final List<AppNotificationItem> notifications;
   final String photoBase64;
   final String cartoonPhotoBase64;
@@ -199,9 +253,11 @@ class AppState {
     this.dailyGoal = 1,
     this.sessionsCompletedToday = 0,
     this.lastSessionDate = '',
+    this.lastWeekStamp = '',
     this.timedChallengeEnabled = false,
     this.pausedQuestionIndex,
     this.pausedSessionTitle,
+    this.pausedWorkout,
     this.notifications = const [
       AppNotificationItem(
         id: 'n1',
@@ -372,9 +428,11 @@ class AppState {
     int? dailyGoal,
     int? sessionsCompletedToday,
     String? lastSessionDate,
+    String? lastWeekStamp,
     bool? timedChallengeEnabled,
     int? pausedQuestionIndex,
     String? pausedSessionTitle,
+    PausedWorkoutSnapshot? pausedWorkout,
     bool clearPausedSession = false,
     List<AppNotificationItem>? notifications,
   }) {
@@ -430,6 +488,7 @@ class AppState {
       sessionsCompletedToday:
           sessionsCompletedToday ?? this.sessionsCompletedToday,
       lastSessionDate: lastSessionDate ?? this.lastSessionDate,
+      lastWeekStamp: lastWeekStamp ?? this.lastWeekStamp,
       timedChallengeEnabled:
           timedChallengeEnabled ?? this.timedChallengeEnabled,
       pausedQuestionIndex: clearPausedSession
@@ -438,6 +497,9 @@ class AppState {
       pausedSessionTitle: clearPausedSession
           ? null
           : (pausedSessionTitle ?? this.pausedSessionTitle),
+      pausedWorkout: clearPausedSession
+          ? null
+          : (pausedWorkout ?? this.pausedWorkout),
       notifications: notifications ?? this.notifications,
     );
   }
@@ -538,6 +600,34 @@ class AppController extends Notifier<AppState> {
             }
           }
         }
+      }
+
+      final savedWindows = <CognitiveField, List<bool>>{};
+      if (map['recentWindows'] is Map<String, dynamic>) {
+        final winMap = map['recentWindows'] as Map<String, dynamic>;
+        for (final entry in winMap.entries) {
+          final id = int.tryParse(entry.key);
+          if (id != null && entry.value is List) {
+            final field = CognitiveField.values.where((f) => f.id == id);
+            if (field.isNotEmpty) {
+              final list = (entry.value as List).map((e) => e == true).toList();
+              savedWindows[field.first] =
+                  list.length > 20 ? list.sublist(list.length - 20) : list;
+            }
+          }
+        }
+      }
+
+      PausedWorkoutSnapshot? savedPausedWorkout;
+      if (map['pausedWorkout'] is Map<String, dynamic>) {
+        try {
+          final parsed = PausedWorkoutSnapshot.fromJson(
+            map['pausedWorkout'] as Map<String, dynamic>,
+          );
+          if (parsed.items.isNotEmpty) {
+            savedPausedWorkout = parsed;
+          }
+        } catch (_) {}
       }
 
       final savedExposures = <String, DateTime>{};
@@ -641,9 +731,11 @@ class AppController extends Notifier<AppState> {
         dailyGoal: savedGoal,
         sessionsCompletedToday: savedTodayCount,
         lastSessionDate: todayStamp,
+        lastWeekStamp: currentWeek,
         timedChallengeEnabled: map['timedChallengeEnabled'] as bool? ?? false,
         pausedQuestionIndex: (map['pausedQuestionIndex'] as num?)?.toInt(),
         pausedSessionTitle: map['pausedSessionTitle'] as String?,
+        pausedWorkout: savedPausedWorkout,
         notifications: restoredNotifications,
         dailyMysteryCompleted:
             isSameDay ? (map['dailyMysteryCompleted'] as bool? ?? false) : false,
@@ -651,6 +743,7 @@ class AppController extends Notifier<AppState> {
         tryEconomy: savedTryEconomy,
         fieldEstimates: savedEstimates,
         fieldTiers: savedTiers,
+        recentWindows: savedWindows,
         exposureHistory: savedExposures,
         mistakesQueue: savedMistakes,
         trendHistory: savedTrends,
@@ -695,6 +788,8 @@ class AppController extends Notifier<AppState> {
         'preferCartoonPhoto': state.preferCartoonPhoto,
         'pausedQuestionIndex': state.pausedQuestionIndex,
         'pausedSessionTitle': state.pausedSessionTitle,
+        if (state.pausedWorkout != null)
+          'pausedWorkout': state.pausedWorkout!.toJson(),
         'readNotificationIds': [
           for (final n in state.notifications)
             if (!n.unread) n.id,
@@ -735,6 +830,10 @@ class AppController extends Notifier<AppState> {
         },
         'fieldTiers': {
           for (final entry in state.fieldTiers.entries)
+            '${entry.key.id}': entry.value,
+        },
+        'recentWindows': {
+          for (final entry in state.recentWindows.entries)
             '${entry.key.id}': entry.value,
         },
         'exposureHistory': {
@@ -931,9 +1030,51 @@ class AppController extends Notifier<AppState> {
     _persist();
   }
 
+  void savePausedSession(PausedWorkoutSnapshot snapshot) {
+    state = state.copyWith(
+      pausedQuestionIndex: snapshot.questionIndex,
+      pausedSessionTitle: snapshot.title,
+      pausedWorkout: snapshot,
+    );
+    _persist();
+  }
+
   void clearPausedWorkout() {
     state = state.copyWith(clearPausedSession: true);
     _persist();
+  }
+
+  AppState _rolledState(DateTime now) {
+    final todayStamp = _dateStamp(now);
+    final currentWeek = _weekStamp(now);
+    final dayChanged =
+        state.lastSessionDate.isNotEmpty && state.lastSessionDate != todayStamp;
+    final weekChanged =
+        state.lastWeekStamp.isNotEmpty && state.lastWeekStamp != currentWeek;
+    if (!dayChanged && !weekChanged) return state;
+    return state.copyWith(
+      weekCompletion: weekChanged
+          ? const [false, false, false, false, false, false, false]
+          : state.weekCompletion,
+      lastWeekStamp: currentWeek,
+      sessionsCompletedToday: dayChanged ? 0 : state.sessionsCompletedToday,
+      dailyMysteryCompleted: dayChanged ? false : state.dailyMysteryCompleted,
+      mysteryOutcomes: dayChanged ? const [] : state.mysteryOutcomes,
+      tryEconomy: dayChanged
+          ? TryEconomyState(isPremium: state.tryEconomy.isPremium)
+          : state.tryEconomy,
+      lastSessionDate: todayStamp,
+    );
+  }
+
+  /// Ensures midnight / new-week rollovers apply even if the app stayed open.
+  void refreshCalendarState([DateTime? nowOverride]) {
+    final now = nowOverride ?? DateTime.now();
+    final rolled = _rolledState(now);
+    if (!identical(rolled, state)) {
+      state = rolled;
+      _persist();
+    }
   }
 
   void setDailyGoal(int goal) {
@@ -985,6 +1126,7 @@ class AppController extends Notifier<AppState> {
   }
 
   Future<bool> claimRewardedExtraTry() async {
+    refreshCalendarState();
     if (!AdPolicyGuard.canOfferRewardedAd(
       band: state.ageBand,
       economy: state.tryEconomy,
@@ -1013,16 +1155,20 @@ class AppController extends Notifier<AppState> {
     List<bool>? mysteryOutcomes,
     required Map<CognitiveField, List<ObservedResponse>> resultsByField,
     required List<QuestionItem> missedItems,
+    List<QuestionItem> completedItems = const [],
+    DateTime? nowOverride,
   }) {
-    final now = DateTime.now();
+    final now = nowOverride ?? DateTime.now();
+    final rolled = _rolledState(now);
+    final isMysteryReplay = isDailyMystery && rolled.dailyMysteryCompleted;
     final nextEstimates = Map<CognitiveField, IrtEstimate>.from(
-      state.fieldEstimates,
+      rolled.fieldEstimates,
     );
-    final nextTiers = Map<CognitiveField, int>.from(state.fieldTiers);
+    final nextTiers = Map<CognitiveField, int>.from(rolled.fieldTiers);
     final nextWindows = Map<CognitiveField, List<bool>>.from(
-      state.recentWindows,
+      rolled.recentWindows,
     );
-    final nextExposures = Map<String, DateTime>.from(state.exposureHistory);
+    final nextExposures = Map<String, DateTime>.from(rolled.exposureHistory);
 
     var correctTotal = 0;
     var itemTotal = 0;
@@ -1033,6 +1179,8 @@ class AppController extends Notifier<AppState> {
       if (obs.isEmpty) continue;
       itemTotal += obs.length;
       correctTotal += obs.where((o) => o.isCorrect).length;
+
+      if (isMysteryReplay) continue;
 
       final prevEst = nextEstimates[field] ?? IrtEstimate.initial;
       final updated = IrtEngine.estimateEap(obs);
@@ -1073,7 +1221,11 @@ class AppController extends Notifier<AppState> {
       }
     }
 
-    final updatedMistakes = List<MistakeRecord>.from(state.mistakesQueue);
+    for (final item in completedItems) {
+      nextExposures[item.parentBaseId] = now;
+    }
+
+    final updatedMistakes = List<MistakeRecord>.from(rolled.mistakesQueue);
     for (final m in missedItems) {
       nextExposures[m.parentBaseId] = now;
       final exists =
@@ -1087,8 +1239,12 @@ class AppController extends Notifier<AppState> {
       }
     }
 
-    var economy = state.tryEconomy;
-    if (!isBaseline && countsAsTry && !economy.isPremium && itemTotal > 0) {
+    var economy = rolled.tryEconomy;
+    if (!isBaseline &&
+        countsAsTry &&
+        !isMysteryReplay &&
+        !economy.isPremium &&
+        itemTotal > 0) {
       if (economy.freeRemaining > 0) {
         economy = TryEconomyState(
           freeTriesUsedToday: economy.freeTriesUsedToday + 1,
@@ -1107,25 +1263,28 @@ class AppController extends Notifier<AppState> {
     }
 
     final weekdayIdx = (now.weekday - 1).clamp(0, 6);
-    final nextWeek = List<bool>.from(state.weekCompletion);
-    final earnedPractice = itemTotal > 0;
+    final nextWeek = List<bool>.from(rolled.weekCompletion);
+    final earnedPractice = itemTotal > 0 && !isMysteryReplay;
     final earnedToday = earnedPractice && !nextWeek[weekdayIdx];
     if (earnedPractice) {
       nextWeek[weekdayIdx] = true;
     }
 
-    final newStreak = earnedToday ? state.streakDays + 1 : state.streakDays;
-    final earnedFreeze =
-        earnedToday && newStreak > 0 && newStreak % 7 == 0 && state.streakFreezes < 2;
+    final newStreak = earnedToday ? rolled.streakDays + 1 : rolled.streakDays;
+    final earnedFreeze = earnedToday &&
+        newStreak > 0 &&
+        newStreak % 7 == 0 &&
+        rolled.streakFreezes < 2;
 
     final earnedXp = earnedPractice ? (25 + correctTotal * 5 + 10) : 0;
     final todayStamp = _dateStamp(now);
+    final currentWeek = _weekStamp(now);
     final prevTodayCount =
-        state.lastSessionDate == todayStamp ? state.sessionsCompletedToday : 0;
-    final didCountToday = !isBaseline && itemTotal > 0;
+        rolled.lastSessionDate == todayStamp ? rolled.sessionsCompletedToday : 0;
+    final didCountToday = !isBaseline && itemTotal > 0 && !isMysteryReplay;
     final nextTodayCount = didCountToday ? prevTodayCount + 1 : prevTodayCount;
 
-    final nextTrends = List<WeeklyPoint>.from(state.trendHistory);
+    final nextTrends = List<WeeklyPoint>.from(rolled.trendHistory);
     if (earnedPractice && nextEstimates.isNotEmpty) {
       final avgTheta = nextEstimates.values
               .map((e) => e.thetaHat)
@@ -1142,25 +1301,28 @@ class AppController extends Notifier<AppState> {
       );
       nextTrends.add(
         WeeklyPoint(
-          'S${state.sessionsCompleted + 1}',
+          'S${rolled.sessionsCompleted + 1}',
           nextEst.practiceIndex,
           nextEst.margin95,
+          now,
         ),
       );
-      if (nextTrends.length > 12) {
+      if (nextTrends.length > 40) {
         nextTrends.removeAt(0);
       }
     }
 
-    state = state.copyWith(
-      hasCompletedBaseline: state.hasCompletedBaseline || isBaseline,
+    state = rolled.copyWith(
+      hasCompletedBaseline: rolled.hasCompletedBaseline || isBaseline,
       streakDays: newStreak,
-      streakFreezes: earnedFreeze ? state.streakFreezes + 1 : state.streakFreezes,
+      streakFreezes:
+          earnedFreeze ? rolled.streakFreezes + 1 : rolled.streakFreezes,
       weekCompletion: nextWeek,
-      dailyMysteryCompleted: state.dailyMysteryCompleted || isDailyMystery,
-      mysteryOutcomes: isDailyMystery && mysteryOutcomes != null
+      lastWeekStamp: currentWeek,
+      dailyMysteryCompleted: rolled.dailyMysteryCompleted || isDailyMystery,
+      mysteryOutcomes: isDailyMystery && mysteryOutcomes != null && !isMysteryReplay
           ? mysteryOutcomes
-          : state.mysteryOutcomes,
+          : rolled.mysteryOutcomes,
       tryEconomy: economy,
       fieldEstimates: nextEstimates,
       fieldTiers: nextTiers,
@@ -1168,9 +1330,9 @@ class AppController extends Notifier<AppState> {
       exposureHistory: nextExposures,
       mistakesQueue: updatedMistakes,
       trendHistory: nextTrends,
-      totalXp: state.totalXp + earnedXp,
+      totalXp: rolled.totalXp + earnedXp,
       sessionsCompleted:
-          earnedPractice ? state.sessionsCompleted + 1 : state.sessionsCompleted,
+          earnedPractice ? rolled.sessionsCompleted + 1 : rolled.sessionsCompleted,
       sessionsCompletedToday: nextTodayCount,
       lastSessionDate: todayStamp,
       clearPausedSession: true,
@@ -1185,12 +1347,11 @@ class AppController extends Notifier<AppState> {
       if (m.item.parentBaseId != parentBaseId) {
         updated.add(m);
       } else if (!mastered) {
-        final nextStage = (m.stage + 1).clamp(1, 3);
-        final days = nextStage == 2 ? 3 : 7;
+        // Missed again: keep at stage 1 (+1d) rather than advancing retention spacing.
         updated.add(MistakeRecord(
           item: m.item,
-          nextDue: now.add(Duration(days: days)),
-          stage: nextStage,
+          nextDue: now.add(const Duration(days: 1)),
+          stage: 1,
         ));
       }
     }

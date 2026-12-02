@@ -12,6 +12,7 @@ import '../../../core/widgets/know_components.dart';
 import '../../../core/widgets/quo_companion.dart';
 import '../../app_state/app_controller.dart';
 import '../../cognitive_engine/domain/cognitive_field.dart';
+import '../../monetization/domain/ad_policy_guard.dart';
 import '../../profile/presentation/cartoon_photo.dart';
 import '../../session/presentation/question_canvas_screen.dart';
 
@@ -647,7 +648,14 @@ class PremiumPlansScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 14),
                     ElevatedButton(
-                      onPressed: () {
+                      onPressed: () async {
+                        if (AdPolicyGuard.requiresParentalGate(state.ageBand)) {
+                          final ok = await ParentalGateDialog.verify(
+                            context,
+                            purpose: 'changing subscription plans',
+                          );
+                          if (!ok || !context.mounted) return;
+                        }
                         ctrl.setPremium(!isPrem);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -807,9 +815,17 @@ class _AiBrainCoachScreenState extends ConsumerState<AiBrainCoachScreen> {
                     ActionChip(
                       label: const Text('Start recommended practice'),
                       onPressed: () {
+                        final sortedFields = CognitiveField.values.toList()
+                          ..sort((a, b) =>
+                              (state.fieldEstimates[a]?.thetaHat ?? 0)
+                                  .compareTo(
+                                      state.fieldEstimates[b]?.thetaHat ?? 0));
+                        final targetField = state.sessionsCompleted == 0
+                            ? CognitiveField.patternRecognition
+                            : sortedFields.first;
                         final items = ref.read(itemRepositoryProvider).getItemsForField(
-                              field: CognitiveField.patternRecognition,
-                              targetTier: state.fieldTiers[CognitiveField.patternRecognition] ?? 2,
+                              field: targetField,
+                              targetTier: state.fieldTiers[targetField] ?? 2,
                               sessionSeed: SeededRng.hashSeed('${DateTime.now().millisecondsSinceEpoch}'),
                             );
                         Navigator.of(context).push(
@@ -818,7 +834,7 @@ class _AiBrainCoachScreenState extends ConsumerState<AiBrainCoachScreen> {
                               items: items,
                               isBaseline: false,
                               countsAsTry: false,
-                              sessionTitle: 'Coach Practice',
+                              sessionTitle: 'Coach Practice: ${targetField.shortName}',
                               untimed: !state.effectiveTimedMode,
                             ),
                           ),

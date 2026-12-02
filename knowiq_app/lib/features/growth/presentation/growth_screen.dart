@@ -36,6 +36,19 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
     final strongest = sorted.first;
     final opportunity = sorted.last;
 
+    final now = DateTime.now();
+    final cutoff = switch (_timeframe) {
+      'Week' => now.subtract(const Duration(days: 7)),
+      'Month' => now.subtract(const Duration(days: 30)),
+      '3M' => now.subtract(const Duration(days: 90)),
+      _ => null,
+    };
+    final visibleTrends = cutoff == null
+        ? state.trendHistory
+        : state.trendHistory
+            .where((pt) => pt.recordedAt == null || !pt.recordedAt!.isBefore(cutoff))
+            .toList();
+
     final levelCard = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -61,7 +74,7 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
           ),
         ),
         const SizedBox(height: 10),
-        if (state.trendHistory.length < 2)
+        if (visibleTrends.length < 2)
           KnowSurfaceCard(
             padding: const EdgeInsets.all(16),
             child: Row(
@@ -70,9 +83,9 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    state.trendHistory.isEmpty
-                        ? 'Finish 2 games to see your progress chart here.'
-                        : 'Finish 1 more game to unlock your chart.',
+                    visibleTrends.isEmpty
+                        ? 'Finish 2 games in this timeframe ($_timeframe) to see your chart.'
+                        : 'Finish 1 more game in $_timeframe to unlock your chart.',
                     style: theme.textTheme.bodyLarge,
                   ),
                 ),
@@ -87,7 +100,7 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
               width: double.infinity,
               child: CustomPaint(
                 painter: _ConfidenceTrendPainter(
-                  points: state.trendHistory,
+                  points: visibleTrends,
                   lineColor: c.primary,
                   gridColor: c.border,
                 ),

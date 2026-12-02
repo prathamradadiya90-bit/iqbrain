@@ -303,8 +303,8 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
             OutlinedButton.icon(
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: myCode));
-                if (ctx.mounted) {
-                  ScaffoldMessenger.of(ctx).showSnackBar(
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('Copied $myCode')),
                   );
                 }
@@ -498,6 +498,12 @@ class SkillDetailScreen extends ConsumerWidget {
         ? null
         : ((window.where((ok) => ok).length / window.length) * 100).round();
     final theme = Theme.of(context);
+    final previewItems = ref.read(itemRepositoryProvider).getItemsForField(
+          field: field,
+          targetTier: tier,
+          sessionSeed: 1,
+        );
+    final puzzleCount = previewItems.length;
 
     return Scaffold(
       appBar: AppBar(title: Text(field.title)),
@@ -586,7 +592,7 @@ class SkillDetailScreen extends ConsumerWidget {
                     Text('Activity Summary', style: theme.textTheme.titleMedium),
                     const SizedBox(height: 6),
                     Text(
-                      'Completed items: ${est?.attemptCount ?? 0} · Recommended next set: 5 adaptive puzzles (~1–2 min).',
+                      'Completed items: ${est?.attemptCount ?? 0} · Recommended next set: $puzzleCount adaptive ${puzzleCount == 1 ? 'puzzle' : 'puzzles'} (~1–2 min).',
                       style: theme.textTheme.bodyMedium,
                     ),
                   ],
@@ -618,7 +624,7 @@ class SkillDetailScreen extends ConsumerWidget {
                         );
                       }
                     : null,
-                child: const Text('Start 5-Puzzle Practice'),
+                child: Text('Start $puzzleCount-Puzzle Practice'),
               ),
             ],
           ),

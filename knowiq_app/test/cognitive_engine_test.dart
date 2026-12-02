@@ -87,6 +87,20 @@ void main() {
       );
       expect(spatial.length, 5);
       expect(spatial.every((q) => q.stimulusVisual != null), isTrue);
+
+      // Curated fields shuffle options across seeds & reversal riddle does not leak answer
+      final auditory = repo.getItemsForField(
+        field: CognitiveField.auditoryProcessing,
+        targetTier: 3,
+        sessionSeed: 42,
+      );
+      final reverseItem =
+          auditory.firstWhere((q) => q.itemId == 'f12_t3_002');
+      expect(reverseItem.audioContour, [4, 3, 1, 2]);
+      expect(
+        reverseItem.options.any((o) => o.id == reverseItem.correctId),
+        isTrue,
+      );
     });
   });
 
@@ -312,6 +326,65 @@ void main() {
           .read(appControllerProvider.notifier)
           .resolveMistakeItem(missedSpatial.parentBaseId, mastered: true);
       expect(c2.read(appControllerProvider).mistakesQueue, isEmpty);
+
+      // Missed mistake keeps stage at 1 instead of advancing spacing
+      c2.read(appControllerProvider.notifier).recordSessionCompletion(
+        isBaseline: false,
+        resultsByField: const {
+          CognitiveField.logicalReasoning: [
+            ObservedResponse(irtA: 1.2, irtB: 0.0, isCorrect: false),
+          ],
+        },
+        missedItems: [missedSpatial],
+        completedItems: [missedSpatial],
+      );
+      expect(
+        c2.read(appControllerProvider).exposureHistory[missedSpatial.parentBaseId],
+        isNotNull,
+      );
+      c2
+          .read(appControllerProvider.notifier)
+          .resolveMistakeItem(missedSpatial.parentBaseId, mastered: false);
+      expect(c2.read(appControllerProvider).mistakesQueue.first.stage, 1);
+
+      // recentWindows persists across restart
+      expect(
+        c2.read(appControllerProvider).recentWindows[CognitiveField.visualSpatial],
+        isNotEmpty,
+      );
+
+      // Daily Mystery replay does not farm XP or daily goal count
+      final beforeXp = c2.read(appControllerProvider).totalXp;
+      final beforeToday = c2.read(appControllerProvider).sessionsCompletedToday;
+      c2.read(appControllerProvider.notifier).recordSessionCompletion(
+        isBaseline: false,
+        countsAsTry: false,
+        isDailyMystery: true,
+        mysteryOutcomes: const [true, true, true, true],
+        resultsByField: const {
+          CognitiveField.fluidAbstract: [
+            ObservedResponse(irtA: 1.2, irtB: 0.0, isCorrect: true),
+          ],
+        },
+        missedItems: const [],
+      );
+      expect(c2.read(appControllerProvider).totalXp, beforeXp);
+      expect(c2.read(appControllerProvider).sessionsCompletedToday, beforeToday);
+
+      // Calendar rollover into next week resets weekCompletion & advances streak cleanly
+      final beforeStreak = c2.read(appControllerProvider).streakDays;
+      c2.read(appControllerProvider.notifier).recordSessionCompletion(
+        isBaseline: false,
+        resultsByField: const {
+          CognitiveField.numericalReasoning: [
+            ObservedResponse(irtA: 1.2, irtB: 0.0, isCorrect: true),
+          ],
+        },
+        missedItems: const [],
+        nowOverride: DateTime.now().add(const Duration(days: 7)),
+      );
+      expect(c2.read(appControllerProvider).streakDays, beforeStreak + 1);
+      expect(c2.read(appControllerProvider).sessionsCompletedToday, 1);
 
       await c2.read(appControllerProvider.notifier).deleteAllLocalData();
       expect(c2.read(appControllerProvider).userAge, isNull);

@@ -68,18 +68,27 @@ class ItemRepository {
           tier: tier,
           seed: sessionSeed + 83,
         );
-        final curated = _curatedPool
-            .where((q) => q.field == field)
-            .toList();
+        final curated = SessionShuffler.buildSession(
+          pool: _curatedPool.where((q) => q.field == field).toList(),
+          exposureHistory: const {},
+          now: DateTime(2026),
+          seed: sessionSeed + 89,
+          count: 3,
+        );
         return [
           paired.anchor,
-          ...curated.take(3),
+          ...curated,
           paired.recall,
         ];
       default:
-        return _curatedPool
-            .where((q) => q.field == field)
-            .toList();
+        final pool = _curatedPool.where((q) => q.field == field).toList();
+        return SessionShuffler.buildSession(
+          pool: pool,
+          exposureHistory: const {},
+          now: DateTime(2026),
+          seed: sessionSeed,
+          count: pool.length,
+        );
     }
   }
 
@@ -457,7 +466,7 @@ class ItemRepository {
       irtA: 1.3,
       irtB: 0.3,
       prompt: 'Which rhythm/pitch contour mirrors [4, 3, 1, 2] in reverse?',
-      audioContour: [2, 1, 3, 4],
+      audioContour: [4, 3, 1, 2],
       options: [
         QuestionOption(id: 'A', label: '2 - 1 - 3 - 4', toneSteps: [2, 1, 3, 4]),
         QuestionOption(id: 'B', label: '4 - 3 - 1 - 2', toneSteps: [4, 3, 1, 2]),

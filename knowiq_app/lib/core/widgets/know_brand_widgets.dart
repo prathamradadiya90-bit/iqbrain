@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../constants/brand_tokens.dart';
 import '../theme/app_theme.dart';
 
 enum KnowLogoVariant { full, compact, iconOnly, monochromeLight, monochromeDark }
@@ -19,17 +20,38 @@ class KnowLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.kc;
-    final icon = SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(
-        painter: _KnowLogoPainter(
-          primary: c.primary,
-          lime: c.secondary,
-          variant: variant,
+    final logoBox = ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.24),
+      child: Image.asset(
+        BrandTokens.primaryLogoAsset,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (_, _, _) => CustomPaint(
+          size: Size.square(size),
+          painter: _KnowLogoPainter(
+            primary: c.primary,
+            lime: c.secondary,
+            variant: variant,
+          ),
         ),
       ),
     );
+    final icon = variant == KnowLogoVariant.monochromeLight
+        ? Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(size * 0.24),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.45),
+                width: 1.5,
+              ),
+            ),
+            child: logoBox,
+          )
+        : logoBox;
 
     if (variant == KnowLogoVariant.iconOnly) return icon;
 

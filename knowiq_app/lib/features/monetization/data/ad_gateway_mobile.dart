@@ -19,6 +19,7 @@ class AdMobGateway implements AdGateway {
   bool _bannerLoaded = false;
   bool _sdkInitialized = false;
   bool _allowBanner = false;
+  bool _allowRewarded = false;
 
   static const String _prodAndroidRewarded =
       String.fromEnvironment('ADMOB_ANDROID_REWARDED');
@@ -57,9 +58,11 @@ class AdMobGateway implements AdGateway {
     required bool isPremium,
   }) async {
     _allowBanner = !isPremium && !band.isMinor;
+    _allowRewarded = !isPremium && !band.isMinor && !band.isChildOrUnknown;
 
     if (band.isChildOrUnknown) {
       _disposeBanner();
+      _disposeRewarded();
       await MobileAds.instance.updateRequestConfiguration(
         RequestConfiguration(
           ageRestrictedTreatment: AgeRestrictedTreatment.child,
@@ -71,7 +74,12 @@ class AdMobGateway implements AdGateway {
 
     if (isPremium) {
       _disposeBanner();
+      _disposeRewarded();
       return;
+    }
+
+    if (!_allowRewarded) {
+      _disposeRewarded();
     }
 
     await MobileAds.instance.updateRequestConfiguration(
@@ -174,7 +182,7 @@ class AdMobGateway implements AdGateway {
 
   @override
   Future<bool> showOptInRewardedAd() async {
-    if (!_sdkInitialized) return false;
+    if (!_sdkInitialized || !_allowRewarded) return false;
     final ad = _cachedRewarded;
     if (ad == null) {
       _preloadRewarded();
@@ -209,9 +217,13 @@ class AdMobGateway implements AdGateway {
 
   @override
   Future<bool> isPrivacyOptionsRequired() async {
-    final status =
-        await ConsentInformation.instance.getPrivacyOptionsRequirementStatus();
-    return status == PrivacyOptionsRequirementStatus.required;
+    try {
+      final status =
+          await ConsentInformation.instance.getPrivacyOptionsRequirementStatus();
+      return status == PrivacyOptionsRequirementStatus.required;
+    } catch (_) {
+      return false;
+    }
   }
 
   @override
@@ -223,6 +235,11 @@ class AdMobGateway implements AdGateway {
     await completer.future;
   }
 
+  void _disposeRewarded() {
+    _cachedRewarded?.dispose();
+    _cachedRewarded = null;
+  }
+
   void _disposeBanner() {
     _cachedBanner?.dispose();
     _cachedBanner = null;
@@ -231,8 +248,7 @@ class AdMobGateway implements AdGateway {
 
   @override
   void dispose() {
-    _cachedRewarded?.dispose();
-    _cachedRewarded = null;
+    _disposeRewarded();
     _disposeBanner();
   }
 }

@@ -26,8 +26,8 @@ abstract final class BrandTokens {
   static const double comfortTouchTarget = 60.0;
   static const double adBannerClearance = 16.0;
 
-  // Brand Assets (fallbacks alongside custom vector KnowLogo / QuoMascot)
-  static const String primaryLogoAsset = 'assets/images/neon_brainbulb_logo.png';
+  // Brand Assets (used by KnowLogo alongside custom vector fallbacks)
+  static const String primaryLogoAsset = 'assets/images/smart_brain_learner_icon.png';
   static const String altLogoAsset = 'assets/images/glowing_brain_icon.png';
 
   // Core Taglines & Honest Non-Clinical Copy

@@ -325,4 +325,81 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Parent / Adult Check'), findsOneWidget);
   });
+
+  testWidgets('320px Compact Big Text mode renders all tabs without overflow',
+      (tester) async {
+    await _pumpAppAtSize(tester, const Size(320, 640));
+    // Age 65 auto-enables large comfortMode + untimed pacing
+    await tester.ensureVisible(find.text('65'));
+    await tester.tap(find.text('65'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Continue'));
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Skip and play now'));
+    await tester.tap(find.text('Skip and play now'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+
+    // Rewards badges grid in comfortMode on 320px width
+    await tester.tap(find.text('Rewards'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Achievement Badges'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Achievement Badges'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Progress timeframe switching works cleanly without overflow
+    await tester.tap(find.text('Progress'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // Profile tab in comfortMode on 320px width
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Pausing mid-workout saves full snapshot and resumes losslessly',
+      (tester) async {
+    await _pumpAppAtSize(tester, const Size(430, 932));
+    await tester.ensureVisible(find.text('25'));
+    await tester.tap(find.text('25'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Continue'));
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Skip and play now'));
+    await tester.tap(find.text('Skip and play now'));
+    await tester.pumpAndSettle();
+
+    // Start Daily Workout (10 items) and answer Q1, then pause on Q2
+    await tester.ensureVisible(find.text('Play Now'));
+    await tester.tap(find.text('Play Now'));
+    await tester.pumpAndSettle();
+    expect(find.text('1/10'), findsOneWidget);
+
+    await tester.tap(find.text('A').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Check'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2/10'), findsOneWidget);
+    await tester.tap(find.byTooltip('Exit session'));
+    await tester.pumpAndSettle();
+
+    // Home hero card now resumes at exact question 2/10
+    expect(find.text('Resume (2/10)'), findsOneWidget);
+    await tester.tap(find.text('Resume (2/10)'));
+    await tester.pumpAndSettle();
+    expect(find.text('2/10'), findsOneWidget);
+  });
 }

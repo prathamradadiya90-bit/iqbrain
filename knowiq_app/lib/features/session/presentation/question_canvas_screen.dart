@@ -30,6 +30,8 @@ class QuestionCanvasScreen extends ConsumerStatefulWidget {
   final String sessionTitle;
   final bool untimed;
   final int initialQuestionIndex;
+  final List<bool> initialOutcomes;
+  final List<QuestionItem> initialMissedItems;
 
   const QuestionCanvasScreen({
     super.key,
@@ -41,6 +43,8 @@ class QuestionCanvasScreen extends ConsumerStatefulWidget {
     required this.sessionTitle,
     this.untimed = true,
     this.initialQuestionIndex = 0,
+    this.initialOutcomes = const [],
+    this.initialMissedItems = const [],
   });
 
   @override
@@ -80,6 +84,26 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
     super.initState();
     if (_activeItems.isNotEmpty) {
       _index = widget.initialQuestionIndex.clamp(0, _activeItems.length - 1);
+      final restoredCount = widget.initialOutcomes.length.clamp(0, _index);
+      for (var i = 0; i < restoredCount; i++) {
+        final item = _activeItems[i];
+        final ok = widget.initialOutcomes[i];
+        _outcomeHistory.add(ok);
+        if (ok) {
+          _correctCount++;
+          _combo++;
+        } else {
+          _combo = 0;
+        }
+        _resultsByField.putIfAbsent(item.field, () => []).add(
+              ObservedResponse(
+                irtA: item.irtA,
+                irtB: item.irtB,
+                isCorrect: ok,
+              ),
+            );
+      }
+      _missedItems.addAll(widget.initialMissedItems);
       _prepareCurrentItem();
     }
   }
@@ -218,6 +242,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
         mysteryOutcomes: widget.isDailyMystery ? _outcomeHistory : null,
         resultsByField: _resultsByField,
         missedItems: widget.isMistakeReview ? const [] : _missedItems,
+        completedItems: _activeItems,
       );
       if (widget.isMistakeReview) {
         for (var i = 0; i < _activeItems.length; i++) {
@@ -280,6 +305,25 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
     );
   }
 
+  void _savePausedIfApplicable() {
+    if (_index > 0 &&
+        !widget.isBaseline &&
+        !widget.isDailyMystery &&
+        !widget.isMistakeReview) {
+      ref.read(appControllerProvider.notifier).savePausedSession(
+            PausedWorkoutSnapshot(
+              title: widget.sessionTitle,
+              questionIndex: _index,
+              items: List<QuestionItem>.from(_activeItems),
+              outcomes: List<bool>.from(_outcomeHistory),
+              missedItems: List<QuestionItem>.from(_missedItems),
+              countsAsTry: widget.countsAsTry,
+              untimed: widget.untimed,
+            ),
+          );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.kc;
@@ -327,44 +371,35 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
           if (_selectedId != null) _submitAnswer();
         },
       },
-      child: Focus(
-        autofocus: true,
-        child: Scaffold(
-          body: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final w = constraints.maxWidth;
-                final pad = KnowLayout.pagePadding(w);
-                final wideOptions = w >= 720;
+      child: PopScope(
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) _savePausedIfApplicable();
+        },
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            body: SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final w = constraints.maxWidth;
+                  final pad = KnowLayout.pagePadding(w);
+                  final wideOptions = w >= 720;
 
-                return Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 740),
-                    child: Padding(
-                      padding: EdgeInsets.all(pad),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              IconButton(
-                                tooltip: 'Exit session',
-                                onPressed: () {
-                                  if (_index > 0 &&
-                                      !widget.isBaseline &&
-                                      !widget.isDailyMystery &&
-                                      !widget.isMistakeReview) {
-                                    ref
-                                        .read(appControllerProvider.notifier)
-                                        .savePausedWorkout(
-                                          _index,
-                                          widget.sessionTitle,
-                                        );
-                                  }
-                                  Navigator.of(context).pop();
-                                },
-                                icon: const Icon(Icons.close_rounded),
-                              ),
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 740),
+                      child: Padding(
+                        padding: EdgeInsets.all(pad),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                IconButton(
+                                  tooltip: 'Exit session',
+                                  onPressed: () => Navigator.of(context).pop(),
+                                  icon: const Icon(Icons.close_rounded),
+                                ),
                               Expanded(
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(8),
@@ -685,6 +720,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
               },
             ),
           ),
+        ),
         ),
       ),
     );
@@ -1108,7 +1144,7 @@ class _SessionSummaryScreen extends ConsumerWidget {
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 520),
-                child: Padding(
+                child: SingleChildScrollView(
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,

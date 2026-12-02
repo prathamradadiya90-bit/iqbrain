@@ -210,7 +210,7 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
                       crossAxisCount: cols,
                       crossAxisSpacing: 10,
                       mainAxisSpacing: 10,
-                      childAspectRatio: 1.32,
+                      mainAxisExtent: state.comfortMode ? 172 : 146,
                     ),
                     itemBuilder: (_, i) {
                       final b = state.achievements[i];
@@ -248,8 +248,16 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
                                       : Icons.lock_outline_rounded,
                                   color: b.unlocked ? c.primary : c.textSecondary,
                                 ),
-                                Text(b.category,
-                                    style: theme.textTheme.labelSmall),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    b.category,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.end,
+                                    style: theme.textTheme.labelSmall,
+                                  ),
+                                ),
                               ],
                             ),
                             Column(
