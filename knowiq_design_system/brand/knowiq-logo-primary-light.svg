@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="80" viewBox="0 0 320 80" fill="none" id="KnowIQ_Primary_Logo_Light">
+  <g id="Symbol_Container">
+    <rect id="Symbol_Squircle" x="8" y="8" width="64" height="64" rx="18" fill="#7055E8"/>
+    <path id="Neural_Arc_Highlight" d="M23 29C23 20.5 30.2 15 39.5 15C49 15 55.5 20.8 55.5 28.8C55.5 35.5 50.8 39.2 44.8 42.2C40.5 44.3 39.5 46.2 39.5 50" stroke="#FAF9F5" stroke-width="5.5" stroke-linecap="round"/>
+    <circle id="Synapse_Node_Left" cx="23" cy="29" r="3.5" fill="#C7F36B"/>
+    <circle id="Synapse_Node_Top" cx="40" cy="15" r="3.2" fill="#FAF9F5"/>
+    <circle id="Question_Spark_Dot" cx="39.5" cy="59.5" r="4.5" fill="#C7F36B"/>
+  </g>
+  <g id="Wordmark_Group">
+    <text id="Wordmark_KnowIQ" x="88" y="51" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif" font-size="38" font-weight="800" letter-spacing="-1.2" fill="#171725">KnowIQ</text>
+    <text id="Wordmark_QuestionMark" x="234" y="51" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif" font-size="38" font-weight="800" fill="#7055E8">?</text>
+    <text id="Tagline" x="89" y="69" font-family="'Inter', -apple-system, sans-serif" font-size="11" font-weight="600" letter-spacing="0.4" fill="#52526B">SMALL CHALLENGES · VISIBLE PROGRESS</text>
+  </g>
+</svg>

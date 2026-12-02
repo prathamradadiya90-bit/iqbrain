@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" fill="none" id="Screen_28_skill_numerical_light">
+  <rect id="Device_Frame" width="390" height="844" rx="34" fill="#FAF9F5" stroke="#E4E1D6"/>
+  <g id="Status_Bar">
+    <text x="24" y="28" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#171725">9:41</text>
+    <rect x="149" y="11" width="92" height="22" rx="11" fill="#0F0F18"/>
+    <text x="318" y="28" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#171725">5G · 94%</text>
+  </g>
+  <g id="Header_Group" transform="translate(20,60)">
+    <rect width="122" height="26" rx="13" fill="#7055E8" fill-opacity="0.15"/>
+    <text x="12" y="17" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#7055E8">KnowIQ? · LIGHT</text>
+    <text id="Screen_Title" x="0" y="56" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="22" font-weight="800" fill="#171725">28 · Numerical Reasoning</text>
+    <text id="Screen_Meta" x="0" y="80" font-family="Inter, sans-serif" font-size="12" fill="#52526B">Field 02 · Quantitative Sequences</text>
+  </g>
+  <g id="Hero_Module" transform="translate(20,164)">
+    <rect width="350" height="190" rx="22" fill="#7055E8"/>
+    <rect x="18" y="18" width="132" height="26" rx="13" fill="#C7F36B"/>
+    <text x="30" y="35" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#171725">Daily Mission · 2m</text>
+    <text x="18" y="78" font-family="Plus Jakarta Sans, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF">28 · Numerical Reasoning</text>
+    <text x="18" y="102" font-family="Inter, sans-serif" font-size="12" fill="#EAE5FF">Field 02 · Quantitative Sequences</text>
+    <rect id="Primary_CTA" x="18" y="128" width="314" height="46" rx="15" fill="#C7F36B"/>
+    <text x="175" y="156" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="800" fill="#171725">Continue</text>
+  </g>
+  <g id="Secondary_Card" transform="translate(20,374)">
+    <rect width="350" height="150" rx="18" fill="#FFFFFF" stroke="#E4E1D6"/>
+    <text x="18" y="34" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#171725">Small challenges. Visible progress.</text>
+    <text x="18" y="56" font-family="Inter, sans-serif" font-size="12" fill="#52526B">Editable layered vector artboard for Figma.</text>
+    <rect x="18" y="80" width="314" height="8" rx="4" fill="#E4E1D6"/>
+    <rect x="18" y="80" width="224" height="8" rx="4" fill="#7055E8"/>
+    <rect x="18" y="106" width="118" height="26" rx="13" fill="#FF806B" fill-opacity="0.18"/>
+    <text x="32" y="123" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#FF806B">6-Day Habit</text>
+  </g>
+  <g id="Bottom_Navigation" transform="translate(0,770)">
+    <rect width="390" height="74" fill="#FFFFFF" stroke="#E4E1D6"/>
+    <text x="42" y="44" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#7055E8">Home</text>
+    <text x="118" y="44" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#52526B">Skills</text>
+    <text x="195" y="44" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#52526B">Progress</text>
+    <text x="272" y="44" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#52526B">Rewards</text>
+    <text x="348" y="44" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#52526B">Profile</text>
+  </g>
+</svg>

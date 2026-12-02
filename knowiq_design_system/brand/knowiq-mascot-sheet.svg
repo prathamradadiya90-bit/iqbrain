@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="440" viewBox="0 0 960 440" fill="none" id="KnowIQ_Mascot_Quo_Expressions">
+  <rect width="960" height="440" rx="24" fill="#FAF9F5"/>
+  <text x="32" y="42" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-size="20" font-weight="800" fill="#171725">Quo — Original KnowIQ? Mascot Expression Sheet</text>
+  <text x="32" y="64" font-family="'Inter', sans-serif" font-size="13" font-weight="500" fill="#52526B">Friendly, intelligent, age-inclusive curiosity companion featuring the signature ?-spark crest.</text>
+
+  <!-- 1. Welcome -->
+  <g id="Mascot_01_Welcome" transform="translate(32, 90)">
+    <rect width="208" height="156" rx="18" fill="#FFFFFF" stroke="#E4E1D6"/>
+    <g transform="translate(54, 16)">
+      <path d="M50 18C50 10 56 6 62 6C68 6 72 10 72 15C72 20 67 22 62 24C59 25.5 58 27 58 30" stroke="#7055E8" stroke-width="4.5" stroke-linecap="round"/>
+      <circle cx="58" cy="2" r="4" fill="#C7F36B" stroke="#7055E8" stroke-width="2"/>
+      <rect x="20" y="30" width="60" height="64" rx="28" fill="#7055E8"/>
+      <rect x="28" y="42" width="44" height="30" rx="14" fill="#171725"/>
+      <circle cx="42" cy="56" r="4.5" fill="#FAF9F5"/>
+      <circle cx="58" cy="56" r="4.5" fill="#FAF9F5"/>
+      <circle cx="43.5" cy="54.5" r="1.5" fill="#C7F36B"/>
+      <circle cx="59.5" cy="54.5" r="1.5" fill="#C7F36B"/>
+      <circle cx="34" cy="64" r="3.5" fill="#FF806B" fill-opacity="0.75"/>
+      <circle cx="66" cy="64" r="3.5" fill="#FF806B" fill-opacity="0.75"/>
+      <path d="M44 65C47 68.5 53 68.5 56 65" stroke="#C7F36B" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M80 56C88 49 92 42 88 37" stroke="#7055E8" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="88" cy="36" r="5" fill="#C7F36B"/>
+    </g>
+    <text x="104" y="138" text-anchor="middle" font-family="'Inter', sans-serif" font-size="12" font-weight="700" fill="#171725">01 · Welcome</text>
+  </g>
+
+  <!-- 2. Thinking -->
+  <g id="Mascot_02_Thinking" transform="translate(260, 90)">
+    <rect width="208" height="156" rx="18" fill="#FFFFFF" stroke="#E4E1D6"/>
+    <g transform="translate(54, 16)">
+      <path d="M52 16C52 9 58 5 64 6C70 7 73 11 72 16C71 21 66 23 61 24C58 25 57 27 57 30" stroke="#7055E8" stroke-width="4.5" stroke-linecap="round"/>
+      <circle cx="64" cy="2" r="4" fill="#FFD15C" stroke="#7055E8" stroke-width="2"/>
+      <rect x="20" y="30" width="60" height="64" rx="28" fill="#7055E8"/>
+      <rect x="28" y="42" width="44" height="30" rx="14" fill="#171725"/>
+      <circle cx="42" cy="54" r="4" fill="#FAF9F5"/>
+      <path d="M54 54H62" stroke="#FAF9F5" stroke-width="3" stroke-linecap="round"/>
+      <path d="M45 65H55" stroke="#FFD15C" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M22 72C28 78 36 78 40 72" stroke="#5E43D6" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="41" cy="71" r="5" fill="#FAF9F5"/>
+    </g>
+    <text x="104" y="138" text-anchor="middle" font-family="'Inter', sans-serif" font-size="12" font-weight="700" fill="#171725">02 · Thinking</text>
+  </g>
+
+  <!-- 3. Happy -->
+  <g id="Mascot_03_Happy" transform="translate(488, 90)">
+    <rect width="208" height="156" rx="18" fill="#FFFFFF" stroke="#E4E1D6"/>
+    <g transform="translate(54, 16)">
+      <path d="M50 18C50 10 56 6 62 6C68 6 72 10 72 15C72 20 67 22 62 24C59 25.5 58 27 58 30" stroke="#7055E8" stroke-width="4.5" stroke-linecap="round"/>
+      <circle cx="58" cy="2" r="4" fill="#C7F36B" stroke="#7055E8" stroke-width="2"/>
+      <rect x="20" y="30" width="60" height="64" rx="28" fill="#7055E8"/>
+      <rect x="28" y="42" width="44" height="30" rx="14" fill="#171725"/>
+      <path d="M37 56C39 51 45 51 47 56" stroke="#FAF9F5" stroke-width="3" stroke-linecap="round"/>
+      <path d="M53 56C55 51 61 51 63 56" stroke="#FAF9F5" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="34" cy="63" r="3.8" fill="#FF806B" fill-opacity="0.85"/>
+      <circle cx="66" cy="63" r="3.8" fill="#FF806B" fill-opacity="0.85"/>
+      <path d="M43 63C46.5 68 53.5 68 57 63" stroke="#C7F36B" stroke-width="2.8" stroke-linecap="round"/>
+    </g>
+    <text x="104" y="138" text-anchor="middle" font-family="'Inter', sans-serif" font-size="12" font-weight="700" fill="#171725">03 · Happy</text>
+  </g>
+
+  <!-- 4. Celebrating -->
+  <g id="Mascot_04_Celebrating" transform="translate(716, 90)">
+    <rect width="212" height="156" rx="18" fill="#FFFFFF" stroke="#E4E1D6"/>
+    <g transform="translate(56, 16)">
+      <circle cx="14" cy="26" r="3.5" fill="#C7F36B"/>
+      <circle cx="88" cy="24" r="3.5" fill="#FF806B"/>
+      <rect x="20" y="12" width="6" height="6" rx="1.5" transform="rotate(20 20 12)" fill="#7055E8"/>
+      <path d="M50 18C50 10 56 6 62 6C68 6 72 10 72 15C72 20 67 22 62 24C59 25.5 58 27 58 30" stroke="#7055E8" stroke-width="4.5" stroke-linecap="round"/>
+      <circle cx="58" cy="2" r="4.5" fill="#C7F36B" stroke="#7055E8" stroke-width="2"/>
+      <rect x="20" y="30" width="60" height="64" rx="28" fill="#7055E8"/>
+      <rect x="28" y="42" width="44" height="30" rx="14" fill="#171725"/>
+      <circle cx="42" cy="54" r="4.5" fill="#C7F36B"/>
+      <circle cx="58" cy="54" r="4.5" fill="#C7F36B"/>
+      <path d="M42 62C46 69 54 69 58 62Z" fill="#FF806B"/>
+      <path d="M20 55C12 47 10 38 14 33" stroke="#7055E8" stroke-width="6" stroke-linecap="round"/>
+      <path d="M80 55C88 47 90 38 86 33" stroke="#7055E8" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <text x="106" y="138" text-anchor="middle" font-family="'Inter', sans-serif" font-size="12" font-weight="700" fill="#171725">04 · Celebrating</text>
+  </g>
+
+  <!-- 5. Encouraging -->
+  <g id="Mascot_05_Encouraging" transform="translate(32, 262)">
+    <rect width="208" height="156" rx="18" fill="#FFFFFF" stroke="#E4E1D6"/>
+    <g transform="translate(54, 16)">
+      <path d="M50 18C50 10 56 6 62 6C68 6 72 10 72 15C72 20 67 22 62 24C59 25.5 58 27 58 30" stroke="#7055E8" stroke-width="4.5" stroke-linecap="round"/>
+      <circle cx="58" cy="2" r="4" fill="#FF806B" stroke="#7055E8" stroke-width="2"/>
+      <rect x="20" y="30" width="60" height="64" rx="28" fill="#7055E8"/>
+      <rect x="28" y="42" width="44" height="30" rx="14" fill="#171725"/>
+      <circle cx="42" cy="55" r="4" fill="#FAF9F5"/>
+      <circle cx="58" cy="55" r="4" fill="#FAF9F5"/>
+      <path d="M44 65C48 67 53 67 56 64" stroke="#FAF9F5" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="84" cy="60" r="9" fill="#C7F36B"/>
+      <path d="M80 60L83 63L89 56" stroke="#171725" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="104" y="138" text-anchor="middle" font-family="'Inter', sans-serif" font-size="12" font-weight="700" fill="#171725">05 · Encouraging</text>
+  </g>
+
+  <!-- 6. Surprised -->
+  <g id="Mascot_06_Surprised" transform="translate(260, 262)">
+    <rect width="208" height="156" rx="18" fill="#FFFFFF" stroke="#E4E1D6"/>
+    <g transform="translate(54, 16)">
+      <path d="M50 14C50 6 56 2 62 2C68 2 72 6 72 11C72 16 67 19 62 21C59 22.5 58 25 58 28" stroke="#7055E8" stroke-width="4.5" stroke-linecap="round"/>
+      <circle cx="58" cy="0" r="4.5" fill="#C7F36B"/>
+      <rect x="20" y="30" width="60" height="64" rx="28" fill="#7055E8"/>
+      <rect x="28" y="41" width="44" height="32" rx="14" fill="#171725"/>
+      <circle cx="42" cy="54" r="5.5" fill="#FAF9F5"/>
+      <circle cx="58" cy="54" r="5.5" fill="#FAF9F5"/>
+      <circle cx="42" cy="54" r="2.2" fill="#171725"/>
+      <circle cx="58" cy="54" r="2.2" fill="#171725"/>
+      <circle cx="50" cy="66" r="3.6" fill="#FF806B"/>
+    </g>
+    <text x="104" y="138" text-anchor="middle" font-family="'Inter', sans-serif" font-size="12" font-weight="700" fill="#171725">06 · Surprised</text>
+  </g>
+
+  <!-- 7. Explaining -->
+  <g id="Mascot_07_Explaining" transform="translate(488, 262)">
+    <rect width="208" height="156" rx="18" fill="#FFFFFF" stroke="#E4E1D6"/>
+    <g transform="translate(54, 16)">
+      <path d="M50 18C50 10 56 6 62 6C68 6 72 10 72 15C72 20 67 22 62 24C59 25.5 58 27 58 30" stroke="#7055E8" stroke-width="4.5" stroke-linecap="round"/>
+      <circle cx="58" cy="2" r="4" fill="#C7F36B" stroke="#7055E8" stroke-width="2"/>
+      <rect x="20" y="30" width="60" height="64" rx="28" fill="#7055E8"/>
+      <rect x="28" y="42" width="44" height="30" rx="14" fill="#171725"/>
+      <circle cx="42" cy="55" r="5.5" stroke="#C7F36B" stroke-width="2" fill="none"/>
+      <circle cx="58" cy="55" r="5.5" stroke="#C7F36B" stroke-width="2" fill="none"/>
+      <line x1="47.5" y1="55" x2="52.5" y2="55" stroke="#C7F36B" stroke-width="2"/>
+      <circle cx="42" cy="55" r="2" fill="#FAF9F5"/>
+      <circle cx="58" cy="55" r="2" fill="#FAF9F5"/>
+      <path d="M45 65C48 67 52 67 55 65" stroke="#FAF9F5" stroke-width="2.2" stroke-linecap="round"/>
+      <rect x="76" y="40" width="18" height="22" rx="4" fill="#EFEAFF" stroke="#7055E8" stroke-width="2"/>
+      <line x1="80" y1="47" x2="90" y2="47" stroke="#7055E8" stroke-width="2" stroke-linecap="round"/>
+      <line x1="80" y1="53" x2="87" y2="53" stroke="#FF806B" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <text x="104" y="138" text-anchor="middle" font-family="'Inter', sans-serif" font-size="12" font-weight="700" fill="#171725">07 · Explaining</text>
+  </g>
+
+  <!-- 8. Resting -->
+  <g id="Mascot_08_Resting" transform="translate(716, 262)">
+    <rect width="212" height="156" rx="18" fill="#FFFFFF" stroke="#E4E1D6"/>
+    <g transform="translate(56, 16)">
+      <path d="M48 20C48 14 53 11 58 12C63 13 66 16 65 20C64 24 60 26 57 27" stroke="#7055E8" stroke-width="4.5" stroke-linecap="round"/>
+      <circle cx="57" cy="8" r="3.5" fill="#EAE5FF"/>
+      <rect x="20" y="30" width="60" height="64" rx="28" fill="#7055E8"/>
+      <rect x="28" y="42" width="44" height="30" rx="14" fill="#171725"/>
+      <path d="M37 56C39 59 44 59 46 56" stroke="#B8B7CC" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M54 56C56 59 61 59 63 56" stroke="#B8B7CC" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M47 65C49 67 51 67 53 65" stroke="#B8B7CC" stroke-width="2.2" stroke-linecap="round"/>
+      <text x="82" y="34" font-family="'Plus Jakarta Sans', sans-serif" font-size="12" font-weight="800" fill="#7055E8">z</text>
+      <text x="90" y="24" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="800" fill="#8D75FF">Z</text>
+    </g>
+    <text x="106" y="138" text-anchor="middle" font-family="'Inter', sans-serif" font-size="12" font-weight="700" fill="#171725">08 · Sleeping / Resting</text>
+  </g>
+</svg>

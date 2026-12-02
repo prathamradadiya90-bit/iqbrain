@@ -1,0 +1,490 @@
+import { AGE_MODES, SKILLS } from '../data/tokens.js';
+import { phoneShell, renderIdentity, renderProgressRing, renderTopNav } from '../components/dsLibrary.js';
+import { renderIcon, renderLogoSvg, renderMascotSvg } from '../components/svgBrand.js';
+
+export function getPage07Challenges(ctx) {
+  const activeSkill = SKILLS.find(s => s.id === ctx.activeSkillId) || SKILLS[0];
+  const screens = [];
+
+  // 39 Workout Introduction
+  screens.push({
+    id: '39-workout-intro',
+    screenNum: '39',
+    title: '39 · Workout Introduction',
+    meta: 'Challenges · 1–3 Min Session Overview',
+    html: phoneShell(ctx, {
+      id: '39',
+      bodyHtml: `${renderTopNav('Daily Workout', '22')}
+        <div style="text-align:center;margin:6px 0;">${renderMascotSvg('welcome', 96)}</div>
+        <span class="m-pill m-pill-violet" style="align-self:center;">3 Activities · ~2 Minutes</span>
+        <h1 class="m-display" style="text-align:center;">Balanced Brain Mix</h1>
+        <p class="m-body" style="text-align:center;">No rush—take your time and look for the cleanest clue.</p>
+        <div class="m-card" style="display:flex;flex-direction:column;gap:10px;">
+          ${[SKILLS[0], SKILLS[2], SKILLS[3]].map((s, i) => `
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:32px;height:32px;border-radius:10px;background:${s.soft};display:flex;align-items:center;justify-content:center;">${renderIcon(s.icon, 16, s.color)}</div>
+              <div><strong style="font-size:13px;">${i + 1}. ${s.name}</strong><div class="m-small">${s.mechanic}</div></div>
+            </div>
+          `).join('')}
+        </div>
+        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="40">Begin Challenge #1</button>`
+    })
+  });
+
+  // 40 Active Challenge Screen
+  screens.push({
+    id: '40-challenge-screen',
+    screenNum: '40',
+    title: `40 · Challenge Screen (${activeSkill.short})`,
+    meta: 'Challenges · Clean Question Canvas & Supportive Controls',
+    html: phoneShell(ctx, {
+      id: '40',
+      bodyHtml: `<div style="display:flex;align-items:center;justify-content:space-between;">
+          <button class="m-icon-btn" data-proto-nav="48" aria-label="Pause">${renderIcon('close', 18)}</button>
+          <span class="m-pill m-pill-violet">Question 2 of 3</span>
+          <button class="m-icon-btn" data-proto-nav="44" aria-label="Hint">${renderIcon('help', 18)}</button>
+        </div>
+        <div class="m-progress-track"><div class="m-progress-fill" style="width:66%;background:${activeSkill.color};"></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span class="m-pill" style="background:${activeSkill.soft};color:#171725;">${renderIcon(activeSkill.icon, 14, activeSkill.color)} ${activeSkill.name}</span>
+          ${AGE_MODES[ctx.ageBand]?.timedAllowed ? '<span class="m-small">Gentle Pace · 0:24</span>' : '<span class="m-small">Untimed</span>'}
+        </div>
+        <h2 class="m-h2">${activeSkill.samplePrompt}</h2>
+        <div style="display:flex;flex-direction:column;gap:9px;margin-top:4px;">
+          ${activeSkill.sampleOptions.map((opt, idx) => `
+            <button class="m-option-card" data-proto-answer="${idx}" data-proto-nav="41">
+              <span><strong>${String.fromCharCode(65 + idx)}.</strong> ${opt}</span>
+              <span style="width:18px;height:18px;border-radius:99px;border:2px solid var(--border-strong);"></span>
+            </button>
+          `).join('')}
+        </div>
+        <button class="m-btn m-btn-tertiary" style="margin-top:auto;" data-proto-nav="44">Need a gentle hint?</button>`
+    })
+  });
+
+  // 41 Answer Selected
+  screens.push({
+    id: '41-answer-selected',
+    screenNum: '41',
+    title: '41 · Answer Selected State',
+    meta: 'Challenges · Pre-Check Confirmation',
+    html: phoneShell(ctx, {
+      id: '41',
+      bodyHtml: `<div style="display:flex;align-items:center;justify-content:space-between;">
+          <button class="m-icon-btn" data-proto-nav="48">${renderIcon('close', 18)}</button>
+          <span class="m-pill m-pill-violet">Question 2 of 3</span>
+          <button class="m-icon-btn" data-proto-nav="44">${renderIcon('help', 18)}</button>
+        </div>
+        <div class="m-progress-track"><div class="m-progress-fill" style="width:66%;"></div></div>
+        <h2 class="m-h2">${activeSkill.samplePrompt}</h2>
+        <div style="display:flex;flex-direction:column;gap:9px;">
+          ${activeSkill.sampleOptions.map((opt, idx) => {
+            const sel = idx === (ctx.selectedAnswerIdx ?? 0);
+            return `<button class="m-option-card ${sel ? 'selected' : ''}" data-proto-answer="${idx}">
+              <span><strong>${String.fromCharCode(65 + idx)}.</strong> ${opt}</span>
+              <span style="width:18px;height:18px;border-radius:99px;border:2px solid ${sel ? 'var(--primary)' : 'var(--border-strong)'};background:${sel ? 'var(--primary)' : 'transparent'};"></span>
+            </button>`;
+          }).join('')}
+        </div>
+        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="${(ctx.selectedAnswerIdx ?? 0) === activeSkill.correctIdx ? '42' : '43'}">Check Answer</button>`
+    })
+  });
+
+  // 42 Correct Answer
+  screens.push({
+    id: '42-correct-answer',
+    screenNum: '42',
+    title: '42 · Correct Answer Feedback',
+    meta: 'Challenges · Supportive Positive Feedback',
+    html: phoneShell(ctx, {
+      id: '42',
+      bodyHtml: `<div style="display:flex;align-items:center;justify-content:space-between;">
+          <span class="m-pill m-pill-lime">${renderIcon('check', 14)} Nice thinking!</span>
+          <span class="m-pill m-pill-violet">+20 XP</span>
+        </div>
+        <div class="m-card" style="border:2px solid var(--success);background:var(--success-bg);">
+          <div style="display:flex;align-items:center;gap:12px;">
+            ${renderMascotSvg('happy', 64)}
+            <div>
+              <strong style="font-size:16px;color:var(--success);">Exactly right!</strong>
+              <p class="m-small" style="margin-top:4px;color:var(--text-primary);">${activeSkill.explanation}</p>
+            </div>
+          </div>
+        </div>
+        <div class="m-option-card correct">
+          <span><strong>A.</strong> ${activeSkill.sampleOptions[activeSkill.correctIdx]}</span>
+          ${renderIcon('check', 18, 'var(--success)')}
+        </div>
+        <button class="m-btn m-btn-secondary" data-proto-nav="45">Read Full Breakdown</button>
+        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="46">Next Question → Finish</button>`
+    })
+  });
+
+  // 43 Incorrect Answer
+  screens.push({
+    id: '43-incorrect-answer',
+    screenNum: '43',
+    title: '43 · Incorrect Answer (Non-Shaming)',
+    meta: 'Challenges · Encouraging Learning Moment + Coach Link',
+    html: phoneShell(ctx, {
+      id: '43',
+      bodyHtml: `<div style="display:flex;align-items:center;justify-content:space-between;">
+          <span class="m-pill m-pill-coral">Good try!</span>
+          <span class="m-small">You’re learning something new</span>
+        </div>
+        <div class="m-card" style="border:1.5px solid var(--warning);background:var(--warning-bg);">
+          <div style="display:flex;align-items:center;gap:12px;">
+            ${renderMascotSvg('encouraging', 64)}
+            <div>
+              <strong style="font-size:15px;">Good try. Here’s another way to look at it.</strong>
+              <p class="m-small" style="margin-top:4px;color:var(--text-primary);">${activeSkill.explanation}</p>
+            </div>
+          </div>
+        </div>
+        <div class="m-option-card incorrect"><span>Selected option</span>${renderIcon('close', 18, 'var(--error)')}</div>
+        <div class="m-option-card correct"><span>Correct: ${activeSkill.sampleOptions[activeSkill.correctIdx]}</span>${renderIcon('check', 18, 'var(--success)')}</div>
+        <button class="m-btn m-btn-secondary" data-proto-nav="93">${renderIcon('coach', 18)} Ask AI Brain Coach Why</button>
+        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="46">Continue</button>`
+    })
+  });
+
+  // 44 Hint
+  screens.push({
+    id: '44-hint',
+    screenNum: '44',
+    title: '44 · Supportive Hint Sheet',
+    meta: 'Challenges · Guided Clue Without Giving Away Answer',
+    html: phoneShell(ctx, {
+      id: '44',
+      bodyHtml: `${renderTopNav('Helpful Clue', '40')}
+        <div class="m-card" style="display:flex;gap:12px;align-items:center;">
+          ${renderMascotSvg('thinking', 64)}
+          <div>
+            <strong style="font-size:14px;">Quo’s Hint</strong>
+            <p class="m-body" style="margin-top:4px;">Look only at what the rule guarantees for every brass key—ignore claims about "all doors" or "only Maya".</p>
+          </div>
+        </div>
+        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="40">Back to Question</button>`
+    })
+  });
+
+  // 45 Explanation
+  screens.push({
+    id: '45-explanation',
+    screenNum: '45',
+    title: '45 · Step-by-Step Explanation',
+    meta: 'Challenges · Transparent Reasoning Walkthrough',
+    html: phoneShell(ctx, {
+      id: '45',
+      bodyHtml: `${renderTopNav('Solution Breakdown', '42')}
+        <div class="m-card">
+          <span class="m-label">Step 1 · Premise</span>
+          <p class="m-body" style="margin-top:4px;">Rule: Brass key → Opens a green door.</p>
+          <span class="m-label" style="display:block;margin-top:10px;">Step 2 · Apply Fact</span>
+          <p class="m-body" style="margin-top:4px;">Maya holds a brass key, so she satisfies the rule.</p>
+          <span class="m-label" style="display:block;margin-top:10px;">Step 3 · Conclusion</span>
+          <p class="m-body" style="margin-top:4px;">${activeSkill.explanation}</p>
+        </div>
+        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="46">Continue to Summary</button>`
+    })
+  });
+
+  // 46 Workout Completion
+  screens.push({
+    id: '46-workout-complete',
+    screenNum: '46',
+    title: '46 · Workout Completion',
+    meta: 'Challenges · Celebration, Accuracy & XP Summary',
+    html: phoneShell(ctx, {
+      id: '46',
+      bodyHtml: `<div style="text-align:center;padding-top:8px;">
+          ${renderMascotSvg('celebrating', 102)}
+          <span class="m-pill m-pill-lime" style="margin-top:6px;">Daily Mission Complete!</span>
+          <h1 class="m-display" style="margin-top:8px;">Great session, Maya</h1>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+          <div class="m-card" style="text-align:center;padding:12px 6px;"><span class="m-small">Accuracy</span><div style="font-size:18px;font-weight:800;color:var(--success);">100%</div></div>
+          <div class="m-card" style="text-align:center;padding:12px 6px;"><span class="m-small">Solved</span><div style="font-size:18px;font-weight:800;">3 / 3</div></div>
+          <div class="m-card" style="text-align:center;padding:12px 6px;"><span class="m-small">Earned</span><div style="font-size:18px;font-weight:800;color:var(--primary);">+65 XP</div></div>
+        </div>
+        <div class="m-card" style="display:flex;justify-content:space-between;align-items:center;">
+          <div><strong style="font-size:13px;">Personal Best Speed!</strong><div class="m-small">Calmly solved in 1m 48s</div></div>
+          <button class="m-pill m-pill-violet" style="border:none;cursor:pointer;" data-proto-nav="47">View</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:auto;">
+          <button class="m-btn m-btn-primary" data-proto-nav="49">See Progress Update</button>
+          <button class="m-btn m-btn-secondary" data-proto-nav="25">Back to Home</button>
+        </div>`
+    })
+  });
+
+  // 47 Personal Best
+  screens.push({
+    id: '47-personal-best',
+    screenNum: '47',
+    title: '47 · Personal Best Milestone',
+    meta: 'Challenges · Self-Compared Improvement',
+    html: phoneShell(ctx, {
+      id: '47',
+      bodyHtml: `${renderTopNav('Personal Best', '46')}
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;">
+          ${renderMascotSvg('surprised', 108)}
+          <span class="m-pill m-pill-coral">New Personal Record</span>
+          <h1 class="m-display">100% on Level 4 Logic</h1>
+          <p class="m-body">Up from your 78% four-session average in Logical Reasoning.</p>
+          <button class="m-btn m-btn-primary" data-proto-nav="68">Share Personal Best</button>
+        </div>`
+    })
+  });
+
+  // 48 Pause / Exit Confirmation
+  screens.push({
+    id: '48-pause-exit',
+    screenNum: '48',
+    title: '48 · Challenge Pause & Exit',
+    meta: 'Challenges · Non-Punitive Save & Exit',
+    html: phoneShell(ctx, {
+      id: '48',
+      bodyHtml: `${renderTopNav('Paused', '40')}
+        <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:center;">
+          ${renderMascotSvg('resting', 96)}
+          <h2 class="m-h1">Take a breather anytime</h2>
+          <p class="m-body">Your progress on Question 1 is safely saved. Resume whenever you’re ready.</p>
+          <button class="m-btn m-btn-primary" data-proto-nav="40">Resume Challenge</button>
+          <button class="m-btn m-btn-secondary" data-proto-nav="24">Save & Exit to Home</button>
+        </div>`
+    })
+  });
+
+  // Challenge Design Library Templates across diverse interaction mechanics (non-MCQ too!)
+  screens.push({
+    id: 'tpl-spatial-memory-audio',
+    screenNum: 'TPL',
+    title: 'Library · Interactive Mechanics (Matrix, Rotation, Memory, Audio)',
+    wide: true,
+    meta: 'Challenge Design Library · Multi-Modal Interaction Templates',
+    html: `<div class="ds-board" data-theme="${ctx.theme}">
+      <span class="m-label">CHALLENGE DESIGN LIBRARY · DIVERSE INTERACTION MECHANICS</span>
+      <h2 class="m-h1" style="margin:6px 0 16px;">Beyond Generic Multiple Choice</h2>
+      <div class="ds-grid-4">
+        <div class="m-card">
+          <span class="m-pill m-pill-violet">03 · Pattern Matrix</span>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;">
+            <div style="height:44px;border-radius:10px;background:#EFEAFF;display:flex;align-items:center;justify-content:center;"><span style="width:14px;height:14px;border-radius:99px;background:#7055E8;"></span></div>
+            <div style="height:44px;border-radius:10px;background:#EFEAFF;display:flex;align-items:center;justify-content:center;gap:4px;"><span style="width:10px;height:10px;border-radius:99px;background:#7055E8;"></span><span style="width:10px;height:10px;border-radius:99px;background:#7055E8;"></span></div>
+            <div style="height:44px;border-radius:10px;background:#D7F5E6;display:flex;align-items:center;justify-content:center;"><span style="width:14px;height:14px;background:#0E9B8A;"></span></div>
+            <div style="height:44px;border-radius:10px;border:2px dashed var(--primary);display:flex;align-items:center;justify-content:center;font-weight:800;">?</div>
+          </div>
+          <span class="m-small">Tap-to-fill 2×2 visual rule matrix</span>
+        </div>
+        <div class="m-card">
+          <span class="m-pill m-pill-lime">04 · Memory Grid</span>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0;">
+            ${[1, 0, 0, 0, 1, 0, 0, 0, 1].map(lit => `<div style="height:30px;border-radius:8px;background:${lit ? '#7055E8' : 'var(--bg-subtle)'};border:1px solid var(--border-default);"></div>`).join('')}
+          </div>
+          <span class="m-small">Tap sequence recall on 3×3 / 4×4 grid</span>
+        </div>
+        <div class="m-card">
+          <span class="m-pill m-pill-coral">05 · Spatial Rotation</span>
+          <div style="display:flex;justify-content:space-around;align-items:center;margin:16px 0;">
+            <svg width="46" height="46" viewBox="0 0 46 46"><path d="M12 8H24V26H36V38H12Z" fill="#5B5CE6"/></svg>
+            <span style="font-weight:800;">↻ 90°</span>
+            <svg width="46" height="46" viewBox="0 0 46 46"><path d="M8 12H38V24H20V36H8Z" fill="#C7F36B" stroke="#171725" stroke-width="2"/></svg>
+          </div>
+          <span class="m-small">Silhouette rotation vs mirror-flip</span>
+        </div>
+        <div class="m-card">
+          <span class="m-pill m-pill-neutral">09 · Auditory Echo</span>
+          <div style="display:flex;align-items:center;justify-content:center;gap:5px;height:68px;margin:8px 0;">
+            ${[24, 42, 18, 52, 28, 46, 22].map(h => `<div style="width:7px;height:${h}px;border-radius:99px;background:#0284C7;"></div>`).join('')}
+          </div>
+          <span class="m-small">Play pitch contour & tap sequence</span>
+        </div>
+      </div>
+    </div>`
+  });
+
+  return screens;
+}
+
+export function getPage08Sharing(ctx) {
+  const screens = [];
+  const childLocked = ['3-4', '5-7', '8-12'].includes(ctx.ageBand);
+
+  // 67 Share Achievement Hub
+  screens.push({
+    id: '67-share-achievement',
+    screenNum: '67',
+    title: '67 · Share Achievement Hub',
+    meta: 'Sharing · Native Platforms & Child Privacy Lock',
+    html: phoneShell(ctx, {
+      id: '67',
+      bodyHtml: `${renderTopNav('Share Milestone', '55')}
+        ${childLocked ? `<div class="m-card" style="border:2px solid var(--warning);background:var(--warning-bg);">
+          <strong>Child Privacy Active</strong>
+          <p class="m-small" style="margin-top:4px;">Social sharing is turned off for ages under 13 unless a parent approves in Family Controls.</p>
+        </div>` : ''}
+        <div class="m-card" style="display:flex;align-items:center;gap:12px;">
+          ${renderIdentity(ctx, 48)}
+          <div><strong>7-Day Calm Streak</strong><div class="m-small">Maya Lin · Sample Achievement</div></div>
+        </div>
+        <span class="m-label">Choose Format</span>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+          <button class="m-option-card selected" style="justify-content:center;" data-proto-nav="69">9:16 Story</button>
+          <button class="m-option-card" style="justify-content:center;" data-proto-nav="70">1:1 Square</button>
+          <button class="m-option-card" style="justify-content:center;" data-proto-nav="71">4:5 Post</button>
+        </div>
+        <span class="m-label">Share To</span>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+          ${['WhatsApp', 'Instagram', 'LinkedIn', 'Facebook', 'X', 'More…'].map(p => `<button class="m-btn m-btn-secondary" style="font-size:12px;min-height:42px;" ${childLocked ? 'disabled' : ''} data-proto-nav="68">${p}</button>`).join('')}
+        </div>
+        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="68">Preview Share Card</button>`
+    })
+  });
+
+  // 68 Share Preview
+  screens.push({
+    id: '68-share-preview',
+    screenNum: '68',
+    title: '68 · Share Card Preview',
+    meta: 'Sharing · Privacy-Safe Verified Card Preview',
+    html: phoneShell(ctx, {
+      id: '68',
+      bodyHtml: `${renderTopNav('Share Preview', '67')}
+        <div style="background:linear-gradient(155deg,#7055E8 0%,#171725 100%);border-radius:22px;padding:20px;color:#fff;display:flex;flex-direction:column;gap:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-weight:800;font-size:16px;">KnowIQ<span style="color:#C7F36B;">?</span></span>
+            <span class="m-pill m-pill-lime">Nov 2026</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            ${renderIdentity(ctx, 50)}
+            <div><strong style="font-size:15px;">Maya Lin</strong><div style="font-size:12px;opacity:0.8;">Level 7 · Pattern Explorer</div></div>
+          </div>
+          <div>
+            <div style="font-size:28px;font-weight:800;color:#C7F36B;">7-Day Habit</div>
+            <div style="font-size:13px;opacity:0.9;">21 challenges completed · 84% practice accuracy</div>
+          </div>
+          <div style="font-size:11px;opacity:0.7;">Small challenges. Visible progress. · No private data exposed</div>
+        </div>
+        <div class="m-card" style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:13px;font-weight:600;">Hide username handle</span>
+          <button class="m-toggle on"></button>
+        </div>
+        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="101">Export & Share Now</button>`
+    })
+  });
+
+  // 69, 70, 71 Independent Aspect Templates
+  screens.push({
+    id: '69-story-9-16',
+    screenNum: '69',
+    title: '69 · 9:16 Vertical Story Template',
+    meta: 'Sharing · Independent Story Composition (1080×1920)',
+    html: phoneShell(ctx, {
+      id: '69',
+      bodyHtml: `${renderTopNav('9:16 Story Format', '67')}
+        <div style="aspect-ratio:9/14;background:linear-gradient(170deg,#171725 0%,#4835A8 100%);border-radius:22px;padding:22px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:17px;">KnowIQ<span style="color:#C7F36B;">?</span></strong>
+            <span class="m-pill m-pill-lime">9:16 Story</span>
+          </div>
+          <div style="text-align:center;">
+            <div style="display:inline-block;">${renderMascotSvg('celebrating', 96)}</div>
+            <h2 style="margin:10px 0 4px;font-size:24px;font-weight:800;">30-Day Consistency</h2>
+            <p style="margin:0;font-size:13px;opacity:0.85;">60 minutes of calm daily thinking practice</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.12);padding:10px 12px;border-radius:14px;">
+            ${renderIdentity(ctx, 36)}
+            <div><strong style="font-size:13px;">Maya Lin</strong><div style="font-size:11px;opacity:0.8;">Small challenges. Visible progress.</div></div>
+          </div>
+        </div>`
+    })
+  });
+
+  screens.push({
+    id: '70-square-1-1',
+    screenNum: '70',
+    title: '70 · 1:1 Square Template',
+    meta: 'Sharing · Independent Square Composition (1080×1080)',
+    html: phoneShell(ctx, {
+      id: '70',
+      bodyHtml: `${renderTopNav('1:1 Square Format', '67')}
+        <div style="aspect-ratio:1/1;background:#FAF9F5;border:2px solid #E4E1D6;border-radius:20px;padding:20px;color:#171725;display:flex;flex-direction:column;justify-content:space-between;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            ${renderLogoSvg('compact', 135)}
+            <span class="m-pill m-pill-lime">1:1 Feed</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;">
+            ${renderProgressRing(86, 72, '#7055E8')}
+            <div>
+              <strong style="font-size:19px;display:block;">Personal Best!</strong>
+              <span style="font-size:12px;color:#52526B;">Pattern Recognition · 86% accuracy</span>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #E4E1D6;padding-top:10px;">
+            <div style="display:flex;align-items:center;gap:8px;">${renderIdentity(ctx, 30)}<strong style="font-size:12px;">Maya Lin</strong></div>
+            <span style="font-size:11px;color:#74748C;">Sample Milestone</span>
+          </div>
+        </div>`
+    })
+  });
+
+  screens.push({
+    id: '71-portrait-4-5',
+    screenNum: '71',
+    title: '71 · 4:5 Portrait Feed Template',
+    meta: 'Sharing · Independent Portrait Composition (1080×1350)',
+    html: phoneShell(ctx, {
+      id: '71',
+      bodyHtml: `${renderTopNav('4:5 Portrait Format', '67')}
+        <div style="aspect-ratio:4/5;background:#7055E8;border-radius:20px;padding:20px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;">
+          <span class="m-pill m-pill-lime" style="align-self:flex-start;">4:5 Portrait · Level 8</span>
+          <div>
+            <h2 style="font-size:24px;font-weight:800;margin:0 0 6px;">Curious Strategist</h2>
+            <p style="margin:0;font-size:13px;opacity:0.9;">Practised all 10 thinking fields across 4 weeks.</p>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="display:flex;align-items:center;gap:8px;">${renderIdentity(ctx, 38)}<strong style="font-size:13px;">Maya Lin</strong></div>
+            <strong style="font-size:14px;">KnowIQ<span style="color:#C7F36B;">?</span></strong>
+          </div>
+        </div>`
+    })
+  });
+
+  // 72 Weekly Report & 73 Monthly Report
+  screens.push({
+    id: '72-weekly-report',
+    screenNum: '72',
+    title: '72 · Weekly Report Card',
+    meta: 'Sharing · Weekly Personal Summary',
+    html: phoneShell(ctx, {
+      id: '72',
+      bodyHtml: `${renderTopNav('Weekly Report', '49')}
+        <div class="m-card-hero">
+          <span class="m-pill m-pill-lime">Week of Nov 24–30</span>
+          <h2 class="m-h1" style="color:#fff;margin:8px 0;">5 Active Days · 82% Accuracy</h2>
+          <p style="margin:0;font-size:12px;opacity:0.9;">18 challenges solved across Logic, Patterns & Verbal.</p>
+        </div>
+        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="68">Share Weekly Report</button>`
+    })
+  });
+
+  screens.push({
+    id: '73-monthly-report',
+    screenNum: '73',
+    title: '73 · Monthly Report Card',
+    meta: 'Sharing · Monthly Growth Recap',
+    html: phoneShell(ctx, {
+      id: '73',
+      bodyHtml: `${renderTopNav('Monthly Report', '51')}
+        <div class="m-card">
+          <span class="m-label">November 2026 Summary (Sample)</span>
+          <h2 class="m-h1" style="margin:6px 0;">22 Days Active · 74 Challenges</h2>
+          <p class="m-body">Strongest growth in Pattern Recognition (+9% accuracy vs October).</p>
+        </div>
+        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="68">Share Monthly Report</button>`
+    })
+  });
+
+  return screens;
+}

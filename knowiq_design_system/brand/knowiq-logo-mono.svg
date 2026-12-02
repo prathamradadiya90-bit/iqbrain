@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="64" viewBox="0 0 220 64" fill="none" id="KnowIQ_Compact_Mono">
+  <g id="Compact_Mark" transform="translate(4,8)">
+    <rect width="48" height="48" rx="14" fill="#171725"/>
+    <path d="M15 21C15 15 20.5 11 26.8 11C33.5 11 38 15 38 20.8C38 25.5 34.5 28 30 30.4C27 32 26.5 33.4 26.5 36.2" stroke="#FAF9F5" stroke-width="4.2" stroke-linecap="round"/>
+    <circle cx="15" cy="21" r="2.6" fill="#FAF9F5"/>
+    <circle cx="26.5" cy="43" r="3.4" fill="#FAF9F5"/>
+  </g>
+  <text id="Compact_Wordmark" x="64" y="42" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-size="28" font-weight="800" letter-spacing="-0.8" fill="#171725">KnowIQ?</text>
+</svg>

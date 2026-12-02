@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { font-family: Inter, sans-serif; background: #171725; color: #F7F6F2; padding: 16px; margin: 0; }
+    h2 { margin: 0 0 8px; font-size: 16px; }
+    p { font-size: 12px; color: #B8B7CC; line-height: 1.5; }
+    button { width: 100%; height: 40px; border-radius: 10px; border: none; background: #7055E8; color: #fff; font-weight: 700; cursor: pointer; margin-top: 12px; }
+    button.lime { background: #C7F36B; color: #171725; }
+  </style>
+</head>
+<body>
+  <h2>KnowIQ? Figma Builder</h2>
+  <p>Creates all 12 Figma Pages, Light/Dark &amp; Age-Adaptive Variables, Auto Layout Component Variants, 104+ Mobile Screen Frames, and Connected Prototype Flows A–J inside this Figma file.</p>
+  <button class="lime" onclick="parent.postMessage({ pluginMessage: { type: 'build-all' } }, '*')">Generate Complete Design System</button>
+  <button onclick="parent.postMessage({ pluginMessage: { type: 'cancel' } }, '*')">Close</button>
+</body>
+</html>

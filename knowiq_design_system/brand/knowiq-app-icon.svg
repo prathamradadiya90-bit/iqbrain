@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none" id="KnowIQ_App_Icon">
+  <defs>
+    <linearGradient id="AppIconBg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7B61F2"/>
+      <stop offset="100%" stop-color="#563BD1"/>
+    </linearGradient>
+  </defs>
+  <rect id="Icon_Background" width="128" height="128" rx="30" fill="url(#AppIconBg)"/>
+  <circle id="Subtle_Orbit_Ring" cx="64" cy="64" r="46" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2" stroke-dasharray="6 6"/>
+  <g id="Curiosity_Mark">
+    <path id="Neural_Question_Stem" d="M40 50C40 34.5 51.5 25 65.5 25C80.5 25 90 34 90 46.5C90 57 82.5 62.8 73 67.4C66 70.8 64 74 64 81" stroke="#FAF9F5" stroke-width="11" stroke-linecap="round"/>
+    <circle id="Start_Synapse" cx="40" cy="50" r="6" fill="#C7F36B"/>
+    <circle id="Apex_Synapse" cx="65.5" cy="25" r="5" fill="#FF806B"/>
+    <circle id="Spark_Dot" cx="64" cy="99" r="8.5" fill="#C7F36B"/>
+  </g>
+</svg>

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "figma-variables-1.0",
+  "collections": [
+    {
+      "name": "KnowIQ Semantic Colors",
+      "modes": ["Light", "Dark"],
+      "variables": [
+        { "name": "brand/primary", "type": "COLOR", "valuesByMode": { "Light": "#7055E8", "Dark": "#8D75FF" } },
+        { "name": "brand/secondary", "type": "COLOR", "valuesByMode": { "Light": "#C7F36B", "Dark": "#BBE95A" } },
+        { "name": "brand/accent", "type": "COLOR", "valuesByMode": { "Light": "#FF806B", "Dark": "#FF9482" } },
+        { "name": "surface/canvas", "type": "COLOR", "valuesByMode": { "Light": "#FAF9F5", "Dark": "#171725" } },
+        { "name": "surface/card", "type": "COLOR", "valuesByMode": { "Light": "#FFFFFF", "Dark": "#202033" } },
+        { "name": "surface/subtle", "type": "COLOR", "valuesByMode": { "Light": "#F2F0E8", "Dark": "#282840" } },
+        { "name": "surface/elevated", "type": "COLOR", "valuesByMode": { "Light": "#FFFFFF", "Dark": "#2E2E48" } },
+        { "name": "text/primary", "type": "COLOR", "valuesByMode": { "Light": "#171725", "Dark": "#F7F6F2" } },
+        { "name": "text/secondary", "type": "COLOR", "valuesByMode": { "Light": "#52526B", "Dark": "#B8B7CC" } },
+        { "name": "text/muted", "type": "COLOR", "valuesByMode": { "Light": "#74748C", "Dark": "#8D8CA8" } },
+        { "name": "border/default", "type": "COLOR", "valuesByMode": { "Light": "#E4E1D6", "Dark": "#343452" } },
+        { "name": "status/success", "type": "COLOR", "valuesByMode": { "Light": "#178A5B", "Dark": "#4CD49A" } },
+        { "name": "status/warning", "type": "COLOR", "valuesByMode": { "Light": "#B86B0A", "Dark": "#F7B14D" } },
+        { "name": "status/error", "type": "COLOR", "valuesByMode": { "Light": "#CC333B", "Dark": "#FF6B72" } },
+        { "name": "status/info", "type": "COLOR", "valuesByMode": { "Light": "#2F66D0", "Dark": "#72A4FF" } }
+      ]
+    },
+    {
+      "name": "KnowIQ Age Adaptive",
+      "modes": ["Ages 3-4", "Ages 5-7", "Ages 8-12", "Ages 13-17", "Ages 18-35", "Ages 36-60", "Ages 60+"],
+      "variables": [
+        { "name": "a11y/touchTargetMin", "type": "FLOAT", "valuesByMode": { "Ages 3-4": 64, "Ages 5-7": 56, "Ages 8-12": 52, "Ages 13-17": 48, "Ages 18-35": 48, "Ages 36-60": 48, "Ages 60+": 60 } },
+        { "name": "type/fontScale", "type": "FLOAT", "valuesByMode": { "Ages 3-4": 1.18, "Ages 5-7": 1.12, "Ages 8-12": 1.06, "Ages 13-17": 1.0, "Ages 18-35": 1.0, "Ages 36-60": 1.04, "Ages 60+": 1.20 } },
+        { "name": "safety/parentManaged", "type": "BOOLEAN", "valuesByMode": { "Ages 3-4": true, "Ages 5-7": true, "Ages 8-12": true, "Ages 13-17": false, "Ages 18-35": false, "Ages 36-60": false, "Ages 60+": false } },
+        { "name": "challenge/timedEnabled", "type": "BOOLEAN", "valuesByMode": { "Ages 3-4": false, "Ages 5-7": false, "Ages 8-12": false, "Ages 13-17": true, "Ages 18-35": true, "Ages 36-60": true, "Ages 60+": false } }
+      ]
+    }
+  ]
+}

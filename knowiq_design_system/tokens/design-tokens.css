@@ -1,0 +1,91 @@
+:root {
+  /* Brand */
+  --kiq-violet: #7055E8;
+  --kiq-violet-hover: #5E43D6;
+  --kiq-violet-soft: #EFEAFF;
+  --kiq-lime: #C7F36B;
+  --kiq-lime-ink: #283D04;
+  --kiq-coral: #FF806B;
+  --kiq-coral-soft: #FFEBE7;
+  --kiq-cream: #FAF9F5;
+  --kiq-ink: #171725;
+  --kiq-lavender: #EAE5FF;
+  --kiq-blue: #4F7BE8;
+  --kiq-yellow: #F6C445;
+  --kiq-mint: #D7F5E6;
+
+  /* 4pt Spacing */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+
+  /* Radii */
+  --rad-xs: 6px;
+  --rad-sm: 10px;
+  --rad-md: 16px;
+  --rad-lg: 22px;
+  --rad-xl: 28px;
+  --rad-pill: 9999px;
+}
+
+[data-theme="light"] {
+  --bg-canvas: #FAF9F5;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F2F0E8;
+  --bg-elevated: #FFFFFF;
+  --primary: #7055E8;
+  --primary-soft: #EFEAFF;
+  --primary-ink: #FFFFFF;
+  --secondary: #C7F36B;
+  --secondary-ink: #283D04;
+  --accent: #FF806B;
+  --accent-soft: #FFEBE7;
+  --text-primary: #171725;
+  --text-secondary: #52526B;
+  --text-muted: #74748C;
+  --border-default: #E4E1D6;
+  --border-strong: #C8C4B4;
+  --success: #178A5B;
+  --success-bg: #E3F7EE;
+  --warning: #B86B0A;
+  --warning-bg: #FEF3DF;
+  --error: #CC333B;
+  --error-bg: #FDECEC;
+  --info: #2F66D0;
+  --info-bg: #E8F0FE;
+  --shadow-card: 0 2px 10px rgba(23, 23, 37, 0.04), 0 1px 2px rgba(23, 23, 37, 0.03);
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #171725;
+  --bg-surface: #202033;
+  --bg-subtle: #282840;
+  --bg-elevated: #2E2E48;
+  --primary: #8D75FF;
+  --primary-soft: #2D2654;
+  --primary-ink: #FFFFFF;
+  --secondary: #BBE95A;
+  --secondary-ink: #171725;
+  --accent: #FF9482;
+  --accent-soft: #3D262B;
+  --text-primary: #F7F6F2;
+  --text-secondary: #B8B7CC;
+  --text-muted: #8D8CA8;
+  --border-default: #343452;
+  --border-strong: #4A4A70;
+  --success: #4CD49A;
+  --success-bg: #18382C;
+  --warning: #F7B14D;
+  --warning-bg: #3B2D18;
+  --error: #FF6B72;
+  --error-bg: #3E1E24;
+  --info: #72A4FF;
+  --info-bg: #1E2D4D;
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.28);
+}
