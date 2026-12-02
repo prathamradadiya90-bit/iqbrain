@@ -3,8 +3,8 @@
   <g id="Board_Header" transform="translate(40,44)">
     <rect x="0" y="0" width="164" height="26" rx="13" fill="#7055E8" fill-opacity="0.16"/>
     <text x="14" y="17" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#7055E8">KNOWIQ? DESIGN SYSTEM</text>
-    <text id="Title" x="0" y="64" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="28" font-weight="800" fill="#171725">Variants · Interactive States Matrix</text>
-    <text id="Subtitle" x="0" y="92" font-family="Inter, sans-serif" font-size="14" fill="#52526B">Default, Hover, Pressed, Focus, Selected, Disabled, Error, Loading</text>
+    <text id="Title" x="0" y="64" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="28" font-weight="800" fill="#171725">Variants · Interactive States &amp; Theme Parity</text>
+    <text id="Subtitle" x="0" y="92" font-family="Inter, sans-serif" font-size="14" fill="#52526B">Default, Hover, Pressed, Focus, Disabled, Selected, Error, Loading</text>
   </g>
   <g id="Token_Preview_Grid" transform="translate(40,168)">
     <rect x="0" y="0" width="320" height="170" rx="18" fill="#FFFFFF" stroke="#E4E1D6"/>

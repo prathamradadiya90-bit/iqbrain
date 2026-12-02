@@ -5,29 +5,18 @@
     <rect x="149" y="11" width="92" height="22" rx="11" fill="#0F0F18"/>
     <text x="318" y="28" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#F7F6F2">5G · 94%</text>
   </g>
-  <g id="Header_Group" transform="translate(20,60)">
-    <rect width="122" height="26" rx="13" fill="#8D75FF" fill-opacity="0.15"/>
-    <text x="12" y="17" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#8D75FF">KnowIQ? · DARK</text>
-    <text id="Screen_Title" x="0" y="56" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="22" font-weight="800" fill="#F7F6F2">56 · Achievement Details</text>
-    <text id="Screen_Meta" x="0" y="80" font-family="Inter, sans-serif" font-size="12" fill="#B8B7CC">Pattern Explorer Badge</text>
+  <g id="Mascot_Or_Avatar" transform="translate(135,120)">
+    <rect width="120" height="120" rx="44" fill="#8D75FF"/>
+    <rect x="22" y="34" width="76" height="48" rx="22" fill="#171725"/>
+    <circle cx="46" cy="58" r="6" fill="#FAF9F5"/>
+    <circle cx="74" cy="58" r="6" fill="#FAF9F5"/>
+    <circle cx="60" cy="-8" r="7" fill="#C7F36B"/>
   </g>
-  <g id="Hero_Module" transform="translate(20,164)">
-    <rect width="350" height="190" rx="22" fill="#8D75FF"/>
-    <rect x="18" y="18" width="132" height="26" rx="13" fill="#C7F36B"/>
-    <text x="30" y="35" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#171725">Daily Mission · 2m</text>
-    <text x="18" y="78" font-family="Plus Jakarta Sans, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF">56 · Achievement Details</text>
-    <text x="18" y="102" font-family="Inter, sans-serif" font-size="12" fill="#EAE5FF">Pattern Explorer Badge</text>
-    <rect id="Primary_CTA" x="18" y="128" width="314" height="46" rx="15" fill="#C7F36B"/>
-    <text x="175" y="156" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="800" fill="#171725">Continue</text>
-  </g>
-  <g id="Secondary_Card" transform="translate(20,374)">
-    <rect width="350" height="150" rx="18" fill="#202033" stroke="#343452"/>
-    <text x="18" y="34" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#F7F6F2">Small challenges. Visible progress.</text>
-    <text x="18" y="56" font-family="Inter, sans-serif" font-size="12" fill="#B8B7CC">Editable layered vector artboard for Figma.</text>
-    <rect x="18" y="80" width="314" height="8" rx="4" fill="#343452"/>
-    <rect x="18" y="80" width="224" height="8" rx="4" fill="#8D75FF"/>
-    <rect x="18" y="106" width="118" height="26" rx="13" fill="#FF806B" fill-opacity="0.18"/>
-    <text x="32" y="123" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#FF806B">6-Day Habit</text>
+  <g id="Copy_Group" transform="translate(24,274)">
+    <text x="171" y="28" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="23" font-weight="800" fill="#F7F6F2">56 · Achievement Details</text>
+    <text x="171" y="56" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" fill="#B8B7CC">Pattern Explorer Badge</text>
+    <rect x="0" y="140" width="342" height="50" rx="15" fill="#8D75FF"/>
+    <text x="171" y="170" text-anchor="middle" font-family="Inter, sans-serif" font-size="15" font-weight="800" fill="#FFFFFF">Continue</text>
   </g>
   <g id="Bottom_Navigation" transform="translate(0,770)">
     <rect width="390" height="74" fill="#202033" stroke="#343452"/>

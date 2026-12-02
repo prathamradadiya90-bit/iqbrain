@@ -4,7 +4,7 @@
     <rect x="0" y="0" width="164" height="26" rx="13" fill="#8D75FF" fill-opacity="0.16"/>
     <text x="14" y="17" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#8D75FF">KNOWIQ? DESIGN SYSTEM</text>
     <text id="Title" x="0" y="64" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="28" font-weight="800" fill="#F7F6F2">Components · Buttons, Inputs &amp; Controls</text>
-    <text id="Subtitle" x="0" y="92" font-family="Inter, sans-serif" font-size="14" fill="#B8B7CC">Primary, Lime, Secondary, Tertiary, Destructive, FAB, Inputs, Toggles, Rings</text>
+    <text id="Subtitle" x="0" y="92" font-family="Inter, sans-serif" font-size="14" fill="#B8B7CC">6 Buttons · 4 Inputs · Checkbox/Radio/Toggle/Slider · Progress &amp; Dual Identity</text>
   </g>
   <g id="Token_Preview_Grid" transform="translate(40,168)">
     <rect x="0" y="0" width="320" height="170" rx="18" fill="#202033" stroke="#343452"/>

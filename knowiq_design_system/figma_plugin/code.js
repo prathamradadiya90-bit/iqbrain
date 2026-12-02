@@ -139,16 +139,35 @@ figma.ui.onmessage = async (msg) => {
       });
     }
 
-    // Wire sequential prototype transitions on Onboarding (Flow A)
-    const flowA = ['04', '05', '06', '07', '08', '09', '10', '11', '14', '16', '17', '18', '19', '20', '22'];
-    for (let i = 0; i < flowA.length - 1; i++) {
-      const src = createdFrames[flowA[i]];
-      const dst = createdFrames[flowA[i + 1]];
-      if (src && dst) {
-        src.reactions = [{
-          action: { type: 'NODE', destinationId: dst.id, navigation: 'NAVIGATE', transition: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.25 } },
-          trigger: { type: 'ON_CLICK' }
-        }];
+    // Wire ALL 10 Prototype Flows (Flow A through Flow J)
+    const flows = [
+      ['04', '05', '06', '07', '08', '09', '10', '11', '14', '16', '17', '18', '19', '20', '22'], // Flow A
+      ['22', '39', '40', '42', '46', '49'], // Flow B
+      ['22', '26', '27', '40', '46'], // Flow C
+      ['22', '49', '72', '56', '68'], // Flow D
+      ['61', '62', '63', '64', '61'], // Flow E
+      ['74', '75', '76', '22'], // Flow F
+      ['61', '78', '61'], // Flow G
+      ['84', '85', '87', '88'], // Flow H
+      ['22', '89', '90', '91'], // Flow I
+      ['43', '93', '94', '95', '96'] // Flow J
+    ];
+    for (const seq of flows) {
+      for (let i = 0; i < seq.length - 1; i++) {
+        const src = createdFrames[seq[i]];
+        const dst = createdFrames[seq[i + 1]];
+        if (src && dst) {
+          const existing = src.reactions || [];
+          if (!existing.some(r => r.action && r.action.destinationId === dst.id)) {
+            src.reactions = [
+              ...existing,
+              {
+                action: { type: 'NODE', destinationId: dst.id, navigation: 'NAVIGATE', transition: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.25 } },
+                trigger: { type: 'ON_CLICK' }
+              }
+            ];
+          }
+        }
       }
     }
 

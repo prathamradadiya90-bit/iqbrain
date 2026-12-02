@@ -5,29 +5,25 @@
     <rect x="149" y="11" width="92" height="22" rx="11" fill="#0F0F18"/>
     <text x="318" y="28" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#F7F6F2">5G · 94%</text>
   </g>
-  <g id="Header_Group" transform="translate(20,60)">
-    <rect width="122" height="26" rx="13" fill="#8D75FF" fill-opacity="0.15"/>
-    <text x="12" y="17" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#8D75FF">KnowIQ? · DARK</text>
-    <text id="Screen_Title" x="0" y="56" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="22" font-weight="800" fill="#F7F6F2">74 · Settings Overview</text>
-    <text id="Screen_Meta" x="0" y="80" font-family="Inter, sans-serif" font-size="12" fill="#B8B7CC">Complete Architecture (A-K)</text>
+  <g id="Screen_Header" transform="translate(20,60)">
+    <text x="0" y="30" font-family="Plus Jakarta Sans, sans-serif" font-size="22" font-weight="800" fill="#F7F6F2">74 · Settings Overview</text>
+    <text x="0" y="54" font-family="Inter, sans-serif" font-size="12" fill="#B8B7CC">Complete Architecture (A-K)</text>
   </g>
-  <g id="Hero_Module" transform="translate(20,164)">
-    <rect width="350" height="190" rx="22" fill="#8D75FF"/>
-    <rect x="18" y="18" width="132" height="26" rx="13" fill="#C7F36B"/>
-    <text x="30" y="35" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#171725">Daily Mission · 2m</text>
-    <text x="18" y="78" font-family="Plus Jakarta Sans, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF">74 · Settings Overview</text>
-    <text x="18" y="102" font-family="Inter, sans-serif" font-size="12" fill="#EAE5FF">Complete Architecture (A-K)</text>
-    <rect id="Primary_CTA" x="18" y="128" width="314" height="46" rx="15" fill="#C7F36B"/>
-    <text x="175" y="156" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="800" fill="#171725">Continue</text>
-  </g>
-  <g id="Secondary_Card" transform="translate(20,374)">
-    <rect width="350" height="150" rx="18" fill="#202033" stroke="#343452"/>
-    <text x="18" y="34" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#F7F6F2">Small challenges. Visible progress.</text>
-    <text x="18" y="56" font-family="Inter, sans-serif" font-size="12" fill="#B8B7CC">Editable layered vector artboard for Figma.</text>
-    <rect x="18" y="80" width="314" height="8" rx="4" fill="#343452"/>
-    <rect x="18" y="80" width="224" height="8" rx="4" fill="#8D75FF"/>
-    <rect x="18" y="106" width="118" height="26" rx="13" fill="#FF806B" fill-opacity="0.18"/>
-    <text x="32" y="123" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#FF806B">6-Day Habit</text>
+  <g id="Content_Rows" transform="translate(20,136)">
+    <rect y="0" width="350" height="72" rx="16" fill="#202033" stroke="#343452"/>
+    <rect x="14" y="16" width="40" height="40" rx="12" fill="#8D75FF" fill-opacity="0.16"/>
+    <text x="66" y="34" font-family="Inter, sans-serif" font-size="13.5" font-weight="700" fill="#F7F6F2">Primary Module Item</text>
+    <text x="66" y="53" font-family="Inter, sans-serif" font-size="11.5" fill="#B8B7CC">Age-adaptive &amp; accessible</text>
+    <rect y="84" width="350" height="72" rx="16" fill="#202033" stroke="#343452"/>
+    <rect x="14" y="100" width="40" height="40" rx="12" fill="#C7F36B" fill-opacity="0.45"/>
+    <text x="66" y="118" font-family="Inter, sans-serif" font-size="13.5" font-weight="700" fill="#F7F6F2">Secondary Configuration</text>
+    <text x="66" y="137" font-family="Inter, sans-serif" font-size="11.5" fill="#B8B7CC">Editable Figma vector group</text>
+    <rect y="168" width="350" height="72" rx="16" fill="#202033" stroke="#343452"/>
+    <rect x="14" y="184" width="40" height="40" rx="12" fill="#FF806B" fill-opacity="0.22"/>
+    <text x="66" y="202" font-family="Inter, sans-serif" font-size="13.5" font-weight="700" fill="#F7F6F2">Honest Non-Clinical Guidance</text>
+    <text x="66" y="221" font-family="Inter, sans-serif" font-size="11.5" fill="#B8B7CC">Clear contrast &amp; 48dp+ touch targets</text>
+    <rect y="264" width="350" height="48" rx="15" fill="#8D75FF"/>
+    <text x="175" y="293" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">Confirm Action</text>
   </g>
   <g id="Bottom_Navigation" transform="translate(0,770)">
     <rect width="390" height="74" fill="#202033" stroke="#343452"/>

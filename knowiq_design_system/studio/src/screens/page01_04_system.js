@@ -1,6 +1,6 @@
 import { AGE_MODES, COLOR_SWATCHES, SKILLS } from '../data/tokens.js';
 import { renderAppIconSvg, renderAvatar, renderIcon, renderLogoSvg, renderMascotSvg, renderUserPhoto } from '../components/svgBrand.js';
-import { renderProgressRing } from '../components/dsLibrary.js';
+import { renderBottomNav, renderProgressRing, renderTopNav } from '../components/dsLibrary.js';
 
 export function getPage01Artboards(ctx) {
   return [
@@ -79,7 +79,7 @@ export function getPage01Artboards(ctx) {
     },
     {
       id: '03-mascot-expressions',
-      title: '03 · Quo Mascot — 8 Expressive States',
+      title: '03 · Quo Mascot — 8 Expressive States & Brand Voice',
       wide: true,
       meta: 'Brand Identity · Original Mascot "Quo" · 8 Emotional & Instructional States',
       html: `<div class="ds-board" data-theme="${ctx.theme}">
@@ -127,10 +127,10 @@ export function getPage02Artboards(ctx) {
         <div class="ds-grid-4">
           ${COLOR_SWATCHES.map(c => `
             <div class="m-card" style="padding:12px;">
-              <div style="height:56px;border-radius:12px;background:${c.hex};border:1px solid var(--border-default);margin-bottom:10px;"></div>
+              <div style="height:52px;border-radius:12px;background:${c.hex};border:1px solid var(--border-default);margin-bottom:8px;"></div>
               <strong style="font-size:13px;display:block;">${c.name}</strong>
               <span style="font-family:monospace;font-size:11px;color:var(--primary);font-weight:700;">${c.hex}</span>
-              <p class="m-small" style="margin-top:4px;">${c.role}</p>
+              <p class="m-small" style="margin-top:3px;">${c.role}</p>
             </div>
           `).join('')}
         </div>
@@ -138,42 +138,41 @@ export function getPage02Artboards(ctx) {
     },
     {
       id: 'fnd-typography',
-      title: 'Foundations · Typography Hierarchy & 4pt Spacing',
+      title: 'Foundations · All 12 Type Roles, 4pt Spacing, Grid, Motion & Illustration',
       wide: true,
-      meta: 'Page 02 · 12 Type Roles + 4px Grid Scale + Radii + Elevation',
+      meta: 'Page 02 · Complete 12-Step Type Hierarchy + 4px Grid + Responsive Safe Areas + Motion Rules',
       html: `<div class="ds-board" data-theme="${ctx.theme}">
         <div class="ds-grid-2">
           <div class="m-card">
-            <span class="m-label">TYPE HIERARCHY · PLUS JAKARTA SANS & INTER</span>
-            <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px;">
-              <div><span class="m-small">Display · 32/38 · 800</span><div style="font-size:28px;font-weight:800;line-height:1.15;">Small challenges.</div></div>
-              <div><span class="m-small">Heading 1 · 26/32 · 800</span><div style="font-size:22px;font-weight:800;">Visible progress every day</div></div>
-              <div><span class="m-small">Heading 2 · 22/28 · 700</span><div style="font-size:18px;font-weight:700;">Ten cognitive practice fields</div></div>
-              <div><span class="m-small">Heading 3 · 18/24 · 700</span><div style="font-size:16px;font-weight:700;">Logical Reasoning · Level 4</div></div>
-              <div><span class="m-small">Body Regular · 15/22 · 400</span><div style="font-size:14px;color:var(--text-secondary);">Honest tracking compared only with your own past sessions.</div></div>
-              <div><span class="m-small">Numeric Display · 28/32 · 800</span><div style="font-size:26px;font-weight:800;color:var(--primary);">1,240 XP · 84%</div></div>
+            <span class="m-label">ALL 12 TYPOGRAPHY ROLES</span>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
+              <div><span class="m-small">1. Display · 32/38 · 800</span><div style="font-size:24px;font-weight:800;">Explore</div></div>
+              <div><span class="m-small">2. Heading 1 · 26/32 · 800</span><div style="font-size:20px;font-weight:800;">Daily Focus</div></div>
+              <div><span class="m-small">3. Heading 2 · 22/28 · 700</span><div style="font-size:17px;font-weight:700;">10 Skill Fields</div></div>
+              <div><span class="m-small">4. Heading 3 · 18/24 · 700</span><div style="font-size:15px;font-weight:700;">Logic Level 4</div></div>
+              <div><span class="m-small">5. Section Title · 15/20 · 700</span><div style="font-size:14px;font-weight:700;">Recommended</div></div>
+              <div><span class="m-small">6. Body Large · 17/25 · 500</span><div style="font-size:15px;font-weight:500;">Calm pacing</div></div>
+              <div><span class="m-small">7. Body Regular · 15/22 · 400</span><div style="font-size:13px;">Honest personal growth.</div></div>
+              <div><span class="m-small">8. Body Small · 13/18 · 400</span><div style="font-size:12px;color:var(--text-secondary);">2m avg session</div></div>
+              <div><span class="m-small">9. Caption · 12/16 · 500</span><div style="font-size:11px;color:var(--text-muted);">Sample data</div></div>
+              <div><span class="m-small">10. Label · 11/14 · 700</span><div style="font-size:10px;font-weight:800;letter-spacing:0.06em;">DAILY MISSION</div></div>
+              <div><span class="m-small">11. Button Text · 15/20 · 700</span><div style="font-size:13px;font-weight:700;color:var(--primary);">Start Workout</div></div>
+              <div><span class="m-small">12. Numeric · 28/32 · 800</span><div style="font-size:22px;font-weight:800;color:var(--primary);">1,240 XP</div></div>
             </div>
           </div>
-          <div style="display:flex;flex-direction:column;gap:16px;">
+          <div style="display:flex;flex-direction:column;gap:12px;">
             <div class="m-card">
-              <span class="m-label">4-POINT SPACING SCALE</span>
-              <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
-                ${[4, 8, 12, 16, 20, 24, 32, 48].map(sp => `
-                  <div style="display:flex;align-items:center;gap:12px;">
-                    <span style="width:46px;font-family:monospace;font-size:11px;font-weight:700;">${sp}px</span>
-                    <div style="height:10px;width:${sp * 4}px;background:var(--primary);border-radius:4px;"></div>
-                  </div>
-                `).join('')}
+              <span class="m-label">4PT SPACING & RESPONSIVE GRIDS</span>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+                ${[4, 8, 12, 16, 20, 24, 32, 40, 48, 64].map(sp => `<span class="m-pill m-pill-neutral">${sp}px</span>`).join('')}
               </div>
+              <p class="m-small" style="margin-top:8px;">4-column mobile grid · 20px side margins · 12px gutter · Safe-area top 38px / bottom 34px across 320px, 390px, and 412px widths.</p>
             </div>
             <div class="m-card">
-              <span class="m-label">RADII & ACCESSIBILITY TOKENS</span>
-              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
-                ${[['XS', '6px'], ['SM', '10px'], ['MD', '16px'], ['LG', '22px'], ['XL', '28px'], ['Pill', '999px']].map(([n, r]) => `
-                  <div style="padding:8px 12px;border-radius:${r};background:var(--bg-subtle);border:1px solid var(--border-default);font-size:11px;font-weight:700;">${n} · ${r}</div>
-                `).join('')}
-              </div>
-              <p class="m-small" style="margin-top:10px;">Min Touch Target: 48dp default · 56dp children · 60dp Comfort 60+ · 64dp Preschool. Motion honors reduced-motion automatically.</p>
+              <span class="m-label">ELEVATION, ILLUSTRATION & MOTION</span>
+              <p class="m-small" style="margin-top:6px;"><strong>Elevation:</strong> Hairline 1px borders + soft 2px/12px shadows (zero heavy glassmorphism).</p>
+              <p class="m-small" style="margin-top:4px;"><strong>Illustration:</strong> Clean geometric primitives with 2px ink accents + restrained palette.</p>
+              <p class="m-small" style="margin-top:4px;"><strong>Motion:</strong> 180–240ms ease-out transitions; auto-disabled when Reduced Motion or Comfort 60+ is active.</p>
             </div>
           </div>
         </div>
@@ -181,9 +180,9 @@ export function getPage02Artboards(ctx) {
     },
     {
       id: 'fnd-icons',
-      title: 'Foundations · Unified Iconography System',
+      title: 'Foundations · Unified Iconography System (40+ Icons)',
       wide: true,
-      meta: 'Page 02 · 2px Stroke, Rounded Cap & Join · 10 Skill Icons + Core App Icons',
+      meta: 'Page 02 · 24×24 Grid · 2px Stroke · 10 Skill Icons + Navigation & Utility Icons',
       html: `<div class="ds-board" data-theme="${ctx.theme}">
         <span class="m-label">ICONOGRAPHY · 24×24 GRID · 2PX STROKE</span>
         <h2 class="m-h1" style="margin:6px 0 18px;">Coherent Skill & System Icons</h2>
@@ -201,7 +200,7 @@ export function getPage02Artboards(ctx) {
           `).join('')}
         </div>
         <div class="m-card" style="margin-top:16px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
-          ${['home', 'skills', 'progress', 'rewards', 'profile', 'bell', 'flame', 'spark', 'bolt', 'check', 'close', 'search', 'lock', 'shield', 'sliders', 'share', 'volume', 'mic', 'eye', 'sun', 'moon', 'users', 'camera', 'image', 'help', 'refresh', 'clock', 'star', 'coach'].map(ic => `
+          ${['home', 'skills', 'progress', 'rewards', 'profile', 'bell', 'flame', 'spark', 'bolt', 'check', 'close', 'arrowRight', 'arrowLeft', 'chevronRight', 'search', 'lock', 'shield', 'sliders', 'share', 'volume', 'mic', 'eye', 'sun', 'moon', 'users', 'camera', 'image', 'help', 'refresh', 'clock', 'star', 'coach'].map(ic => `
             <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:58px;">
               <div class="m-icon-btn" style="width:38px;height:38px;">${renderIcon(ic, 18)}</div>
               <span class="m-small" style="font-size:10px;">${ic}</span>
@@ -217,27 +216,27 @@ export function getPage03Artboards(ctx) {
   return [
     {
       id: 'cmp-library-1',
-      title: 'Components · Buttons, Inputs, Controls & Indicators',
+      title: 'Components · Buttons, Inputs, Selection Controls & Progress',
       wide: true,
-      meta: 'Page 03 · Reusable Figma Components · Auto Layout Ready',
+      meta: 'Page 03 · All 6 Buttons, Text/Password/Search/Dropdown, Checkbox/Radio/Toggle/Slider, Bars & Rings',
       html: `<div class="ds-board" data-theme="${ctx.theme}">
-        <span class="m-label">PAGE 03 · REUSABLE COMPONENT LIBRARY</span>
-        <h2 class="m-h1" style="margin:6px 0 18px;">Core Interactive Primitives</h2>
+        <span class="m-label">PAGE 03 · REUSABLE COMPONENT LIBRARY (PART 1)</span>
+        <h2 class="m-h1" style="margin:6px 0 18px;">Buttons, Inputs, Controls & Progress Indicators</h2>
         <div class="ds-grid-3">
-          <div class="m-card" style="display:flex;flex-direction:column;gap:10px;">
-            <span class="m-label">Buttons & FAB</span>
-            <button class="m-btn m-btn-primary">Primary Action</button>
+          <div class="m-card" style="display:flex;flex-direction:column;gap:9px;">
+            <span class="m-label">All 6 Button Types</span>
+            <button class="m-btn m-btn-primary">Primary Button</button>
             <button class="m-btn m-btn-lime">Fresh Lime CTA</button>
-            <button class="m-btn m-btn-secondary">Secondary Surface</button>
-            <button class="m-btn m-btn-tertiary">Tertiary Text Link</button>
-            <button class="m-btn m-btn-danger">Destructive Action</button>
+            <button class="m-btn m-btn-secondary">Secondary Button</button>
+            <button class="m-btn m-btn-tertiary">Tertiary Button</button>
+            <button class="m-btn m-btn-danger">Destructive Button</button>
             <div style="display:flex;gap:10px;align-items:center;">
               <button class="m-icon-btn">${renderIcon('bell', 18)}</button>
               <button class="m-icon-btn" style="background:var(--primary);color:#fff;border-radius:999px;">${renderIcon('spark', 18, '#C7F36B')}</button>
-              <span class="m-small">Icon Button + FAB</span>
+              <span class="m-small">Icon Button & Floating Action Button</span>
             </div>
           </div>
-          <div class="m-card" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="m-card" style="display:flex;flex-direction:column;gap:9px;">
             <span class="m-label">Inputs & Form Controls</span>
             <input class="m-input" value="Maya Lin" aria-label="Text input" />
             <input class="m-input" type="password" value="••••••••••" aria-label="Password input" />
@@ -245,33 +244,35 @@ export function getPage03Artboards(ctx) {
               <input class="m-input" style="padding-left:36px;" placeholder="Search 10 thinking skills…" />
               <span style="position:absolute;left:12px;top:14px;opacity:0.6;">${renderIcon('search', 16)}</span>
             </div>
-            <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 0;">
-              <span style="font-size:13px;font-weight:600;">Audio Guidance</span>
+            <select class="m-input" aria-label="Dropdown"><option>Dropdown · Daily Goal: 2 min</option></select>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span class="m-pill m-pill-violet">${renderIcon('check', 13)} Checkbox</span>
+              <span class="m-pill m-pill-neutral">◉ Radio</span>
               <button class="m-toggle on" aria-label="Toggle"></button>
             </div>
-            <div style="display:flex;align-items:center;gap:12px;">
-              <span class="m-pill m-pill-violet">${renderIcon('check', 13)} Checked</span>
-              <span class="m-pill m-pill-neutral">○ Radio On</span>
-            </div>
-            <input type="range" min="1" max="5" value="3" style="accent-color:#7055E8;" />
+            <input type="range" min="1" max="5" value="3" style="accent-color:#7055E8;" aria-label="Slider" />
           </div>
-          <div class="m-card" style="display:flex;flex-direction:column;gap:12px;">
-            <span class="m-label">Progress, Badges & Identity</span>
-            <div style="display:flex;align-items:center;gap:14px;">
-              ${renderProgressRing(78, 62, '#7055E8')}
-              ${renderProgressRing(92, 62, '#178A5B', '2:10')}
+          <div class="m-card" style="display:flex;flex-direction:column;gap:11px;">
+            <span class="m-label">Progress, Indicators & Dual Identity</span>
+            <div style="display:flex;align-items:center;gap:12px;">
+              ${renderProgressRing(78, 58, '#7055E8')}
+              ${renderProgressRing(92, 58, '#178A5B', '8/10')}
               <div>
-                <div class="m-pill m-pill-coral">${renderIcon('flame', 14)} 6-Day Streak</div>
-                <div class="m-pill m-pill-lime" style="margin-top:6px;">${renderIcon('bolt', 14)} 1,240 XP · Lvl 7</div>
+                <div class="m-pill m-pill-coral">${renderIcon('flame', 13)} 6-Day Streak</div>
+                <div class="m-pill m-pill-lime" style="margin-top:5px;">${renderIcon('bolt', 13)} 1,240 XP · Lvl 7</div>
               </div>
             </div>
             <div class="m-progress-track"><div class="m-progress-fill" style="width:74%;"></div></div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <span class="m-pill m-pill-neutral">${renderIcon('clock', 12)} 0:24 Timer</span>
+              <span class="m-pill m-pill-violet">Q 2 / 5 Counter</span>
+            </div>
             <div style="display:flex;align-items:center;gap:12px;">
-              ${renderAvatar(ctx.user.avatar, 44)}
-              ${renderUserPhoto(44, ctx.user.photo)}
+              ${renderAvatar(ctx.user.avatar, 42)}
+              ${renderUserPhoto(42, ctx.user.photo)}
               <div>
-                <strong style="font-size:13px;display:block;">Dual Identity</strong>
-                <span class="m-small">Avatar & User Photo</span>
+                <strong style="font-size:13px;display:block;">Avatar & User Photo</strong>
+                <span class="m-small">Consistent Identity Pair</span>
               </div>
             </div>
           </div>
@@ -280,38 +281,62 @@ export function getPage03Artboards(ctx) {
     },
     {
       id: 'cmp-library-2',
-      title: 'Components · Cards, Navigation, Modals & Feedback',
+      title: 'Components · All 6 Card Types, Nav, Tabs, Overlays & States',
       wide: true,
-      meta: 'Page 03 · Skill Card, Mission Card, Bottom Nav, Toast, Tooltip & Dialog',
+      meta: 'Page 03 · Skill, Challenge, Daily Mission, Achievement, Reward & Profile Cards + Nav/Modal/Sheet/Tooltip/Toast/Celebration',
       html: `<div class="ds-board" data-theme="${ctx.theme}">
-        <span class="m-label">COMPONENTS · CARDS, NAVIGATION & OVERLAYS</span>
+        <span class="m-label">COMPONENTS · CARDS, NAVIGATION, OVERLAYS & FEEDBACK (PART 2)</span>
         <div class="ds-grid-3" style="margin-top:14px;">
-          <div class="m-card-hero">
-            <span class="m-pill m-pill-lime">Daily Mission · 2 min</span>
-            <h3 class="m-h2" style="margin:10px 0 4px;color:#fff;">3-Skill Quick Workout</h3>
-            <p style="margin:0 0 12px;font-size:12px;opacity:0.9;">Logic, Patterns & Working Memory</p>
-            <button class="m-btn m-btn-lime">Start Workout</button>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="m-card-hero">
+              <span class="m-pill m-pill-lime">Daily Mission Card · 2m</span>
+              <h3 class="m-h3" style="margin:8px 0 4px;color:#fff;">3-Skill Quick Mix</h3>
+              <button class="m-btn m-btn-lime" style="min-height:38px;">Start Workout</button>
+            </div>
+            <div class="m-card" style="padding:12px;">
+              <strong style="font-size:13px;">Skill Card · Pattern Recognition</strong>
+              <div class="m-progress-track" style="margin-top:8px;"><div class="m-progress-fill" style="width:81%;background:#0E9B8A;"></div></div>
+            </div>
+            <div class="m-card" style="padding:12px;">
+              <strong style="font-size:13px;">Challenge Card · Q 2 of 3</strong>
+              <p class="m-small" style="margin-top:3px;">4, 9, 19, 39, [ ? ]</p>
+            </div>
           </div>
-          <div class="m-card">
-            <div style="display:flex;align-items:center;justify-content:space-between;">
-              <div style="display:flex;align-items:center;gap:10px;">
-                <div style="width:40px;height:40px;border-radius:12px;background:#EFEAFF;display:flex;align-items:center;justify-content:center;">${renderIcon('logic', 20, '#7055E8')}</div>
-                <div><strong style="font-size:14px;">Logical Reasoning</strong><div class="m-small">Level 4 · 82% accuracy</div></div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="m-card" style="display:flex;align-items:center;gap:10px;padding:12px;">
+              <span class="m-pill m-pill-lime">${renderIcon('star', 15)}</span>
+              <div><strong style="font-size:13px;">Achievement Card</strong><div class="m-small">Pattern Explorer · Unlocked</div></div>
+            </div>
+            <div class="m-card-lime" style="padding:12px;display:flex;justify-content:space-between;align-items:center;">
+              <div><strong style="font-size:13px;">Reward Card · +65 XP</strong><div style="font-size:11px;color:#283D04;">Celebration Banner</div></div>
+              ${renderMascotSvg('celebrating', 42)}
+            </div>
+            <div class="m-card" style="display:flex;align-items:center;gap:10px;padding:12px;">
+              ${renderAvatar(ctx.user.avatar, 38)}
+              <div><strong style="font-size:13px;">Profile Card · Maya Lin</strong><div class="m-small">Level 7 · 6d Streak</div></div>
+            </div>
+            <div class="m-card" style="padding:0;overflow:hidden;">
+              ${renderTopNav('Top Navigation', '22', '<span class="m-pill m-pill-violet">Tab</span>')}
+              ${renderBottomNav('home')}
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="m-card" style="padding:10px 12px;">
+              <div style="display:flex;gap:6px;margin-bottom:8px;">
+                <span class="m-pill m-pill-violet">Tabs: Week</span>
+                <span class="m-pill m-pill-neutral">Month</span>
+                <span class="m-pill m-pill-neutral">All</span>
               </div>
-              <span class="m-pill m-pill-violet">74%</span>
+              <div style="padding:8px 10px;border-radius:10px;background:#171725;color:#fff;font-size:11px;">Tooltip: Untimed mode stays gentle.</div>
             </div>
-            <div class="m-progress-track" style="margin-top:12px;"><div class="m-progress-fill" style="width:74%;"></div></div>
-          </div>
-          <div class="m-card" style="display:flex;flex-direction:column;gap:10px;">
-            <div style="padding:10px 12px;border-radius:12px;background:var(--success-bg);color:var(--success);font-size:12px;font-weight:700;display:flex;align-items:center;gap:8px;">
-              ${renderIcon('check', 16)} Toast: Saved your reminder preferences.
-            </div>
-            <div style="padding:12px;border-radius:14px;background:var(--bg-subtle);border:1px solid var(--border-default);">
-              <strong style="font-size:12px;">Confirmation Dialog</strong>
-              <p class="m-small" style="margin:4px 0 8px;">Pause this workout? Your current progress will be saved.</p>
-              <div style="display:flex;gap:8px;">
-                <button class="m-btn m-btn-secondary" style="min-height:34px;font-size:12px;">Keep Going</button>
-                <button class="m-btn m-btn-primary" style="min-height:34px;font-size:12px;">Save & Exit</button>
+            <div style="padding:10px 12px;border-radius:12px;background:var(--success-bg);color:var(--success);font-size:12px;font-weight:700;">Toast: Saved reminder preferences.</div>
+            <div class="m-card" style="padding:12px;">
+              <strong style="font-size:12px;">Notification · Modal · Bottom Sheet</strong>
+              <p class="m-small" style="margin:4px 0 8px;">Your next 2-minute challenge is ready whenever you are.</p>
+              <div style="display:flex;gap:6px;">
+                <span class="m-pill m-pill-neutral">Loading</span>
+                <span class="m-pill m-pill-coral">Error</span>
+                <span class="m-pill m-pill-lime">Success</span>
               </div>
             </div>
           </div>
@@ -325,12 +350,12 @@ export function getPage04Artboards(ctx) {
   return [
     {
       id: 'var-states',
-      title: 'Variants · Interactive Component States',
+      title: 'Variants · Interactive States & Light/Dark Theme Parity',
       wide: true,
-      meta: 'Page 04 · Default, Hover, Pressed, Focus, Disabled, Selected, Error & Loading',
+      meta: 'Page 04 · Default, Hover, Pressed, Focus, Disabled, Selected, Error, Loading + Theme Parity',
       html: `<div class="ds-board" data-theme="${ctx.theme}">
         <span class="m-label">PAGE 04 · COMPONENT STATES MATRIX</span>
-        <h2 class="m-h1" style="margin:6px 0 18px;">Every Interactive State Defined</h2>
+        <h2 class="m-h1" style="margin:6px 0 18px;">Interactive States & Theme Variants</h2>
         <div class="ds-grid-4">
           ${[
             ['Default', 'background:var(--primary);color:#fff;', 'Tap to continue'],
@@ -349,13 +374,25 @@ export function getPage04Artboards(ctx) {
             </div>
           `).join('')}
         </div>
+        <div class="ds-grid-2" style="margin-top:16px;">
+          <div class="m-card" style="background:#FAF9F5;color:#171725;border-color:#E4E1D6;">
+            <span class="m-label" style="color:#52526B;">Light Mode Card Variant</span>
+            <h3 style="margin:6px 0;">Warm Cream #FAF9F5 + Pure Surface</h3>
+            <span style="font-size:12px;color:#52526B;">High contrast 16.5:1 primary ink</span>
+          </div>
+          <div class="m-card" style="background:#171725;color:#F7F6F2;border-color:#343452;">
+            <span class="m-label" style="color:#B8B7CC;">Dark Mode Card Variant</span>
+            <h3 style="margin:6px 0;">Deep Ink #171725 + Elevated #202033</h3>
+            <span style="font-size:12px;color:#B8B7CC;">Tuned #8D75FF accent · zero neon glare</span>
+          </div>
+        </div>
       </div>`
     },
     {
       id: 'var-age-matrix',
-      title: 'Variants · 7 Age-Adaptive Design Rules',
+      title: 'Variants · 7 Age-Adaptive Modes & Live Layout Comparison',
       wide: true,
-      meta: 'Page 04 · Adaptive Typography, Touch Targets, Density, Timers & Child Safety',
+      meta: 'Page 04 · Adapted Typography, Touch Targets, Audio Support, Pacing & Child Safety',
       html: `<div class="ds-board" data-theme="${ctx.theme}">
         <span class="m-label">AGE-ADAPTIVE DESIGN SYSTEM · ALL 7 BANDS</span>
         <h2 class="m-h1" style="margin:6px 0 16px;">One Brand, Seven Thoughtfully Adapted Experiences</h2>
@@ -375,6 +412,23 @@ export function getPage04Artboards(ctx) {
               </div>
             </div>
           `).join('')}
+        </div>
+        <div class="ds-grid-3" style="margin-top:16px;">
+          <div class="m-card" style="border:2px solid #FF806B;">
+            <span class="m-pill m-pill-coral">Preschool (3–4) Adaptation</span>
+            <h3 style="font-size:18px;margin:8px 0;">Tap the green circle!</h3>
+            <button class="m-btn m-btn-lime" style="min-height:64px;font-size:17px;">${renderIcon('volume', 20)} Listen & Tap</button>
+          </div>
+          <div class="m-card" style="border:2px solid #7055E8;">
+            <span class="m-pill m-pill-violet">Young Adult (18–35) Adaptation</span>
+            <h3 style="font-size:16px;margin:8px 0;">Balanced 3-Skill Daily Mix</h3>
+            <button class="m-btn m-btn-primary" style="min-height:48px;font-size:15px;">Start 2m Session</button>
+          </div>
+          <div class="m-card" style="border:2px solid #178A5B;">
+            <span class="m-pill m-pill-lime">Comfort 60+ Adaptation</span>
+            <h3 style="font-size:19px;margin:8px 0;">Unhurried Daily Practice</h3>
+            <button class="m-btn m-btn-primary" style="min-height:60px;font-size:17px;">Begin Calm Session</button>
+          </div>
         </div>
       </div>`
     }

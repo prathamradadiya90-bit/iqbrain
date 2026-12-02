@@ -1,6 +1,51 @@
-import { AGE_MODES, SKILLS } from '../data/tokens.js';
+import { AGE_MODES, SHARE_TEMPLATES, SKILLS } from '../data/tokens.js';
 import { phoneShell, renderIdentity, renderProgressRing, renderTopNav } from '../components/dsLibrary.js';
 import { renderIcon, renderLogoSvg, renderMascotSvg } from '../components/svgBrand.js';
+
+function renderSkillVisualWidget(ctx, activeSkill) {
+  if (activeSkill.id === 'memory') {
+    const picked = ctx.memoryTiles || [0, 4];
+    return `<div class="m-card" style="padding:12px;">
+      <span class="m-small" style="display:block;margin-bottom:8px;">Tap 3 firefly tiles in sequence (${picked.length}/3):</span>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+        ${Array.from({ length: 9 }, (_, i) => {
+          const on = picked.includes(i);
+          return `<button data-proto-memtile="${i}" style="height:44px;border-radius:10px;border:1.5px solid ${on ? 'var(--primary)' : 'var(--border-default)'};background:${on ? 'var(--primary)' : 'var(--bg-subtle)'};color:${on ? '#fff' : 'var(--text-muted)'};font-weight:800;cursor:pointer;">${on ? '✦' : i + 1}</button>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+  if (activeSkill.id === 'spatial') {
+    return `<div class="m-card" style="display:flex;justify-content:space-around;align-items:center;padding:14px;">
+      <div style="text-align:center;">
+        <svg width="56" height="56" viewBox="0 0 56 56"><path d="M14 10H28V32H44V46H14Z" fill="#5B5CE6"/></svg>
+        <div class="m-small">Target</div>
+      </div>
+      <span class="m-pill m-pill-violet">↻ 90° CW</span>
+      <div style="text-align:center;">
+        <svg width="56" height="56" viewBox="0 0 56 56"><path d="M10 14H46V28H24V44H10Z" fill="#C7F36B" stroke="#171725" stroke-width="2"/></svg>
+        <div class="m-small">Match A</div>
+      </div>
+    </div>`;
+  }
+  if (activeSkill.id === 'pattern') {
+    return `<div class="m-card" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;">
+      <div style="height:44px;border-radius:10px;background:#EFEAFF;display:flex;align-items:center;justify-content:center;"><span style="width:14px;height:14px;border-radius:99px;background:#7055E8;"></span></div>
+      <div style="height:44px;border-radius:10px;background:#EFEAFF;display:flex;align-items:center;justify-content:center;gap:4px;"><span style="width:10px;height:10px;border-radius:99px;background:#7055E8;"></span><span style="width:10px;height:10px;border-radius:99px;background:#7055E8;"></span></div>
+      <div style="height:44px;border-radius:10px;background:#D7F5E6;display:flex;align-items:center;justify-content:center;"><span style="width:14px;height:14px;background:#0E9B8A;"></span></div>
+      <div style="height:44px;border-radius:10px;border:2px dashed var(--primary);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--primary);">?</div>
+    </div>`;
+  }
+  if (activeSkill.id === 'auditory') {
+    return `<div class="m-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;">
+      <button class="m-pill m-pill-violet" style="border:none;cursor:pointer;" data-proto-audio-play="1">${renderIcon('volume', 15)} ${ctx.audioPlayed ? 'Replayed ✓' : 'Play 4-Tone'}</button>
+      <div style="display:flex;align-items:center;gap:4px;height:36px;">
+        ${[14, 30, 14, 30].map(h => `<span style="width:6px;height:${h}px;border-radius:99px;background:#0284C7;"></span>`).join('')}
+      </div>
+    </div>`;
+  }
+  return '';
+}
 
 export function getPage07Challenges(ctx) {
   const activeSkill = SKILLS.find(s => s.id === ctx.activeSkillId) || SKILLS[0];
@@ -21,22 +66,22 @@ export function getPage07Challenges(ctx) {
         <p class="m-body" style="text-align:center;">No rush—take your time and look for the cleanest clue.</p>
         <div class="m-card" style="display:flex;flex-direction:column;gap:10px;">
           ${[SKILLS[0], SKILLS[2], SKILLS[3]].map((s, i) => `
-            <div style="display:flex;align-items:center;gap:10px;">
+            <button style="display:flex;align-items:center;gap:10px;border:none;background:none;padding:0;text-align:left;cursor:pointer;color:var(--text-primary);" data-proto-nav="40" data-proto-skill="${s.id}">
               <div style="width:32px;height:32px;border-radius:10px;background:${s.soft};display:flex;align-items:center;justify-content:center;">${renderIcon(s.icon, 16, s.color)}</div>
               <div><strong style="font-size:13px;">${i + 1}. ${s.name}</strong><div class="m-small">${s.mechanic}</div></div>
-            </div>
+            </button>
           `).join('')}
         </div>
         <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="40">Begin Challenge #1</button>`
     })
   });
 
-  // 40 Active Challenge Screen
+  // 40 Active Challenge Screen (Multi-modal!)
   screens.push({
     id: '40-challenge-screen',
     screenNum: '40',
     title: `40 · Challenge Screen (${activeSkill.short})`,
-    meta: 'Challenges · Clean Question Canvas & Supportive Controls',
+    meta: 'Challenges · Multi-Modal Question Canvas & Supportive Controls',
     html: phoneShell(ctx, {
       id: '40',
       bodyHtml: `<div style="display:flex;align-items:center;justify-content:space-between;">
@@ -49,8 +94,9 @@ export function getPage07Challenges(ctx) {
           <span class="m-pill" style="background:${activeSkill.soft};color:#171725;">${renderIcon(activeSkill.icon, 14, activeSkill.color)} ${activeSkill.name}</span>
           ${AGE_MODES[ctx.ageBand]?.timedAllowed ? '<span class="m-small">Gentle Pace · 0:24</span>' : '<span class="m-small">Untimed</span>'}
         </div>
-        <h2 class="m-h2">${activeSkill.samplePrompt}</h2>
-        <div style="display:flex;flex-direction:column;gap:9px;margin-top:4px;">
+        <h2 class="m-h3">${activeSkill.samplePrompt}</h2>
+        ${renderSkillVisualWidget(ctx, activeSkill)}
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:2px;">
           ${activeSkill.sampleOptions.map((opt, idx) => `
             <button class="m-option-card" data-proto-answer="${idx}" data-proto-nav="41">
               <span><strong>${String.fromCharCode(65 + idx)}.</strong> ${opt}</span>
@@ -112,7 +158,7 @@ export function getPage07Challenges(ctx) {
           </div>
         </div>
         <div class="m-option-card correct">
-          <span><strong>A.</strong> ${activeSkill.sampleOptions[activeSkill.correctIdx]}</span>
+          <span><strong>${String.fromCharCode(65 + activeSkill.correctIdx)}.</strong> ${activeSkill.sampleOptions[activeSkill.correctIdx]}</span>
           ${renderIcon('check', 18, 'var(--success)')}
         </div>
         <button class="m-btn m-btn-secondary" data-proto-nav="45">Read Full Breakdown</button>
@@ -161,7 +207,7 @@ export function getPage07Challenges(ctx) {
           ${renderMascotSvg('thinking', 64)}
           <div>
             <strong style="font-size:14px;">Quo’s Hint</strong>
-            <p class="m-body" style="margin-top:4px;">Look only at what the rule guarantees for every brass key—ignore claims about "all doors" or "only Maya".</p>
+            <p class="m-body" style="margin-top:4px;">Focus on the core rule in "${activeSkill.name}"—eliminate options that over-claim beyond what is shown.</p>
           </div>
         </div>
         <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="40">Back to Question</button>`
@@ -178,11 +224,9 @@ export function getPage07Challenges(ctx) {
       id: '45',
       bodyHtml: `${renderTopNav('Solution Breakdown', '42')}
         <div class="m-card">
-          <span class="m-label">Step 1 · Premise</span>
-          <p class="m-body" style="margin-top:4px;">Rule: Brass key → Opens a green door.</p>
-          <span class="m-label" style="display:block;margin-top:10px;">Step 2 · Apply Fact</span>
-          <p class="m-body" style="margin-top:4px;">Maya holds a brass key, so she satisfies the rule.</p>
-          <span class="m-label" style="display:block;margin-top:10px;">Step 3 · Conclusion</span>
+          <span class="m-label">Step 1 · Identify Pattern / Premise</span>
+          <p class="m-body" style="margin-top:4px;">${activeSkill.samplePrompt}</p>
+          <span class="m-label" style="display:block;margin-top:10px;">Step 2 · Apply Rule</span>
           <p class="m-body" style="margin-top:4px;">${activeSkill.explanation}</p>
         </div>
         <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="46">Continue to Summary</button>`
@@ -200,7 +244,7 @@ export function getPage07Challenges(ctx) {
       bodyHtml: `<div style="text-align:center;padding-top:8px;">
           ${renderMascotSvg('celebrating', 102)}
           <span class="m-pill m-pill-lime" style="margin-top:6px;">Daily Mission Complete!</span>
-          <h1 class="m-display" style="margin-top:8px;">Great session, Maya</h1>
+          <h1 class="m-display" style="margin-top:8px;">Great session, ${ctx.user.name.split(' ')[0]}</h1>
         </div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
           <div class="m-card" style="text-align:center;padding:12px 6px;"><span class="m-small">Accuracy</span><div style="font-size:18px;font-weight:800;color:var(--success);">100%</div></div>
@@ -218,7 +262,7 @@ export function getPage07Challenges(ctx) {
     })
   });
 
-  // 47 Personal Best
+  // 47 Personal Best & 48 Pause / Exit
   screens.push({
     id: '47-personal-best',
     screenNum: '47',
@@ -237,7 +281,6 @@ export function getPage07Challenges(ctx) {
     })
   });
 
-  // 48 Pause / Exit Confirmation
   screens.push({
     id: '48-pause-exit',
     screenNum: '48',
@@ -256,50 +299,24 @@ export function getPage07Challenges(ctx) {
     })
   });
 
-  // Challenge Design Library Templates across diverse interaction mechanics (non-MCQ too!)
+  // Challenge Design Library Templates across all 10 fields
   screens.push({
     id: 'tpl-spatial-memory-audio',
     screenNum: 'TPL',
-    title: 'Library · Interactive Mechanics (Matrix, Rotation, Memory, Audio)',
+    title: 'Library · Interactive Mechanics Across All 10 Fields',
     wide: true,
-    meta: 'Challenge Design Library · Multi-Modal Interaction Templates',
+    meta: 'Challenge Design Library · Tap, Sequence, Drag/Drop, Matrix, Memory, Rotation, Audio & Text',
     html: `<div class="ds-board" data-theme="${ctx.theme}">
       <span class="m-label">CHALLENGE DESIGN LIBRARY · DIVERSE INTERACTION MECHANICS</span>
-      <h2 class="m-h1" style="margin:6px 0 16px;">Beyond Generic Multiple Choice</h2>
-      <div class="ds-grid-4">
-        <div class="m-card">
-          <span class="m-pill m-pill-violet">03 · Pattern Matrix</span>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;">
-            <div style="height:44px;border-radius:10px;background:#EFEAFF;display:flex;align-items:center;justify-content:center;"><span style="width:14px;height:14px;border-radius:99px;background:#7055E8;"></span></div>
-            <div style="height:44px;border-radius:10px;background:#EFEAFF;display:flex;align-items:center;justify-content:center;gap:4px;"><span style="width:10px;height:10px;border-radius:99px;background:#7055E8;"></span><span style="width:10px;height:10px;border-radius:99px;background:#7055E8;"></span></div>
-            <div style="height:44px;border-radius:10px;background:#D7F5E6;display:flex;align-items:center;justify-content:center;"><span style="width:14px;height:14px;background:#0E9B8A;"></span></div>
-            <div style="height:44px;border-radius:10px;border:2px dashed var(--primary);display:flex;align-items:center;justify-content:center;font-weight:800;">?</div>
+      <h2 class="m-h1" style="margin:6px 0 16px;">One Template Language, Ten Tailored Interactions</h2>
+      <div class="ds-grid-5">
+        ${SKILLS.map(s => `
+          <div class="m-card" style="padding:12px;">
+            <span class="m-pill" style="background:${s.soft};color:#171725;font-size:10px;">${s.num} · ${s.short}</span>
+            <strong style="font-size:12px;display:block;margin:8px 0 4px;">${s.mechanic}</strong>
+            <span class="m-small">${s.recommended}</span>
           </div>
-          <span class="m-small">Tap-to-fill 2×2 visual rule matrix</span>
-        </div>
-        <div class="m-card">
-          <span class="m-pill m-pill-lime">04 · Memory Grid</span>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0;">
-            ${[1, 0, 0, 0, 1, 0, 0, 0, 1].map(lit => `<div style="height:30px;border-radius:8px;background:${lit ? '#7055E8' : 'var(--bg-subtle)'};border:1px solid var(--border-default);"></div>`).join('')}
-          </div>
-          <span class="m-small">Tap sequence recall on 3×3 / 4×4 grid</span>
-        </div>
-        <div class="m-card">
-          <span class="m-pill m-pill-coral">05 · Spatial Rotation</span>
-          <div style="display:flex;justify-content:space-around;align-items:center;margin:16px 0;">
-            <svg width="46" height="46" viewBox="0 0 46 46"><path d="M12 8H24V26H36V38H12Z" fill="#5B5CE6"/></svg>
-            <span style="font-weight:800;">↻ 90°</span>
-            <svg width="46" height="46" viewBox="0 0 46 46"><path d="M8 12H38V24H20V36H8Z" fill="#C7F36B" stroke="#171725" stroke-width="2"/></svg>
-          </div>
-          <span class="m-small">Silhouette rotation vs mirror-flip</span>
-        </div>
-        <div class="m-card">
-          <span class="m-pill m-pill-neutral">09 · Auditory Echo</span>
-          <div style="display:flex;align-items:center;justify-content:center;gap:5px;height:68px;margin:8px 0;">
-            ${[24, 42, 18, 52, 28, 46, 22].map(h => `<div style="width:7px;height:${h}px;border-radius:99px;background:#0284C7;"></div>`).join('')}
-          </div>
-          <span class="m-small">Play pitch contour & tap sequence</span>
-        </div>
+        `).join('')}
       </div>
     </div>`
   });
@@ -310,13 +327,15 @@ export function getPage07Challenges(ctx) {
 export function getPage08Sharing(ctx) {
   const screens = [];
   const childLocked = ['3-4', '5-7', '8-12'].includes(ctx.ageBand);
+  const activeTpl = SHARE_TEMPLATES.find(t => t.id === (ctx.shareTemplateId || 'streak7')) || SHARE_TEMPLATES[2];
+  const hideHandle = ctx.user.toggles?.hideHandleShare;
 
-  // 67 Share Achievement Hub
+  // 67 Share Achievement Hub (All 10 Shareable Templates!)
   screens.push({
     id: '67-share-achievement',
     screenNum: '67',
-    title: '67 · Share Achievement Hub',
-    meta: 'Sharing · Native Platforms & Child Privacy Lock',
+    title: '67 · Share Achievement Hub (10 Templates)',
+    meta: 'Sharing · All 10 Templates + Native Platforms + Child Privacy Lock',
     html: phoneShell(ctx, {
       id: '67',
       bodyHtml: `${renderTopNav('Share Milestone', '55')}
@@ -324,11 +343,11 @@ export function getPage08Sharing(ctx) {
           <strong>Child Privacy Active</strong>
           <p class="m-small" style="margin-top:4px;">Social sharing is turned off for ages under 13 unless a parent approves in Family Controls.</p>
         </div>` : ''}
-        <div class="m-card" style="display:flex;align-items:center;gap:12px;">
-          ${renderIdentity(ctx, 48)}
-          <div><strong>7-Day Calm Streak</strong><div class="m-small">Maya Lin · Sample Achievement</div></div>
+        <span class="m-label">Select Achievement Template (10)</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${SHARE_TEMPLATES.map(t => `<button class="m-pill ${activeTpl.id === t.id ? 'm-pill-violet' : 'm-pill-neutral'}" style="border:none;cursor:pointer;font-size:11px;" data-proto-share-tpl="${t.id}">${t.title}</button>`).join('')}
         </div>
-        <span class="m-label">Choose Format</span>
+        <span class="m-label">Independent Aspect Format</span>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
           <button class="m-option-card selected" style="justify-content:center;" data-proto-nav="69">9:16 Story</button>
           <button class="m-option-card" style="justify-content:center;" data-proto-nav="70">1:1 Square</button>
@@ -336,9 +355,9 @@ export function getPage08Sharing(ctx) {
         </div>
         <span class="m-label">Share To</span>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
-          ${['WhatsApp', 'Instagram', 'LinkedIn', 'Facebook', 'X', 'More…'].map(p => `<button class="m-btn m-btn-secondary" style="font-size:12px;min-height:42px;" ${childLocked ? 'disabled' : ''} data-proto-nav="68">${p}</button>`).join('')}
+          ${['WhatsApp', 'Instagram', 'LinkedIn', 'Facebook', 'X', 'Native'].map(p => `<button class="m-btn m-btn-secondary" style="font-size:12px;min-height:40px;" ${childLocked ? 'disabled' : ''} data-proto-nav="68">${p}</button>`).join('')}
         </div>
-        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="68">Preview Share Card</button>`
+        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="68">Preview "${activeTpl.metric}" Card</button>`
     })
   });
 
@@ -358,17 +377,17 @@ export function getPage08Sharing(ctx) {
           </div>
           <div style="display:flex;align-items:center;gap:12px;">
             ${renderIdentity(ctx, 50)}
-            <div><strong style="font-size:15px;">Maya Lin</strong><div style="font-size:12px;opacity:0.8;">Level 7 · Pattern Explorer</div></div>
+            <div><strong style="font-size:15px;">${ctx.user.name}</strong><div style="font-size:12px;opacity:0.8;">${hideHandle ? `Level ${ctx.user.level} Explorer` : ctx.user.handle}</div></div>
           </div>
           <div>
-            <div style="font-size:28px;font-weight:800;color:#C7F36B;">7-Day Habit</div>
-            <div style="font-size:13px;opacity:0.9;">21 challenges completed · 84% practice accuracy</div>
+            <div style="font-size:26px;font-weight:800;color:#C7F36B;">${activeTpl.metric}</div>
+            <div style="font-size:13px;opacity:0.9;">${activeTpl.title} · ${activeTpl.sub}</div>
           </div>
-          <div style="font-size:11px;opacity:0.7;">Small challenges. Visible progress. · No private data exposed</div>
+          <div style="font-size:11px;opacity:0.7;">Small challenges. Visible progress. · Sample Milestone</div>
         </div>
         <div class="m-card" style="display:flex;justify-content:space-between;align-items:center;">
           <span style="font-size:13px;font-weight:600;">Hide username handle</span>
-          <button class="m-toggle on"></button>
+          <button class="m-toggle ${hideHandle ? 'on' : ''}" data-proto-toggle="hideHandleShare"></button>
         </div>
         <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="101">Export & Share Now</button>`
     })
@@ -390,12 +409,12 @@ export function getPage08Sharing(ctx) {
           </div>
           <div style="text-align:center;">
             <div style="display:inline-block;">${renderMascotSvg('celebrating', 96)}</div>
-            <h2 style="margin:10px 0 4px;font-size:24px;font-weight:800;">30-Day Consistency</h2>
-            <p style="margin:0;font-size:13px;opacity:0.85;">60 minutes of calm daily thinking practice</p>
+            <h2 style="margin:10px 0 4px;font-size:22px;font-weight:800;">${activeTpl.title}</h2>
+            <p style="margin:0;font-size:13px;opacity:0.85;">${activeTpl.sub}</p>
           </div>
           <div style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.12);padding:10px 12px;border-radius:14px;">
             ${renderIdentity(ctx, 36)}
-            <div><strong style="font-size:13px;">Maya Lin</strong><div style="font-size:11px;opacity:0.8;">Small challenges. Visible progress.</div></div>
+            <div><strong style="font-size:13px;">${ctx.user.name}</strong><div style="font-size:11px;opacity:0.8;">Small challenges. Visible progress.</div></div>
           </div>
         </div>`
     })
@@ -417,12 +436,12 @@ export function getPage08Sharing(ctx) {
           <div style="display:flex;align-items:center;gap:14px;">
             ${renderProgressRing(86, 72, '#7055E8')}
             <div>
-              <strong style="font-size:19px;display:block;">Personal Best!</strong>
-              <span style="font-size:12px;color:#52526B;">Pattern Recognition · 86% accuracy</span>
+              <strong style="font-size:18px;display:block;">${activeTpl.metric}</strong>
+              <span style="font-size:12px;color:#52526B;">${activeTpl.title}</span>
             </div>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #E4E1D6;padding-top:10px;">
-            <div style="display:flex;align-items:center;gap:8px;">${renderIdentity(ctx, 30)}<strong style="font-size:12px;">Maya Lin</strong></div>
+            <div style="display:flex;align-items:center;gap:8px;">${renderIdentity(ctx, 30)}<strong style="font-size:12px;">${ctx.user.name}</strong></div>
             <span style="font-size:11px;color:#74748C;">Sample Milestone</span>
           </div>
         </div>`
@@ -438,20 +457,19 @@ export function getPage08Sharing(ctx) {
       id: '71',
       bodyHtml: `${renderTopNav('4:5 Portrait Format', '67')}
         <div style="aspect-ratio:4/5;background:#7055E8;border-radius:20px;padding:20px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;">
-          <span class="m-pill m-pill-lime" style="align-self:flex-start;">4:5 Portrait · Level 8</span>
+          <span class="m-pill m-pill-lime" style="align-self:flex-start;">4:5 Portrait · ${activeTpl.metric}</span>
           <div>
-            <h2 style="font-size:24px;font-weight:800;margin:0 0 6px;">Curious Strategist</h2>
-            <p style="margin:0;font-size:13px;opacity:0.9;">Practised all 10 thinking fields across 4 weeks.</p>
+            <h2 style="font-size:23px;font-weight:800;margin:0 0 6px;">${activeTpl.title}</h2>
+            <p style="margin:0;font-size:13px;opacity:0.9;">${activeTpl.sub}</p>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <div style="display:flex;align-items:center;gap:8px;">${renderIdentity(ctx, 38)}<strong style="font-size:13px;">Maya Lin</strong></div>
+            <div style="display:flex;align-items:center;gap:8px;">${renderIdentity(ctx, 38)}<strong style="font-size:13px;">${ctx.user.name}</strong></div>
             <strong style="font-size:14px;">KnowIQ<span style="color:#C7F36B;">?</span></strong>
           </div>
         </div>`
     })
   });
 
-  // 72 Weekly Report & 73 Monthly Report
   screens.push({
     id: '72-weekly-report',
     screenNum: '72',
@@ -465,7 +483,7 @@ export function getPage08Sharing(ctx) {
           <h2 class="m-h1" style="color:#fff;margin:8px 0;">5 Active Days · 82% Accuracy</h2>
           <p style="margin:0;font-size:12px;opacity:0.9;">18 challenges solved across Logic, Patterns & Verbal.</p>
         </div>
-        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="68">Share Weekly Report</button>`
+        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="68" data-proto-share-tpl="weekly">Share Weekly Report</button>`
     })
   });
 
@@ -482,7 +500,7 @@ export function getPage08Sharing(ctx) {
           <h2 class="m-h1" style="margin:6px 0;">22 Days Active · 74 Challenges</h2>
           <p class="m-body">Strongest growth in Pattern Recognition (+9% accuracy vs October).</p>
         </div>
-        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="68">Share Monthly Report</button>`
+        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="68" data-proto-share-tpl="monthly">Share Monthly Report</button>`
     })
   });
 

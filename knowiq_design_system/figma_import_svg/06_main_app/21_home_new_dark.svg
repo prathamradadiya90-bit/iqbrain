@@ -5,29 +5,43 @@
     <rect x="149" y="11" width="92" height="22" rx="11" fill="#0F0F18"/>
     <text x="318" y="28" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#F7F6F2">5G · 94%</text>
   </g>
-  <g id="Header_Group" transform="translate(20,60)">
-    <rect width="122" height="26" rx="13" fill="#8D75FF" fill-opacity="0.15"/>
-    <text x="12" y="17" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#8D75FF">KnowIQ? · DARK</text>
-    <text id="Screen_Title" x="0" y="56" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="22" font-weight="800" fill="#F7F6F2">21 · Home New User</text>
-    <text id="Screen_Meta" x="0" y="80" font-family="Inter, sans-serif" font-size="12" fill="#B8B7CC">First-Visit Guided Dashboard</text>
+  <g id="Home_Header" transform="translate(20,56)">
+    <circle cx="22" cy="22" r="22" fill="#8D75FF" fill-opacity="0.18"/>
+    <circle cx="22" cy="18" r="7" fill="#8D75FF"/>
+    <path d="M10 36C12 29 32 29 34 36" fill="#8D75FF"/>
+    <text x="54" y="18" font-family="Inter, sans-serif" font-size="11" fill="#B8B7CC">Level 7 · Maya</text>
+    <text x="54" y="37" font-family="Plus Jakarta Sans, sans-serif" font-size="17" font-weight="800" fill="#F7F6F2">21 · Home New User</text>
+    <rect x="276" y="8" width="74" height="28" rx="14" fill="#FF806B" fill-opacity="0.18"/>
+    <text x="313" y="26" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#FF806B">6d Streak</text>
   </g>
-  <g id="Hero_Module" transform="translate(20,164)">
-    <rect width="350" height="190" rx="22" fill="#8D75FF"/>
-    <rect x="18" y="18" width="132" height="26" rx="13" fill="#C7F36B"/>
-    <text x="30" y="35" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#171725">Daily Mission · 2m</text>
-    <text x="18" y="78" font-family="Plus Jakarta Sans, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF">21 · Home New User</text>
-    <text x="18" y="102" font-family="Inter, sans-serif" font-size="12" fill="#EAE5FF">First-Visit Guided Dashboard</text>
-    <rect id="Primary_CTA" x="18" y="128" width="314" height="46" rx="15" fill="#C7F36B"/>
-    <text x="175" y="156" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="800" fill="#171725">Continue</text>
+  <g id="Daily_Mission_Hero" transform="translate(20,122)">
+    <rect width="350" height="176" rx="22" fill="#8D75FF"/>
+    <rect x="18" y="18" width="136" height="24" rx="12" fill="#C7F36B"/>
+    <text x="30" y="34" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#171725">Daily Mission · 2m</text>
+    <text x="18" y="72" font-family="Plus Jakarta Sans, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF">Today’s 3-Skill Mix</text>
+    <text x="18" y="96" font-family="Inter, sans-serif" font-size="12" fill="#EAE5FF">First-Visit Guided Dashboard</text>
+    <rect x="18" y="114" width="314" height="44" rx="14" fill="#C7F36B"/>
+    <text x="175" y="141" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="800" fill="#171725">Start Daily Workout</text>
   </g>
-  <g id="Secondary_Card" transform="translate(20,374)">
-    <rect width="350" height="150" rx="18" fill="#202033" stroke="#343452"/>
-    <text x="18" y="34" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#F7F6F2">Small challenges. Visible progress.</text>
-    <text x="18" y="56" font-family="Inter, sans-serif" font-size="12" fill="#B8B7CC">Editable layered vector artboard for Figma.</text>
-    <rect x="18" y="80" width="314" height="8" rx="4" fill="#343452"/>
-    <rect x="18" y="80" width="224" height="8" rx="4" fill="#8D75FF"/>
-    <rect x="18" y="106" width="118" height="26" rx="13" fill="#FF806B" fill-opacity="0.18"/>
-    <text x="32" y="123" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#FF806B">6-Day Habit</text>
+  <g id="KPI_Row" transform="translate(20,316)">
+    <rect width="168" height="92" rx="16" fill="#202033" stroke="#343452"/>
+    <text x="14" y="28" font-family="Inter, sans-serif" font-size="11" fill="#B8B7CC">Experience</text>
+    <text x="14" y="58" font-family="Plus Jakarta Sans, sans-serif" font-size="22" font-weight="800" fill="#8D75FF">1,240 XP</text>
+    <text x="14" y="78" font-family="Inter, sans-serif" font-size="11" fill="#B8B7CC">260 XP to Level 8</text>
+    <rect x="182" y="0" width="168" height="92" rx="16" fill="#202033" stroke="#343452"/>
+    <text x="196" y="28" font-family="Inter, sans-serif" font-size="11" fill="#B8B7CC">Weekly Goal</text>
+    <text x="196" y="58" font-family="Plus Jakarta Sans, sans-serif" font-size="22" font-weight="800" fill="#F7F6F2">5 / 7 days</text>
+    <text x="196" y="78" font-family="Inter, sans-serif" font-size="11" fill="#B8B7CC">82% avg accuracy</text>
+  </g>
+  <g id="Recommended_Skills" transform="translate(20,426)">
+    <rect width="350" height="220" rx="18" fill="#202033" stroke="#343452"/>
+    <text x="16" y="30" font-family="Inter, sans-serif" font-size="13" font-weight="800" fill="#F7F6F2">Recommended Cognitive Fields</text>
+    <rect x="16" y="48" width="318" height="46" rx="12" fill="#8D75FF" fill-opacity="0.08"/>
+    <text x="30" y="75" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#F7F6F2">01 · Logical Reasoning (74%)</text>
+    <rect x="16" y="104" width="318" height="46" rx="12" fill="#C7F36B" fill-opacity="0.22"/>
+    <text x="30" y="131" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#F7F6F2">03 · Pattern Recognition (81%)</text>
+    <rect x="16" y="160" width="318" height="46" rx="12" fill="#FF806B" fill-opacity="0.12"/>
+    <text x="30" y="187" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#F7F6F2">04 · Working Memory (62%)</text>
   </g>
   <g id="Bottom_Navigation" transform="translate(0,770)">
     <rect width="390" height="74" fill="#202033" stroke="#343452"/>

@@ -1,9 +1,12 @@
 import { AGE_MODES } from '../data/tokens.js';
-import { phoneShell, renderProgressRing, renderTopNav } from '../components/dsLibrary.js';
+import { phoneShell, renderTopNav } from '../components/dsLibrary.js';
 import { renderAvatar, renderIcon, renderLogoSvg, renderMascotSvg, renderUserPhoto } from '../components/svgBrand.js';
 
 export function getPage05Onboarding(ctx) {
   const screens = [];
+  const av = ctx.user.avatar;
+  const toggles = ctx.user.toggles || {};
+  const interests = ctx.user.interests || [];
 
   // 04 Splash
   screens.push({
@@ -34,7 +37,7 @@ export function getPage05Onboarding(ctx) {
       id: '05',
       bodyHtml: `<div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding-top:12px;">
         <div>
-          ${renderLogoSvg(ctx.theme === 'dark' ? 'compact' : 'compact', 175)}
+          ${renderLogoSvg('compact', 175)}
           <div style="margin:24px auto;text-align:center;">${renderMascotSvg('happy', 120)}</div>
           <h1 class="m-display">Your mind has more to explore.</h1>
           <p class="m-body" style="margin-top:12px;">Enjoyable 1–3 minute challenges across 10 thinking skills—built for curiosity, honest progress, and every age.</p>
@@ -100,33 +103,34 @@ export function getPage05Onboarding(ctx) {
     })
   });
 
-  // 08 Interests
+  // 08 Interests (Interactive Toggle)
   screens.push({
     id: '08-interests',
     screenNum: '08',
     title: '08 · Interest Selection',
-    meta: 'Onboarding · Visual Curiosity Cards',
+    meta: 'Onboarding · Interactive Curiosity Cards',
     html: phoneShell(ctx, {
       id: '08',
       bodyHtml: `${renderTopNav('What sparks your curiosity?', '07', '<span class="m-pill m-pill-violet">3 / 6</span>')}
-        <p class="m-body">Choose 2 or more areas to personalise your starting mix.</p>
+        <p class="m-body">Tap 2 or more areas to personalise your starting mix.</p>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           ${[
-            ['logic', '#7055E8', 'Logic Puzzles', true],
-            ['number', '#3B74E8', 'Mental Math', true],
-            ['memory', '#D97706', 'Memory Recall', false],
-            ['verbal', '#E05A47', 'Word Links', true],
-            ['spatial', '#5B5CE6', 'Visual Shapes', false],
-            ['auditory', '#0284C7', 'Sound Patterns', false]
-          ].map(([ic, col, lbl, sel]) => `
-            <button class="m-card" style="text-align:left;cursor:pointer;border:${sel ? '2px solid var(--primary)' : '1px solid var(--border-default)'};background:${sel ? 'var(--primary-soft)' : 'var(--bg-surface)'};">
-              <div style="margin-bottom:8px;">${renderIcon(ic, 22, col)}</div>
+            ['logic', '#7055E8', 'Logic Puzzles'],
+            ['number', '#3B74E8', 'Mental Math'],
+            ['memory', '#D97706', 'Memory Recall'],
+            ['verbal', '#E05A47', 'Word Links'],
+            ['spatial', '#5B5CE6', 'Visual Shapes'],
+            ['auditory', '#0284C7', 'Sound Patterns']
+          ].map(([id, col, lbl]) => {
+            const sel = interests.includes(id);
+            return `<button class="m-card" data-proto-interest="${id}" style="text-align:left;cursor:pointer;border:${sel ? '2px solid var(--primary)' : '1px solid var(--border-default)'};background:${sel ? 'var(--primary-soft)' : 'var(--bg-surface)'};">
+              <div style="margin-bottom:8px;">${renderIcon(id, 22, col)}</div>
               <strong style="font-size:13px;display:block;color:var(--text-primary);">${lbl}</strong>
-              <span class="m-small">${sel ? 'Selected' : 'Tap to add'}</span>
-            </button>
-          `).join('')}
+              <span class="m-small">${sel ? 'Selected ✓' : 'Tap to add'}</span>
+            </button>`;
+          }).join('')}
         </div>
-        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="09">Continue</button>`
+        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="09">Continue (${interests.length} selected)</button>`
     })
   });
 
@@ -160,7 +164,7 @@ export function getPage05Onboarding(ctx) {
     })
   });
 
-  // 10 Learning Preference
+  // 10 Learning Preference (Interactive Toggles)
   screens.push({
     id: '10-learning-preference',
     screenNum: '10',
@@ -172,15 +176,15 @@ export function getPage05Onboarding(ctx) {
         <p class="m-body">You can change your mix anytime in Profile → Preferences.</p>
         <div style="display:flex;flex-direction:column;gap:9px;">
           ${[
-            ['Visual & Spatial Patterns', true],
-            ['Number-Based Challenges', true],
-            ['Word & Analogy Prompts', false],
-            ['Memory Recall Games', true],
-            ['Mixed Balanced Rotation', true]
-          ].map(([lbl, on]) => `
+            ['Visual & Spatial Patterns', 'prefVisual'],
+            ['Number-Based Challenges', 'prefNumber'],
+            ['Word & Analogy Prompts', 'prefWord'],
+            ['Memory Recall Games', 'prefMemory'],
+            ['Mixed Balanced Rotation', 'prefMixed']
+          ].map(([lbl, key]) => `
             <div class="m-card" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;">
               <strong style="font-size:13px;">${lbl}</strong>
-              <button class="m-toggle ${on ? 'on' : ''}" aria-label="${lbl}"></button>
+              <button class="m-toggle ${toggles[key] ? 'on' : ''}" data-proto-toggle="${key}" aria-label="${lbl}"></button>
             </div>
           `).join('')}
         </div>
@@ -202,7 +206,7 @@ export function getPage05Onboarding(ctx) {
           ${renderIcon('shield', 18, 'var(--primary)')}
           <span>${AGE_MODES[ctx.ageBand]?.parentManaged ? 'Under-13 safeguard active: parent email consent required.' : 'Your practice history stays private to you.'}</span>
         </div>
-        <input class="m-input" placeholder="First name or nickname" value="Maya Lin" />
+        <input class="m-input" placeholder="First name or nickname" value="${ctx.user.name}" />
         <input class="m-input" placeholder="Email address" value="maya.lin@example.com" />
         <input class="m-input" type="password" placeholder="Create password (8+ chars)" value="••••••••••" />
         <button class="m-btn m-btn-primary" data-proto-nav="14">Create Account</button>
@@ -214,7 +218,7 @@ export function getPage05Onboarding(ctx) {
     })
   });
 
-  // 12 Login
+  // 12 Login & 13 Password Recovery
   screens.push({
     id: '12-login',
     screenNum: '12',
@@ -233,7 +237,6 @@ export function getPage05Onboarding(ctx) {
     })
   });
 
-  // 13 Password Recovery
   screens.push({
     id: '13-password-recovery',
     screenNum: '13',
@@ -250,40 +253,45 @@ export function getPage05Onboarding(ctx) {
     })
   });
 
-  // 14 Avatar Creation
+  // 14 Avatar Creation (All 9 customizable traits)
   screens.push({
     id: '14-avatar-creation',
     screenNum: '14',
-    title: '14 · Avatar Creation',
-    meta: 'Onboarding · Personal Identity · Customisable Cartoon Avatar',
+    title: '14 · Avatar Creation (Full Customiser)',
+    meta: 'Onboarding · Face, Hair, Color, Eyes, Brows, Accessory, Outfit, BG & Expression',
     html: phoneShell(ctx, {
       id: '14',
       bodyHtml: `${renderTopNav('Your Identity', '11', '<button class="m-pill m-pill-violet" data-proto-nav="15">Use Photo</button>')}
-        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
-          ${renderAvatar(ctx.user.avatar, 108)}
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+          ${renderAvatar(av, 96)}
           <span class="m-small">Custom Avatar · Switch to Photo anytime</span>
         </div>
-        <div class="m-card" style="display:flex;flex-direction:column;gap:10px;">
-          <span class="m-label">Hairstyle</span>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            ${['wavy', 'curly', 'bun', 'short'].map(h => `
-              <button class="m-pill ${ctx.user.avatar.hairStyle === h ? 'm-pill-violet' : 'm-pill-neutral'}" data-proto-avatar="hairStyle:${h}">${h}</button>
-            `).join('')}
+        <div class="m-card" style="display:flex;flex-direction:column;gap:8px;padding:12px;">
+          <span class="m-label">Face · Hair · Eyes</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${['oval', 'round', 'square'].map(f => `<button class="m-pill ${av.face === f ? 'm-pill-violet' : 'm-pill-neutral'}" data-proto-avatar="face:${f}">${f}</button>`).join('')}
+            ${['wavy', 'curly', 'bun', 'fade'].map(h => `<button class="m-pill ${av.hairStyle === h ? 'm-pill-lime' : 'm-pill-neutral'}" data-proto-avatar="hairStyle:${h}">${h}</button>`).join('')}
           </div>
-          <span class="m-label">Accessory</span>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            ${['round-glasses', 'headband', 'earring', 'none'].map(a => `
-              <button class="m-pill ${ctx.user.avatar.accessory === a ? 'm-pill-violet' : 'm-pill-neutral'}" data-proto-avatar="accessory:${a}">${a}</button>
-            `).join('')}
+          <span class="m-label">Brows · Eyes · Expression</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${['bright', 'relaxed', 'focused'].map(e => `<button class="m-pill ${av.eyes === e ? 'm-pill-violet' : 'm-pill-neutral'}" data-proto-avatar="eyes:${e}">${e}</button>`).join('')}
+            ${['arched', 'straight'].map(b => `<button class="m-pill ${av.brows === b ? 'm-pill-neutral' : 'm-pill-neutral'}" style="${av.brows === b ? 'border:1.5px solid var(--primary);' : ''}" data-proto-avatar="brows:${b}">${b}</button>`).join('')}
+            ${['smile', 'curious', 'proud'].map(ex => `<button class="m-pill ${av.expression === ex ? 'm-pill-coral' : 'm-pill-neutral'}" data-proto-avatar="expression:${ex}">${ex}</button>`).join('')}
           </div>
-          <span class="m-label">Background</span>
-          <div style="display:flex;gap:8px;">
-            ${['#EFEAFF', '#D7F5E6', '#FFEBE7', '#FEF3DF'].map(bg => `
-              <button style="width:28px;height:28px;border-radius:99px;background:${bg};border:2px solid ${ctx.user.avatar.bgColor === bg ? 'var(--primary)' : 'var(--border-default)'};cursor:pointer;" data-proto-avatar="bgColor:${bg}"></button>
-            `).join('')}
+          <span class="m-label">Clothing · Accessory · Swatches</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+            ${['crewneck', 'collar', 'hoodie'].map(cl => `<button class="m-pill ${av.clothing === cl ? 'm-pill-violet' : 'm-pill-neutral'}" data-proto-avatar="clothing:${cl}">${cl}</button>`).join('')}
+            ${['round-glasses', 'headband', 'none'].map(a => `<button class="m-pill ${av.accessory === a ? 'm-pill-lime' : 'm-pill-neutral'}" data-proto-avatar="accessory:${a}">${a}</button>`).join('')}
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            ${['#F3C6A5', '#D99B78', '#8D5524', '#FDE1CC'].map(sk => `<button style="width:22px;height:22px;border-radius:99px;background:${sk};border:2px solid ${av.skin === sk ? 'var(--primary)' : 'var(--border-default)'};cursor:pointer;" data-proto-avatar="skin:${sk}" aria-label="Skin ${sk}"></button>`).join('')}
+            <span style="width:1px;height:16px;background:var(--border-default);"></span>
+            ${['#2B2438', '#6B3E26', '#D4A017', '#7055E8'].map(hc => `<button style="width:22px;height:22px;border-radius:99px;background:${hc};border:2px solid ${av.hairColor === hc ? 'var(--secondary)' : 'var(--border-default)'};cursor:pointer;" data-proto-avatar="hairColor:${hc}" aria-label="Hair ${hc}"></button>`).join('')}
+            <span style="width:1px;height:16px;background:var(--border-default);"></span>
+            ${['#EFEAFF', '#D7F5E6', '#FFEBE7'].map(bg => `<button style="width:22px;height:22px;border-radius:99px;background:${bg};border:2px solid ${av.bgColor === bg ? 'var(--primary)' : 'var(--border-default)'};cursor:pointer;" data-proto-avatar="bgColor:${bg}" aria-label="BG ${bg}"></button>`).join('')}
           </div>
         </div>
-        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="16">Save Avatar & Continue</button>`
+        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="16" data-proto-identity="avatar">Save Avatar & Continue</button>`
     })
   });
 
@@ -292,23 +300,27 @@ export function getPage05Onboarding(ctx) {
     id: '15-photo-selection',
     screenNum: '15',
     title: '15 · Photo Profile Selection',
-    meta: 'Onboarding · Personal Identity · Camera/Gallery + Privacy Control',
+    meta: 'Onboarding · Camera/Gallery, Crop Zoom, Replace/Remove & Privacy',
     html: phoneShell(ctx, {
       id: '15',
       bodyHtml: `${renderTopNav('Profile Photo', '14', '<button class="m-pill m-pill-violet" data-proto-nav="14">Use Avatar</button>')}
-        <div style="display:flex;flex-direction:column;align-items:center;gap:12px;">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
           <div style="padding:8px;border:2px dashed var(--primary);border-radius:999px;">
-            ${renderUserPhoto(116, ctx.user.photo)}
+            ${renderUserPhoto(112, ctx.user.photo)}
           </div>
-          <span class="m-small">Pinch to adjust crop · Stored privately</span>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <button class="m-pill m-pill-neutral" data-proto-photo-zoom="-0.1">Zoom −</button>
+            <span class="m-small">Crop ${Math.round((ctx.user.photo.zoom || 1) * 100)}%</span>
+            <button class="m-pill m-pill-neutral" data-proto-photo-zoom="0.1">Zoom +</button>
+          </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-          <button class="m-btn m-btn-secondary">${renderIcon('camera', 17)} Camera</button>
-          <button class="m-btn m-btn-secondary">${renderIcon('image', 17)} Gallery</button>
+          <button class="m-btn m-btn-secondary" data-proto-photo-bg="#EAE5FF">${renderIcon('camera', 17)} Camera</button>
+          <button class="m-btn m-btn-secondary" data-proto-photo-bg="#D7F5E6">${renderIcon('image', 17)} Gallery</button>
         </div>
         <div class="m-card" style="display:flex;align-items:center;justify-content:space-between;">
-          <div><strong style="font-size:13px;">Photo Visibility</strong><div class="m-small">Only visible on your device</div></div>
-          <span class="m-pill m-pill-lime">Private</span>
+          <div><strong style="font-size:13px;">Photo Visibility</strong><div class="m-small">${ctx.user.photo.privacy}</div></div>
+          <button class="m-pill m-pill-lime" data-proto-photo-privacy="toggle">Switch</button>
         </div>
         <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="16" data-proto-identity="photo">Use This Photo</button>`
     })
@@ -382,7 +394,7 @@ export function getPage05Onboarding(ctx) {
         </div>
         <h1 class="m-h1">Your Starting Snapshot</h1>
         <div class="m-card" style="display:flex;align-items:center;gap:14px;">
-          ${renderProgressRing(80, 68, '#7055E8', '4/5')}
+          <div style="font-size:22px;font-weight:800;color:var(--primary);background:var(--primary-soft);padding:14px;border-radius:16px;">4/5</div>
           <div>
             <strong style="font-size:15px;">Great opening check-in!</strong>
             <p class="m-small" style="margin-top:3px;">4 of 5 practice activities solved · Baseline calibrated.</p>
@@ -426,10 +438,30 @@ export function getPage05Onboarding(ctx) {
           </div>
         </div>
         <div style="display:flex;flex-direction:column;gap:8px;">
-          <button class="m-btn m-btn-primary" data-proto-nav="20">Enable Gentle Reminders</button>
-          <button class="m-btn m-btn-tertiary" data-proto-nav="20">Not Now — I’ll Practice on My Own</button>
+          <button class="m-btn m-btn-primary" data-proto-nav="19b">Enable Gentle Reminders</button>
+          <button class="m-btn m-btn-tertiary" data-proto-nav="19b">Not Now — I’ll Practice on My Own</button>
         </div>
       </div>`
+    })
+  });
+
+  // 19b Personal Dashboard Introduction (Section 08 Screen 14)
+  screens.push({
+    id: '19b-dashboard-intro',
+    screenNum: '19b',
+    title: '19b · Personal Dashboard Intro',
+    meta: 'Onboarding · Guided Tour of Home, 10 Skills & Honest Progress',
+    html: phoneShell(ctx, {
+      id: '19b',
+      bodyHtml: `${renderTopNav('Your Studio Tour', '19')}
+        <div style="text-align:center;">${renderMascotSvg('explaining', 92)}</div>
+        <h1 class="m-h1">Here’s your daily home</h1>
+        <div class="m-card" style="display:flex;flex-direction:column;gap:10px;">
+          <div><strong>1. Daily Mission Card</strong><div class="m-small">One clear primary CTA—your 2-minute mix.</div></div>
+          <div><strong>2. Ten Cognitive Fields</strong><div class="m-small">Explore any field freely in the Skills tab.</div></div>
+          <div><strong>3. Honest Progress Tab</strong><div class="m-small">Compare accuracy only with your own past.</div></div>
+        </div>
+        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="20">Finish Setup</button>`
     })
   });
 
@@ -444,7 +476,7 @@ export function getPage05Onboarding(ctx) {
       bodyHtml: `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;">
         ${renderMascotSvg('celebrating', 118)}
         <span class="m-pill m-pill-lime">All Set · +50 Welcome XP</span>
-        <h1 class="m-display">Your brain studio is ready, Maya.</h1>
+        <h1 class="m-display">Your brain studio is ready, ${ctx.user.name.split(' ')[0]}.</h1>
         <p class="m-body">Your first 2-minute Daily Mission is queued up with Logic, Patterns, and Memory.</p>
         <div style="width:100%;margin-top:12px;display:flex;flex-direction:column;gap:8px;">
           <button class="m-btn m-btn-primary" data-proto-nav="22">Go to Home Dashboard</button>

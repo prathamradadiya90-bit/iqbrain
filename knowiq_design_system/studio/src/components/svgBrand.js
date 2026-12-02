@@ -174,7 +174,7 @@ export function renderAvatar(cfg, size = 48) {
   const skin = c.skin || '#F3C6A5';
   const hair = c.hairColor || '#2B2438';
   const clothes = c.clothesColor || '#7055E8';
-  const faceRx = c.face === 'round' ? 19 : c.face === 'square' ? 11 : 16;
+  const faceRx = c.face === 'round' ? 20 : c.face === 'square' ? 9 : 16;
 
   let hairBack = '';
   let hairFront = '';
@@ -187,6 +187,9 @@ export function renderAvatar(cfg, size = 48) {
   } else if (c.hairStyle === 'bun') {
     hairBack = `<circle cx="50" cy="14" r="11" fill="${hair}"/><path d="M26 42C26 24 36 17 50 17C64 17 74 24 74 42Z" fill="${hair}"/>`;
     hairFront = `<path d="M28 35C36 27 64 27 72 35C63 31 37 31 28 35Z" fill="${hair}"/>`;
+  } else if (c.hairStyle === 'fade') {
+    hairBack = `<path d="M28 38C28 22 37 16 50 16C63 16 72 22 72 38H28Z" fill="${hair}"/>`;
+    hairFront = `<path d="M30 30C38 22 62 22 70 30H30Z" fill="${hair}"/>`;
   } else {
     hairBack = `<path d="M26 42C26 23 36 16 50 16C64 16 74 23 74 42H26Z" fill="${hair}"/>`;
     hairFront = `<path d="M29 33C38 22 62 22 71 33C64 28 38 28 29 33Z" fill="${hair}"/>`;
@@ -195,27 +198,45 @@ export function renderAvatar(cfg, size = 48) {
   let acc = '';
   if (c.accessory === 'round-glasses') {
     acc = `<circle cx="40" cy="48" r="7" stroke="#171725" stroke-width="2.2" fill="none"/><circle cx="60" cy="48" r="7" stroke="#171725" stroke-width="2.2" fill="none"/><line x1="47" y1="48" x2="53" y2="48" stroke="#171725" stroke-width="2.2"/>`;
+  } else if (c.accessory === 'square-glasses') {
+    acc = `<rect x="33" y="42" width="14" height="11" rx="3" stroke="#171725" stroke-width="2.2" fill="none"/><rect x="53" y="42" width="14" height="11" rx="3" stroke="#171725" stroke-width="2.2" fill="none"/><line x1="47" y1="47" x2="53" y2="47" stroke="#171725" stroke-width="2.2"/>`;
   } else if (c.accessory === 'headband') {
     acc = `<path d="M27 36C35 23 65 23 73 36" stroke="#C7F36B" stroke-width="4.5" stroke-linecap="round" fill="none"/>`;
   } else if (c.accessory === 'earring') {
     acc = `<circle cx="27" cy="56" r="2.8" fill="#F6C445"/>`;
   }
 
+  const eyesSvg = c.eyes === 'relaxed'
+    ? `<path d="M36 48C38 45 42 45 44 48" stroke="#171725" stroke-width="2.3" stroke-linecap="round"/><path d="M56 48C58 45 62 45 64 48" stroke="#171725" stroke-width="2.3" stroke-linecap="round"/>`
+    : c.eyes === 'focused'
+      ? `<circle cx="40" cy="48" r="3" fill="#171725"/><circle cx="60" cy="48" r="3" fill="#171725"/><circle cx="41" cy="47" r="1" fill="#FFFFFF"/><circle cx="61" cy="47" r="1" fill="#FFFFFF"/>`
+      : `<circle cx="40" cy="48" r="2.6" fill="#171725"/><circle cx="60" cy="48" r="2.6" fill="#171725"/>`;
+
+  const browsSvg = c.brows === 'straight'
+    ? `<line x1="35" y1="41" x2="44" y2="41" stroke="${hair}" stroke-width="2" stroke-linecap="round"/><line x1="56" y1="41" x2="65" y2="41" stroke="${hair}" stroke-width="2" stroke-linecap="round"/>`
+    : `<path d="M35 42C38 40 42 40 44 42" stroke="${hair}" stroke-width="2" stroke-linecap="round"/><path d="M56 42C58 40 62 40 65 42" stroke="${hair}" stroke-width="2" stroke-linecap="round"/>`;
+
+  const clothingDetail = c.clothing === 'collar'
+    ? `<path d="M40 72L50 82L60 72" fill="#FAF9F5"/>`
+    : c.clothing === 'hoodie'
+      ? `<path d="M35 72C40 79 60 79 65 72" stroke="#FAF9F5" stroke-width="2.6" fill="none"/><line x1="44" y1="78" x2="44" y2="90" stroke="#FAF9F5" stroke-width="2" stroke-linecap="round"/><line x1="56" y1="78" x2="56" y2="90" stroke="#FAF9F5" stroke-width="2" stroke-linecap="round"/>`
+      : `<path d="M42 72C44 77 56 77 58 72" stroke="#FAF9F5" stroke-width="2.5" stroke-linecap="round"/>`;
+
   const smile = c.expression === 'curious'
     ? `<path d="M46 61H54" stroke="#171725" stroke-width="2.4" stroke-linecap="round"/>`
-    : `<path d="M43 59C46 63.5 54 63.5 57 59" stroke="#171725" stroke-width="2.4" stroke-linecap="round"/>`;
+    : c.expression === 'proud'
+      ? `<path d="M42 58C46 64 54 64 58 58Z" fill="#FF806B"/>`
+      : `<path d="M43 59C46 63.5 54 63.5 57 59" stroke="#171725" stroke-width="2.4" stroke-linecap="round"/>`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100" fill="none">
     <rect width="100" height="100" rx="50" fill="${bg}"/>
     ${hairBack}
     <path d="M20 98C22 78 34 72 50 72C66 72 78 78 80 98Z" fill="${clothes}"/>
-    <path d="M42 72C44 77 56 77 58 72" stroke="#FAF9F5" stroke-width="2.5" stroke-linecap="round"/>
+    ${clothingDetail}
     <rect x="44" y="64" width="12" height="12" rx="6" fill="${skin}"/>
     <rect x="29" y="28" width="42" height="42" rx="${faceRx}" fill="${skin}"/>
-    <circle cx="40" cy="48" r="2.6" fill="#171725"/>
-    <circle cx="60" cy="48" r="2.6" fill="#171725"/>
-    <path d="M35 42C38 40 42 40 44 42" stroke="${hair}" stroke-width="2" stroke-linecap="round"/>
-    <path d="M56 42C58 40 62 40 65 42" stroke="${hair}" stroke-width="2" stroke-linecap="round"/>
+    ${eyesSvg}
+    ${browsSvg}
     <circle cx="34" cy="55" r="3" fill="#FF806B" fill-opacity="0.35"/>
     <circle cx="66" cy="55" r="3" fill="#FF806B" fill-opacity="0.35"/>
     ${smile}
@@ -227,23 +248,27 @@ export function renderAvatar(cfg, size = 48) {
 export function renderUserPhoto(size = 48, photoCfg = {}) {
   const bg = photoCfg.bg || '#EAE5FF';
   const tone = photoCfg.tone || '#D99B78';
+  const zoom = photoCfg.zoom || 1.0;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100" fill="none">
     <defs>
       <linearGradient id="photoBg_${size}" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stop-color="${bg}"/>
         <stop offset="100%" stop-color="#D7E4FF"/>
       </linearGradient>
+      <clipPath id="photoClip_${size}"><circle cx="50" cy="50" r="47"/></clipPath>
     </defs>
     <rect width="100" height="100" rx="50" fill="url(#photoBg_${size})"/>
-    <path d="M16 100C18 76 34 69 50 69C66 69 82 76 84 100Z" fill="#2A2A42"/>
-    <path d="M39 70L50 82L61 70" fill="#FAF9F5"/>
-    <rect x="44" y="59" width="12" height="14" rx="5" fill="${tone}"/>
-    <path d="M30 42C30 22 40 16 50 16C60 16 70 22 70 42V55C68 58 64 62 50 62C36 62 32 58 30 55Z" fill="#251F30"/>
-    <ellipse cx="50" cy="44" rx="16.5" ry="20" fill="${tone}"/>
-    <path d="M33 36C37 23 63 23 67 36C59 29 41 29 33 36Z" fill="#251F30"/>
-    <circle cx="43.5" cy="44" r="2.1" fill="#171725"/>
-    <circle cx="56.5" cy="44" r="2.1" fill="#171725"/>
-    <path d="M44 53C47 56.5 53 56.5 56 53" stroke="#7A3E36" stroke-width="2.1" stroke-linecap="round"/>
+    <g clip-path="url(#photoClip_${size})" transform="translate(50 50) scale(${zoom}) translate(-50 -50)">
+      <path d="M16 100C18 76 34 69 50 69C66 69 82 76 84 100Z" fill="#2A2A42"/>
+      <path d="M39 70L50 82L61 70" fill="#FAF9F5"/>
+      <rect x="44" y="59" width="12" height="14" rx="5" fill="${tone}"/>
+      <path d="M30 42C30 22 40 16 50 16C60 16 70 22 70 42V55C68 58 64 62 50 62C36 62 32 58 30 55Z" fill="#251F30"/>
+      <ellipse cx="50" cy="44" rx="16.5" ry="20" fill="${tone}"/>
+      <path d="M33 36C37 23 63 23 67 36C59 29 41 29 33 36Z" fill="#251F30"/>
+      <circle cx="43.5" cy="44" r="2.1" fill="#171725"/>
+      <circle cx="56.5" cy="44" r="2.1" fill="#171725"/>
+      <path d="M44 53C47 56.5 53 56.5 56 53" stroke="#7A3E36" stroke-width="2.1" stroke-linecap="round"/>
+    </g>
     <circle cx="50" cy="50" r="47" stroke="#7055E8" stroke-width="3"/>
   </svg>`;
 }

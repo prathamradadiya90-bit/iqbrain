@@ -13,6 +13,8 @@ import { renderAvatar, renderIcon, renderMascotSvg, renderUserPhoto } from '../c
 
 export function getPage06MainApp(ctx) {
   const screens = [];
+  const av = ctx.user.avatar;
+  const toggles = ctx.user.toggles || {};
 
   // 21 New-User Dashboard
   screens.push({
@@ -26,7 +28,7 @@ export function getPage06MainApp(ctx) {
       bodyHtml: `<div style="display:flex;align-items:center;justify-content:space-between;">
           <div style="display:flex;align-items:center;gap:10px;">
             ${renderIdentity(ctx, 42)}
-            <div><span class="m-small">Welcome, Maya</span><div class="m-h3">Ready for Day 1?</div></div>
+            <div><span class="m-small">Welcome, ${ctx.user.name.split(' ')[0]}</span><div class="m-h3">Ready for Day 1?</div></div>
           </div>
           <button class="m-icon-btn" data-proto-nav="78">${renderIcon('bell', 18)}</button>
         </div>
@@ -196,6 +198,31 @@ export function getPage06MainApp(ctx) {
     })
   });
 
+  // 25b Home — No Recent Activity State (Section 09 #5)
+  screens.push({
+    id: '25b-home-returning-idle',
+    screenNum: '25b',
+    title: '25b · Home — No Recent Activity',
+    meta: 'Main App · Zero-Guilt Welcome Back After a Break',
+    html: phoneShell(ctx, {
+      id: '25b',
+      activeTab: 'home',
+      bodyHtml: `<div style="display:flex;align-items:center;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:10px;">${renderIdentity(ctx, 40)}<div class="m-h3">Welcome back, ${ctx.user.name.split(' ')[0]}</div></div>
+          <span class="m-pill m-pill-neutral">Fresh Start</span>
+        </div>
+        <div class="m-card" style="display:flex;align-items:center;gap:12px;">
+          ${renderMascotSvg('welcome', 64)}
+          <div>
+            <strong style="font-size:15px;">Ready whenever you are</strong>
+            <p class="m-small" style="margin-top:4px;">Your past progress is safe. Start with a light 60-second warmup—zero penalties.</p>
+          </div>
+        </div>
+        <button class="m-btn m-btn-primary" data-proto-nav="39">Try a 1-Minute Warmup</button>
+        <button class="m-btn m-btn-secondary" data-proto-nav="26">Explore Skills Instead</button>`
+    })
+  });
+
   // 26 Skills Overview
   screens.push({
     id: '26-skills-overview',
@@ -212,7 +239,7 @@ export function getPage06MainApp(ctx) {
         <p class="m-small">Ten distinct cognitive practice fields—designed for variety, not independent clinical subscales.</p>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           ${SKILLS.map((s, idx) => `
-            <button class="m-card" style="text-align:left;padding:12px;cursor:pointer;" data-proto-nav="${27 + idx}">
+            <button class="m-card" style="text-align:left;padding:12px;cursor:pointer;" data-proto-nav="${27 + idx}" data-proto-skill="${s.id}">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
                 <div style="width:32px;height:32px;border-radius:10px;background:${s.soft};display:flex;align-items:center;justify-content:center;">${renderIcon(s.icon, 16, s.color)}</div>
                 <span style="font-size:11px;font-weight:800;color:${s.color};">${s.progress}%</span>
@@ -236,7 +263,7 @@ export function getPage06MainApp(ctx) {
       html: phoneShell(ctx, {
         id: sNum,
         activeTab: 'skills',
-        bodyHtml: `${renderTopNav(s.name, '26', `<span class="m-pill m-pill-neutral">Field ${s.num}</span>`)}
+        bodyHtml: `${renderTopNav(s.name, '26', `<button class="m-pill m-pill-neutral" data-proto-nav="36b" data-proto-skill="${s.id}">Guide</button>`)}
           <div class="m-card" style="background:${s.soft};color:#171725;border:none;">
             <div style="display:flex;align-items:center;gap:12px;">
               <div style="width:48px;height:48px;border-radius:14px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;">${renderIcon(s.icon, 24, s.color)}</div>
@@ -258,12 +285,56 @@ export function getPage06MainApp(ctx) {
             <span class="m-small">Mechanic: ${s.mechanic}</span>
             <button class="m-btn m-btn-primary" style="margin-top:12px;background:${s.color};" data-proto-nav="40" data-proto-skill="${s.id}">Practise ${s.short} Now</button>
           </div>
-          <button class="m-btn m-btn-secondary" data-proto-nav="37">View Skill History</button>`
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button class="m-btn m-btn-secondary" data-proto-nav="36c" data-proto-skill="${s.id}">Pick Challenge</button>
+            <button class="m-btn m-btn-secondary" data-proto-nav="37">Skill History</button>
+          </div>`
       })
     });
   });
 
-  // 37 Skill History
+  // 36b Skill Introduction & 36c Challenge Selection (Section 10 C & D)
+  const sk = SKILLS.find(s => s.id === ctx.activeSkillId) || SKILLS[0];
+  screens.push({
+    id: '36b-skill-intro',
+    screenNum: '36b',
+    title: `36b · Skill Intro (${sk.short})`,
+    meta: 'Skills · Clear Non-Technical Concept Guide',
+    html: phoneShell(ctx, {
+      id: '36b',
+      activeTab: 'skills',
+      bodyHtml: `${renderTopNav(`About ${sk.short}`, '27')}
+        <div style="text-align:center;">${renderMascotSvg('explaining', 88)}</div>
+        <h1 class="m-h1">${sk.name}</h1>
+        <p class="m-body">${sk.desc}</p>
+        <div class="m-card-subtle" style="font-size:12px;">135+ reviewed base challenges with adaptive difficulty and 21-day repeat prevention.</div>
+        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="36c">Choose Challenge Set</button>`
+    })
+  });
+
+  screens.push({
+    id: '36c-skill-challenges',
+    screenNum: '36c',
+    title: '36c · Skill Challenge Selection',
+    meta: 'Skills · Pick Difficulty & Format',
+    html: phoneShell(ctx, {
+      id: '36c',
+      activeTab: 'skills',
+      bodyHtml: `${renderTopNav(`${sk.short} Sets`, '27')}
+        ${[
+          ['Warmup Set · Easy', '3 items · ~90 sec · Untimed', '40'],
+          [sk.recommended, 'Adaptive Level · Balanced effort', '40'],
+          ['Deep Focus · Challenge', '5 items · Multi-step clues', '40']
+        ].map(([t, s, nav]) => `
+          <button class="m-card" style="text-align:left;display:flex;justify-content:space-between;align-items:center;cursor:pointer;" data-proto-nav="${nav}" data-proto-skill="${sk.id}">
+            <div><strong style="font-size:14px;">${t}</strong><div class="m-small">${s}</div></div>
+            ${renderIcon('chevronRight', 18)}
+          </button>
+        `).join('')}`
+    })
+  });
+
+  // 37 Skill History & 38 Recommended Challenge & 38b Skill Improvement Summary
   screens.push({
     id: '37-skill-history',
     screenNum: '37',
@@ -287,11 +358,10 @@ export function getPage06MainApp(ctx) {
             <span class="m-pill m-pill-lime">${acc}</span>
           </div>
         `).join('')}
-        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="38">Recommended Next Challenge</button>`
+        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="38b">Skill Improvement Summary</button>`
     })
   });
 
-  // 38 Recommended Challenge
   screens.push({
     id: '38-recommended-challenge',
     screenNum: '38',
@@ -311,7 +381,26 @@ export function getPage06MainApp(ctx) {
     })
   });
 
-  // 49 Progress Overview
+  screens.push({
+    id: '38b-skill-improvement',
+    screenNum: '38b',
+    title: '38b · Skill Improvement Summary',
+    meta: 'Skills · Honest Self-Compared Trajectory',
+    html: phoneShell(ctx, {
+      id: '38b',
+      activeTab: 'skills',
+      bodyHtml: `${renderTopNav('Improvement Summary', '37')}
+        <div class="m-card">
+          <span class="m-label">Sample Practice Trend</span>
+          <h2 class="m-h1" style="margin:6px 0;color:var(--primary);">+11% Practice Accuracy</h2>
+          <p class="m-small">Compared against your first 5 Logical Reasoning sessions (71% → 82%).</p>
+        </div>
+        <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="38">Next Recommended Practice</button>`
+    })
+  });
+
+  // 49–54 Progress
+  const tf = ctx.progressTimeframe || 'Week';
   screens.push({
     id: '49-progress-overview',
     screenNum: '49',
@@ -325,16 +414,16 @@ export function getPage06MainApp(ctx) {
           <span class="m-small">Sample Data</span>
         </div>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
-          ${['Week', 'Month', '3M', 'All'].map((t, i) => `
-            <button class="m-pill ${i === 0 ? 'm-pill-violet' : 'm-pill-neutral'}" style="justify-content:center;border:none;cursor:pointer;" data-proto-nav="${i === 1 ? '51' : '50'}">${t}</button>
+          ${['Week', 'Month', '3M', 'All'].map(t => `
+            <button class="m-pill ${tf === t ? 'm-pill-violet' : 'm-pill-neutral'}" style="justify-content:center;border:none;cursor:pointer;" data-proto-timeframe="${t}">${t}</button>
           `).join('')}
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-          <div class="m-card"><span class="m-small">Practice Accuracy</span><div style="font-size:22px;font-weight:800;color:var(--primary);">82%</div><span class="m-small">+4% vs last week</span></div>
-          <div class="m-card"><span class="m-small">Completed</span><div style="font-size:22px;font-weight:800;">246</div><span class="m-small">challenges total</span></div>
+          <div class="m-card"><span class="m-small">Practice Accuracy (${tf})</span><div style="font-size:22px;font-weight:800;color:var(--primary);">${tf === 'Week' ? '82%' : tf === 'Month' ? '80%' : '78%'}</div><span class="m-small">+4% vs prior ${tf.toLowerCase()}</span></div>
+          <div class="m-card"><span class="m-small">Completed</span><div style="font-size:22px;font-weight:800;">${tf === 'Week' ? '18' : tf === 'Month' ? '74' : '246'}</div><span class="m-small">challenges logged</span></div>
         </div>
         <div class="m-card">
-          <strong style="font-size:14px;">Weekly Practice Consistency</strong>
+          <strong style="font-size:14px;">${tf} Practice Consistency</strong>
           <div style="margin-top:10px;">${renderSparkBars([50, 75, 65, 85, 90, 95, 80], 5, 76)}</div>
         </div>
         <div class="m-card-subtle" style="font-size:11px;">Metrics compare your recorded practice accuracy and consistency only with your own earlier sessions—never a clinical IQ score.</div>
@@ -345,7 +434,6 @@ export function getPage06MainApp(ctx) {
     })
   });
 
-  // 50 Weekly Progress
   screens.push({
     id: '50-weekly-progress',
     screenNum: '50',
@@ -367,7 +455,6 @@ export function getPage06MainApp(ctx) {
     })
   });
 
-  // 51 Monthly Progress
   screens.push({
     id: '51-monthly-progress',
     screenNum: '51',
@@ -388,7 +475,6 @@ export function getPage06MainApp(ctx) {
     })
   });
 
-  // 52 Skill Comparison
   screens.push({
     id: '52-skill-comparison',
     screenNum: '52',
@@ -409,7 +495,6 @@ export function getPage06MainApp(ctx) {
     })
   });
 
-  // 53 Activity History
   screens.push({
     id: '53-activity-history',
     screenNum: '53',
@@ -433,7 +518,6 @@ export function getPage06MainApp(ctx) {
     })
   });
 
-  // 54 Personal Milestones
   screens.push({
     id: '54-personal-milestones',
     screenNum: '54',
@@ -456,7 +540,7 @@ export function getPage06MainApp(ctx) {
     })
   });
 
-  // 55 Rewards Overview
+  // 55–60 Rewards
   screens.push({
     id: '55-rewards-overview',
     screenNum: '55',
@@ -494,7 +578,6 @@ export function getPage06MainApp(ctx) {
     })
   });
 
-  // 56–60 Reward Celebration Screens
   const rewardSpecs = [
     ['56', 'Achievement Details', 'Pattern Explorer Badge', 'Completed 30 Pattern Recognition challenges with steady calm focus.', 'happy', '68', 'Share Achievement'],
     ['57', 'XP Celebration', '+65 XP Earned!', 'Daily mission complete + bonus accuracy consistency spark.', 'celebrating', '55', 'Back to Rewards'],
@@ -523,7 +606,7 @@ export function getPage06MainApp(ctx) {
     });
   });
 
-  // 61 Profile Overview
+  // 61–66 Profile
   screens.push({
     id: '61-profile-overview',
     screenNum: '61',
@@ -553,7 +636,7 @@ export function getPage06MainApp(ctx) {
         </div>
         <div class="m-card" style="padding:6px 14px;">
           ${[
-            ['Personal Goals', '2 min / day · 5 days/week', '65'],
+            ['Personal Goals', `${ctx.user.dailyGoalMins} min / day · 5 days/week`, '65'],
             ['Learning Preferences', 'Visual, Numbers, Memory', '66'],
             ['Reminders & Quiet Hours', 'Daily 08:30 AM', '78'],
             ['Family & Parental Controls', 'Manage child profiles', '84'],
@@ -568,7 +651,6 @@ export function getPage06MainApp(ctx) {
     })
   });
 
-  // 62–66 Profile Sub-screens
   screens.push({
     id: '62-edit-profile',
     screenNum: '62',
@@ -594,20 +676,26 @@ export function getPage06MainApp(ctx) {
   screens.push({
     id: '63-avatar-editor',
     screenNum: '63',
-    title: '63 · Avatar Editor',
-    meta: 'Profile · Customisable Cartoon Avatar Studio',
+    title: '63 · Avatar Editor (All 9 Traits)',
+    meta: 'Profile · Face, Skin, Hair, Color, Eyes, Brows, Accessory, Outfit, BG',
     html: phoneShell(ctx, {
       id: '63',
       activeTab: 'profile',
-      bodyHtml: `${renderTopNav('Avatar Studio', '62', '<button class="m-pill m-pill-neutral" data-proto-nav="64">Switch to Photo</button>')}
-        <div style="display:flex;justify-content:center;">${renderAvatar(ctx.user.avatar, 108)}</div>
-        <div class="m-card" style="display:flex;flex-direction:column;gap:8px;">
-          <span class="m-label">Hairstyle & Accessories</span>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            ${['wavy', 'curly', 'bun', 'short'].map(h => `<button class="m-pill ${ctx.user.avatar.hairStyle === h ? 'm-pill-violet' : 'm-pill-neutral'}" data-proto-avatar="hairStyle:${h}">${h}</button>`).join('')}
+      bodyHtml: `${renderTopNav('Avatar Studio', '62', '<button class="m-pill m-pill-neutral" data-proto-nav="64">Use Photo</button>')}
+        <div style="display:flex;justify-content:center;">${renderAvatar(av, 100)}</div>
+        <div class="m-card" style="display:flex;flex-direction:column;gap:8px;padding:12px;">
+          <span class="m-label">Face & Hair</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${['oval', 'round', 'square'].map(f => `<button class="m-pill ${av.face === f ? 'm-pill-violet' : 'm-pill-neutral'}" data-proto-avatar="face:${f}">${f}</button>`).join('')}
+            ${['wavy', 'curly', 'bun', 'fade'].map(h => `<button class="m-pill ${av.hairStyle === h ? 'm-pill-lime' : 'm-pill-neutral'}" data-proto-avatar="hairStyle:${h}">${h}</button>`).join('')}
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            ${['round-glasses', 'headband', 'earring', 'none'].map(a => `<button class="m-pill ${ctx.user.avatar.accessory === a ? 'm-pill-lime' : 'm-pill-neutral'}" data-proto-avatar="accessory:${a}">${a}</button>`).join('')}
+          <span class="m-label">Eyes, Accessory & Outfit</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${['bright', 'relaxed', 'focused'].map(e => `<button class="m-pill ${av.eyes === e ? 'm-pill-violet' : 'm-pill-neutral'}" data-proto-avatar="eyes:${e}">${e}</button>`).join('')}
+            ${['round-glasses', 'square-glasses', 'headband', 'none'].map(a => `<button class="m-pill ${av.accessory === a ? 'm-pill-lime' : 'm-pill-neutral'}" data-proto-avatar="accessory:${a}">${a}</button>`).join('')}
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            ${['crewneck', 'collar', 'hoodie'].map(cl => `<button class="m-pill ${av.clothing === cl ? 'm-pill-coral' : 'm-pill-neutral'}" data-proto-avatar="clothing:${cl}">${cl}</button>`).join('')}
           </div>
         </div>
         <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="61" data-proto-identity="avatar">Save Avatar</button>`
@@ -618,18 +706,22 @@ export function getPage06MainApp(ctx) {
     id: '64-photo-editor',
     screenNum: '64',
     title: '64 · Photo Profile Editor',
-    meta: 'Profile · Crop, Replace, Remove & Privacy Controls',
+    meta: 'Profile · Crop Zoom, Replace, Remove & Privacy Controls',
     html: phoneShell(ctx, {
       id: '64',
       activeTab: 'profile',
-      bodyHtml: `${renderTopNav('Photo Profile', '62', '<button class="m-pill m-pill-neutral" data-proto-nav="63">Switch to Avatar</button>')}
+      bodyHtml: `${renderTopNav('Photo Profile', '62', '<button class="m-pill m-pill-neutral" data-proto-nav="63">Use Avatar</button>')}
         <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
-          <div style="padding:6px;border:2px solid var(--primary);border-radius:999px;">${renderUserPhoto(108, ctx.user.photo)}</div>
-          <span class="m-small">Preview across Home, Profile & Share Cards</span>
+          <div style="padding:6px;border:2px solid var(--primary);border-radius:999px;">${renderUserPhoto(104, ctx.user.photo)}</div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="m-pill m-pill-neutral" data-proto-photo-zoom="-0.1">Zoom −</button>
+            <span class="m-small">${Math.round((ctx.user.photo.zoom || 1) * 100)}%</span>
+            <button class="m-pill m-pill-neutral" data-proto-photo-zoom="0.1">Zoom +</button>
+          </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <button class="m-btn m-btn-secondary">Replace Photo</button>
-          <button class="m-btn m-btn-danger">Remove Photo</button>
+          <button class="m-btn m-btn-secondary" data-proto-photo-bg="#D7F5E6">Replace Photo</button>
+          <button class="m-btn m-btn-danger" data-proto-nav="63" data-proto-identity="avatar">Remove Photo</button>
         </div>
         <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="61" data-proto-identity="photo">Save Photo Identity</button>`
     })
@@ -659,20 +751,20 @@ export function getPage06MainApp(ctx) {
     id: '66-learning-preferences',
     screenNum: '66',
     title: '66 · Learning Preferences',
-    meta: 'Profile · Modalities, Pacing & Hints',
+    meta: 'Profile · Interactive Modalities, Pacing & Hints',
     html: phoneShell(ctx, {
       id: '66',
       activeTab: 'profile',
       bodyHtml: `${renderTopNav('Learning Preferences', '61')}
         ${[
-          ['Gentle Untimed Pacing', true],
-          ['Spoken Audio Prompts', false],
-          ['Show Optional Hints', true],
-          ['Auto-Show Explanations', true]
-        ].map(([t, on]) => `
+          ['Gentle Untimed Pacing', 'gentlePacing'],
+          ['Spoken Audio Prompts', 'spokenAudio'],
+          ['Show Optional Hints', 'showHints'],
+          ['Auto-Show Explanations', 'autoExplain']
+        ].map(([t, key]) => `
           <div class="m-card" style="display:flex;justify-content:space-between;align-items:center;">
             <strong style="font-size:13.5px;">${t}</strong>
-            <button class="m-toggle ${on ? 'on' : ''}"></button>
+            <button class="m-toggle ${toggles[key] ? 'on' : ''}" data-proto-toggle="${key}"></button>
           </div>
         `).join('')}
         <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="61">Save Preferences</button>`

@@ -352,6 +352,19 @@ export const PROTO_FLOWS = [
   { id: 'flow-j', code: 'FLOW J', title: 'Challenge Result → AI Brain Coach → Explanation → Practice', steps: ['43 Incorrect Answer', '93 AI Coach Intro', '94 Coach Conversation', '95 Explanation Card', '96 Recommended Practice'] }
 ];
 
+export const SHARE_TEMPLATES = [
+  { id: 'first', title: 'First Challenge Completed', metric: '1st Session', sub: 'Started my daily curiosity habit' },
+  { id: 'workout', title: 'Daily Workout Completed', metric: '3 / 3 Solved', sub: '2-minute balanced mix complete' },
+  { id: 'streak7', title: '7-Day Calm Streak', metric: '7 Days', sub: 'One week of short thinking breaks' },
+  { id: 'streak30', title: '30-Day Consistency', metric: '30 Days', sub: '60+ minutes of calm practice' },
+  { id: 'best', title: 'Personal Best', metric: '100% Accuracy', sub: 'Logical Reasoning · Level 4' },
+  { id: 'level', title: 'New Level Reached', metric: 'Level 8', sub: 'Curious Strategist unlocked' },
+  { id: 'skill', title: 'Skill Milestone', metric: '30 Sessions', sub: 'Pattern Recognition Explorer' },
+  { id: 'weekly', title: 'Weekly Report', metric: '5 / 7 Days', sub: '82% weekly practice accuracy' },
+  { id: 'monthly', title: 'Monthly Report', metric: '74 Challenges', sub: '22 active days in November' },
+  { id: 'overall', title: 'Overall Achievement', metric: '246 Solved', sub: 'All 10 thinking fields explored' }
+];
+
 export const DEFAULT_USER = {
   name: 'Maya Lin',
   handle: '@maya.curious',
@@ -379,6 +392,26 @@ export const DEFAULT_USER = {
     tone: '#D99B78',
     bg: '#EAE5FF',
     zoom: 1.0,
-    privacy: 'Friends Only'
+    privacy: 'Private (Device Only)',
+    hasPhoto: true
+  },
+  interests: ['logic', 'number', 'verbal'],
+  toggles: {
+    prefVisual: true,
+    prefNumber: true,
+    prefWord: false,
+    prefMemory: true,
+    prefMixed: true,
+    gentlePacing: true,
+    spokenAudio: false,
+    showHints: true,
+    autoExplain: true,
+    dailyReminder: true,
+    quietHours: true,
+    hideHandleShare: true,
+    familyCap: true,
+    familyNoShare: true,
+    familyNoMsg: true,
+    familyAudio: true
   }
 };

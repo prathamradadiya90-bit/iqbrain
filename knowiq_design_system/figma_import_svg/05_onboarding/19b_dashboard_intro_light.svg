@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" fill="none" id="Screen_19b_dashboard_intro_light">
+  <rect id="Device_Frame" width="390" height="844" rx="34" fill="#FAF9F5" stroke="#E4E1D6"/>
+  <g id="Status_Bar">
+    <text x="24" y="28" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#171725">9:41</text>
+    <rect x="149" y="11" width="92" height="22" rx="11" fill="#0F0F18"/>
+    <text x="318" y="28" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#171725">5G · 94%</text>
+  </g>
+  <g id="Screen_Header" transform="translate(20,60)">
+    <text x="0" y="30" font-family="Plus Jakarta Sans, sans-serif" font-size="22" font-weight="800" fill="#171725">19b · Personal Dashboard Intro</text>
+    <text x="0" y="54" font-family="Inter, sans-serif" font-size="12" fill="#52526B">Tour of Home, Skills &amp; Progress</text>
+  </g>
+  <g id="Content_Rows" transform="translate(20,136)">
+    <rect y="0" width="350" height="72" rx="16" fill="#FFFFFF" stroke="#E4E1D6"/>
+    <rect x="14" y="16" width="40" height="40" rx="12" fill="#7055E8" fill-opacity="0.16"/>
+    <text x="66" y="34" font-family="Inter, sans-serif" font-size="13.5" font-weight="700" fill="#171725">Primary Module Item</text>
+    <text x="66" y="53" font-family="Inter, sans-serif" font-size="11.5" fill="#52526B">Age-adaptive &amp; accessible</text>
+    <rect y="84" width="350" height="72" rx="16" fill="#FFFFFF" stroke="#E4E1D6"/>
+    <rect x="14" y="100" width="40" height="40" rx="12" fill="#C7F36B" fill-opacity="0.45"/>
+    <text x="66" y="118" font-family="Inter, sans-serif" font-size="13.5" font-weight="700" fill="#171725">Secondary Configuration</text>
+    <text x="66" y="137" font-family="Inter, sans-serif" font-size="11.5" fill="#52526B">Editable Figma vector group</text>
+    <rect y="168" width="350" height="72" rx="16" fill="#FFFFFF" stroke="#E4E1D6"/>
+    <rect x="14" y="184" width="40" height="40" rx="12" fill="#FF806B" fill-opacity="0.22"/>
+    <text x="66" y="202" font-family="Inter, sans-serif" font-size="13.5" font-weight="700" fill="#171725">Honest Non-Clinical Guidance</text>
+    <text x="66" y="221" font-family="Inter, sans-serif" font-size="11.5" fill="#52526B">Clear contrast &amp; 48dp+ touch targets</text>
+    <rect y="264" width="350" height="48" rx="15" fill="#7055E8"/>
+    <text x="175" y="293" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">Confirm Action</text>
+  </g>
+  <g id="Bottom_Navigation" transform="translate(0,770)">
+    <rect width="390" height="74" fill="#FFFFFF" stroke="#E4E1D6"/>
+    <text x="42" y="44" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#7055E8">Home</text>
+    <text x="118" y="44" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#52526B">Skills</text>
+    <text x="195" y="44" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#52526B">Progress</text>
+    <text x="272" y="44" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#52526B">Rewards</text>
+    <text x="348" y="44" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#52526B">Profile</text>
+  </g>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" id="KnowIQ_Symbol_Mono_Light">
+  <rect id="Background_Warm_Cream" width="1024" height="1024" fill="#FAF9F5"/>
+  <g id="KnowIQ_Symbol_Mono">
+    <path
+      d="M 366 622
+         C 288 558, 256 468, 272 374
+         C 294 250, 396 186, 516 186
+         C 652 186, 750 274, 750 398
+         C 750 496, 672 538, 588 564
+         C 534 582, 512 598, 512 634"
+      stroke="#171725"
+      stroke-width="102"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <ellipse cx="456" cy="354" rx="22" ry="28" fill="#171725"/>
+    <ellipse cx="556" cy="354" rx="22" ry="28" fill="#171725"/>
+    <path d="M 442 422 C 474 468, 538 468, 570 422" stroke="#171725" stroke-width="32" stroke-linecap="round"/>
+    <path d="M 512 772 L 622 822" stroke="#171725" stroke-width="102" stroke-linecap="round"/>
+  </g>
+</svg>

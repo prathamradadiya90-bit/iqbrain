@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" fill="none" id="Screen_38b_skill_improvement_dark">
+  <rect id="Device_Frame" width="390" height="844" rx="34" fill="#171725" stroke="#343452"/>
+  <g id="Status_Bar">
+    <text x="24" y="28" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#F7F6F2">9:41</text>
+    <rect x="149" y="11" width="92" height="22" rx="11" fill="#0F0F18"/>
+    <text x="318" y="28" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#F7F6F2">5G · 94%</text>
+  </g>
+  <g id="Chart_Header" transform="translate(20,56)">
+    <text x="0" y="28" font-family="Plus Jakarta Sans, sans-serif" font-size="22" font-weight="800" fill="#F7F6F2">38b · Skill Improvement Summary</text>
+    <text x="0" y="52" font-family="Inter, sans-serif" font-size="12" fill="#B8B7CC">Self-Compared Accuracy Trend · Sample Data</text>
+  </g>
+  <g id="Weekly_Bars" transform="translate(20,130)">
+    <rect width="350" height="210" rx="18" fill="#202033" stroke="#343452"/>
+    <rect x="26" y="110" width="28" height="72" rx="8" fill="#343452"/>
+    <rect x="70" y="76" width="28" height="106" rx="8" fill="#8D75FF"/>
+    <rect x="114" y="92" width="28" height="90" rx="8" fill="#343452"/>
+    <rect x="158" y="64" width="28" height="118" rx="8" fill="#8D75FF"/>
+    <rect x="202" y="54" width="28" height="128" rx="8" fill="#8D75FF"/>
+    <rect x="246" y="40" width="28" height="142" rx="8" fill="#C7F36B"/>
+    <rect x="290" y="68" width="28" height="114" rx="8" fill="#FF806B"/>
+  </g>
+  <g id="Honest_Note" transform="translate(20,358)">
+    <rect width="350" height="86" rx="16" fill="#202033" stroke="#343452"/>
+    <text x="16" y="32" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#F7F6F2">Self-Compared Progress Only</text>
+    <text x="16" y="56" font-family="Inter, sans-serif" font-size="11.5" fill="#B8B7CC">Compares practice accuracy with your own past.</text>
+  </g>
+  <g id="Bottom_Navigation" transform="translate(0,770)">
+    <rect width="390" height="74" fill="#202033" stroke="#343452"/>
+    <text x="42" y="44" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="800" fill="#8D75FF">Home</text>
+    <text x="118" y="44" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#B8B7CC">Skills</text>
+    <text x="195" y="44" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#B8B7CC">Progress</text>
+    <text x="272" y="44" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#B8B7CC">Rewards</text>
+    <text x="348" y="44" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#B8B7CC">Profile</text>
+  </g>
+</svg>

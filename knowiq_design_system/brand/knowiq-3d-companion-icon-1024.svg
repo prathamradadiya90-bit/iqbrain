@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" id="KnowIQ_Warm_Companion_Icon_1024">
+  <defs>
+    <radialGradient id="Violet_Bg" cx="48%" cy="46%" r="74%">
+      <stop offset="0%" stop-color="#8A6BFF"/>
+      <stop offset="52%" stop-color="#7055E8"/>
+      <stop offset="100%" stop-color="#431EC4"/>
+    </radialGradient>
+    <radialGradient id="Cream_3D" cx="42%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="58%" stop-color="#FAF9F5"/>
+      <stop offset="100%" stop-color="#DDD2FA"/>
+    </radialGradient>
+    <linearGradient id="Lime_Spark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D9FF7A"/>
+      <stop offset="100%" stop-color="#A8E635"/>
+    </linearGradient>
+    <linearGradient id="Glasses_Grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4A2AC8"/>
+      <stop offset="100%" stop-color="#1E144D"/>
+    </linearGradient>
+    <filter id="Soft_Shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#1E0C6A" flood-opacity="0.34"/>
+    </filter>
+  </defs>
+
+  <!-- Full-bleed 1024x1024 background (zero black rounded corners) -->
+  <rect width="1024" height="1024" fill="url(#Violet_Bg)"/>
+
+  <!-- Warm Companion Character Silhouette centered cleanly in safe zone -->
+  <g id="Warm_Thinking_Companion" filter="url(#Soft_Shadow)">
+    <path
+      d="M 272 598
+         C 214 574, 198 494, 244 444
+         C 226 370, 286 300, 362 310
+         C 402 244, 502 232, 558 284
+         C 634 256, 720 302, 728 380
+         C 796 416, 804 516, 744 568
+         C 764 638, 708 712, 634 706
+         C 596 758, 514 768, 460 736
+         C 394 770, 304 732, 294 658
+         C 268 644, 260 618, 272 598 Z"
+      fill="url(#Cream_3D)"
+    />
+
+    <!-- Brows -->
+    <path d="M 352 382 C 378 358, 414 356, 440 368" stroke="#28186E" stroke-width="22" stroke-linecap="round"/>
+    <path d="M 564 368 C 590 356, 626 358, 652 382" stroke="#28186E" stroke-width="22" stroke-linecap="round"/>
+
+    <!-- Expressive Eyes -->
+    <ellipse cx="394" cy="492" rx="60" ry="66" fill="#FFFFFF"/>
+    <ellipse cx="610" cy="492" rx="60" ry="66" fill="#FFFFFF"/>
+    <circle cx="406" cy="496" r="39" fill="#2A1778"/>
+    <circle cx="598" cy="496" r="39" fill="#2A1778"/>
+    <circle cx="406" cy="496" r="22" fill="#171725"/>
+    <circle cx="598" cy="496" r="22" fill="#171725"/>
+    <circle cx="388" cy="474" r="13" fill="#FFFFFF"/>
+    <circle cx="580" cy="474" r="13" fill="#FFFFFF"/>
+
+    <!-- Sleek Separated Glasses + Arched Bridge -->
+    <circle cx="394" cy="492" r="88" stroke="url(#Glasses_Grad)" stroke-width="22" fill="none"/>
+    <circle cx="610" cy="492" r="88" stroke="url(#Glasses_Grad)" stroke-width="22" fill="none"/>
+    <path d="M 480 486 Q 502 466 524 486" stroke="url(#Glasses_Grad)" stroke-width="22" stroke-linecap="round" fill="none"/>
+
+    <!-- Warm Joyful Smile + Coral Tongue -->
+    <path d="M 454 612 Q 502 630 550 612 C 554 668, 450 668, 454 612 Z" fill="#1E144D"/>
+    <ellipse cx="502" cy="642" rx="28" ry="15" fill="#FF806B"/>
+  </g>
+
+  <!-- Signature Fresh Lime ? Spark (connecting directly to KnowIQ?) -->
+  <g id="KnowIQ_Lime_Question_Spark" filter="url(#Soft_Shadow)">
+    <path
+      d="M 716 248
+         C 716 196, 756 168, 800 176
+         C 842 184, 862 222, 850 258
+         C 840 288, 804 298, 782 314
+         C 770 322, 766 332, 764 346"
+      stroke="url(#Lime_Spark)"
+      stroke-width="44"
+      stroke-linecap="round"
+    />
+    <circle cx="760" cy="412" r="24" fill="url(#Lime_Spark)"/>
+  </g>
+</svg>

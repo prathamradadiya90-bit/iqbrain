@@ -96,6 +96,7 @@ export function getPage09SettingsFamily(ctx) {
   });
 
   // 78 Notifications & Reminders
+  const toggles = ctx.user.toggles || {};
   screens.push({
     id: '78-notifications',
     screenNum: '78',
@@ -106,11 +107,11 @@ export function getPage09SettingsFamily(ctx) {
       bodyHtml: `${renderTopNav('Notifications', '61')}
         <div class="m-card" style="display:flex;justify-content:space-between;align-items:center;">
           <div><strong>Daily Practice Reminder</strong><div class="m-small">Preferred time: 08:30 AM · Mon–Fri</div></div>
-          <button class="m-toggle on"></button>
+          <button class="m-toggle ${toggles.dailyReminder ? 'on' : ''}" data-proto-toggle="dailyReminder"></button>
         </div>
         <div class="m-card" style="display:flex;justify-content:space-between;align-items:center;">
           <div><strong>Quiet Hours</strong><div class="m-small">21:00 – 07:30 · Always silent</div></div>
-          <button class="m-toggle on"></button>
+          <button class="m-toggle ${toggles.quietHours ? 'on' : ''}" data-proto-toggle="quietHours"></button>
         </div>
         <div class="m-card-subtle" style="font-size:12px;">Sample message: "Your next 2-minute challenge is ready whenever you are." (Zero guilt-tripping.)</div>
         <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="61">Save Reminder Settings</button>`
@@ -231,14 +232,14 @@ export function getPage09SettingsFamily(ctx) {
       id: '87',
       bodyHtml: `${renderTopNav('Family Settings', '85')}
         ${[
-          ['Daily Screen-Time Cap (10 min)', true],
-          ['Disable Public Social Sharing', true],
-          ['Disable Open Messaging', true],
-          ['Audio Instructions Default', true]
-        ].map(([t, on]) => `
+          ['Daily Screen-Time Cap (10 min)', 'familyCap'],
+          ['Disable Public Social Sharing', 'familyNoShare'],
+          ['Disable Open Messaging', 'familyNoMsg'],
+          ['Audio Instructions Default', 'familyAudio']
+        ].map(([t, key]) => `
           <div class="m-card" style="display:flex;justify-content:space-between;align-items:center;">
             <strong style="font-size:13px;">${t}</strong>
-            <button class="m-toggle ${on ? 'on' : ''}"></button>
+            <button class="m-toggle ${toggles[key] ? 'on' : ''}" data-proto-toggle="${key}"></button>
           </div>
         `).join('')}
         <button class="m-btn m-btn-primary" style="margin-top:auto;" data-proto-nav="88">View Child Summary</button>`

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" id="KnowIQ_Official_App_Icon_1024">
+  <defs>
+    <radialGradient id="Bg_Violet_Grading" cx="48%" cy="42%" r="72%">
+      <stop offset="0%" stop-color="#846BFF"/>
+      <stop offset="52%" stop-color="#7055E8"/>
+      <stop offset="100%" stop-color="#3E1FB6"/>
+    </radialGradient>
+    <radialGradient id="Warm_Ambient_Halo" cx="50%" cy="48%" r="42%">
+      <stop offset="0%" stop-color="#FF806B" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#FF806B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="Cream_Satin_Grading" x1="25%" y1="15%" x2="75%" y2="85%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="60%" stop-color="#FAF9F5"/>
+      <stop offset="100%" stop-color="#E4DDF8"/>
+    </linearGradient>
+    <linearGradient id="Warm_Spark_Grading" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF806B"/>
+      <stop offset="48%" stop-color="#F8CE52"/>
+      <stop offset="100%" stop-color="#C7F36B"/>
+    </linearGradient>
+    <filter id="Soft_Depth" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#1E0E66" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+
+  <!-- Full-square canvas (no pre-rounded corners) -->
+  <rect id="Background_Graded_Violet" width="1024" height="1024" fill="url(#Bg_Violet_Grading)"/>
+  <rect id="Warm_Heart_Halo" width="1024" height="1024" fill="url(#Warm_Ambient_Halo)"/>
+
+  <g id="KnowIQ_Relatable_Q_Question_Symbol" filter="url(#Soft_Depth)">
+    <!-- Bold Q + ? satin cream outer curve -->
+    <path
+      id="Primary_Q_Question_Arc"
+      d="M 366 622
+         C 288 558, 256 468, 272 374
+         C 294 250, 396 186, 516 186
+         C 652 186, 750 274, 750 398
+         C 750 496, 672 538, 588 564
+         C 534 582, 512 598, 512 634"
+      stroke="url(#Cream_Satin_Grading)"
+      stroke-width="102"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+
+    <!-- Friendly intelligent eyes inside the curiosity loop -->
+    <ellipse id="Eye_Left" cx="456" cy="354" rx="22" ry="28" fill="#FAF9F5"/>
+    <ellipse id="Eye_Right" cx="556" cy="354" rx="22" ry="28" fill="#FAF9F5"/>
+
+    <!-- Warm Coral -> Gold -> Fresh Lime joyful smile -->
+    <path
+      id="Warm_Smile_Arc"
+      d="M 442 422 C 474 468, 538 468, 570 422"
+      stroke="url(#Warm_Spark_Grading)"
+      stroke-width="32"
+      stroke-linecap="round"
+    />
+
+    <!-- Warm Coral -> Gold -> Fresh Lime ? dot / Q tail -->
+    <path
+      id="Accent_Q_Tail_Question_Dot"
+      d="M 512 772 L 622 822"
+      stroke="url(#Warm_Spark_Grading)"
+      stroke-width="102"
+      stroke-linecap="round"
+    />
+  </g>
+</svg>

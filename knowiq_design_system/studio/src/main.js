@@ -17,6 +17,10 @@ const state = {
   reducedMotion: false,
   activeSkillId: 'logical',
   selectedAnswerIdx: 0,
+  progressTimeframe: 'Week',
+  shareTemplateId: 'streak7',
+  memoryTiles: [0, 4],
+  audioPlayed: false,
   protoOpen: false,
   protoFlowId: 'flow-b',
   protoScreenNum: '22',
@@ -287,6 +291,7 @@ function bindEvents() {
       if (el.dataset.protoAnswer !== undefined) state.selectedAnswerIdx = Number(el.dataset.protoAnswer);
       if (el.dataset.protoIdentity) state.identityMode = el.dataset.protoIdentity;
       if (el.dataset.protoTheme) state.theme = el.dataset.protoTheme;
+      if (el.dataset.protoShareTpl) state.shareTemplateId = el.dataset.protoShareTpl;
       state.protoScreenNum = el.dataset.protoNav;
       if (!state.protoOpen) {
         state.protoOpen = true;
@@ -303,6 +308,27 @@ function bindEvents() {
     el.addEventListener('click', () => { state.user.dailyGoalMins = Number(el.dataset.protoGoal); render(); });
   });
 
+  document.querySelectorAll('[data-proto-interest]').forEach(el => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.protoInterest;
+      const list = state.user.interests;
+      if (list.includes(id)) {
+        state.user.interests = list.filter(x => x !== id);
+      } else {
+        state.user.interests = [...list, id];
+      }
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-proto-toggle]').forEach(el => {
+    el.addEventListener('click', () => {
+      const k = el.dataset.protoToggle;
+      state.user.toggles[k] = !state.user.toggles[k];
+      render();
+    });
+  });
+
   document.querySelectorAll('[data-proto-avatar]').forEach(el => {
     el.addEventListener('click', () => {
       const [key, val] = el.dataset.protoAvatar.split(':');
@@ -310,6 +336,47 @@ function bindEvents() {
       state.identityMode = 'avatar';
       render();
     });
+  });
+
+  document.querySelectorAll('[data-proto-photo-zoom]').forEach(el => {
+    el.addEventListener('click', () => {
+      const delta = Number(el.dataset.protoPhotoZoom);
+      state.user.photo.zoom = Math.max(0.8, Math.min(1.5, Number(((state.user.photo.zoom || 1) + delta).toFixed(1))));
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-proto-photo-bg]').forEach(el => {
+    el.addEventListener('click', () => { state.user.photo.bg = el.dataset.protoPhotoBg; render(); });
+  });
+
+  document.querySelectorAll('[data-proto-photo-privacy]').forEach(el => {
+    el.addEventListener('click', () => {
+      state.user.photo.privacy = state.user.photo.privacy === 'Private (Device Only)' ? 'Family Circle' : 'Private (Device Only)';
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-proto-timeframe]').forEach(el => {
+    el.addEventListener('click', () => { state.progressTimeframe = el.dataset.protoTimeframe; render(); });
+  });
+
+  document.querySelectorAll('[data-proto-share-tpl]').forEach(el => {
+    el.addEventListener('click', () => { state.shareTemplateId = el.dataset.protoShareTpl; render(); });
+  });
+
+  document.querySelectorAll('[data-proto-memtile]').forEach(el => {
+    el.addEventListener('click', () => {
+      const idx = Number(el.dataset.protoMemtile);
+      const cur = state.memoryTiles || [];
+      if (cur.includes(idx)) state.memoryTiles = cur.filter(x => x !== idx);
+      else if (cur.length < 3) state.memoryTiles = [...cur, idx];
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-proto-audio-play]').forEach(el => {
+    el.addEventListener('click', () => { state.audioPlayed = !state.audioPlayed; render(); });
   });
 
   document.querySelectorAll('[data-proto-theme]').forEach(el => {
