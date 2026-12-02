@@ -26,9 +26,11 @@ jobs:
           java-version: '21'
           cache: 'gradle'
 
-      - name: Accept Android SDK licenses & ensure debug keystore
+      - name: Prepare Android SDK, NDK, and debug keystore
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          SDK_MGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDK_MGR" --licenses > /dev/null 2>&1 || true
+          "$SDK_MGR" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" || true
           mkdir -p "$HOME/.android"
           if [ ! -f "$HOME/.android/debug.keystore" ]; then
             keytool -genkey -v -keystore "$HOME/.android/debug.keystore" \
@@ -46,18 +48,41 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
-      - name: Build split APKs (smaller file for WhatsApp)
-        run: flutter build apk --release --split-per-abi
+      - name: Build APKs (release with debug fallback)
+        run: |
+          set +e
+          echo "=== Building split release APKs ===" | tee build_log.txt
+          flutter build apk --release --split-per-abi 2>&1 | tee -a build_log.txt
+          REL_SPLIT_STATUS=${PIPESTATUS[0]}
 
-      - name: Build universal APK
-        run: flutter build apk --release
+          if [ "$REL_SPLIT_STATUS" -ne 0 ]; then
+            echo "=== Split release failed ($REL_SPLIT_STATUS); trying universal release ===" | tee -a build_log.txt
+            flutter build apk --release 2>&1 | tee -a build_log.txt
+            REL_UNI_STATUS=${PIPESTATUS[0]}
+            if [ "$REL_UNI_STATUS" -ne 0 ]; then
+              echo "=== Release failed ($REL_UNI_STATUS); building debug APK for testing ===" | tee -a build_log.txt
+              flutter build apk --debug 2>&1 | tee -a build_log.txt
+            fi
+          fi
 
-      - name: Upload APKs for download
+          echo "### Build Outputs" >> "$GITHUB_STEP_SUMMARY"
+          ls -lh build/app/outputs/flutter-apk/ >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 60 build_log.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+          if ! ls build/app/outputs/flutter-apk/*.apk > /dev/null 2>&1; then
+            echo "No APK generated."
+            exit 1
+          fi
+
+      - name: Upload APKs and build log
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: knowiq-whatsapp-test-apks
           path: |
-            knowiq_app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
-            knowiq_app/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
-            knowiq_app/build/app/outputs/flutter-apk/app-release.apk
+            knowiq_app/build/app/outputs/flutter-apk/*.apk
+            knowiq_app/build_log.txt
           retention-days: 30
+          if-no-files-found: ignore
