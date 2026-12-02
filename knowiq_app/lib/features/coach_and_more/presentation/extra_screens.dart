@@ -107,8 +107,11 @@ class NotificationsCenterScreen extends ConsumerWidget {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(item.title,
-                                    style: theme.textTheme.titleMedium),
+                                Expanded(
+                                  child: Text(item.title,
+                                      style: theme.textTheme.titleMedium),
+                                ),
+                                const SizedBox(width: 8),
                                 Text(item.timeLabel,
                                     style: theme.textTheme.labelSmall),
                               ],

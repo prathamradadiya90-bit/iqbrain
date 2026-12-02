@@ -297,6 +297,7 @@ void main() {
 
     // Open Notifications Center from Home and mark read
     await tester.ensureVisible(find.byTooltip('Notifications'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Notifications'));
     await tester.pumpAndSettle();
     expect(find.text('Notifications & Reminders'), findsOneWidget);
@@ -309,15 +310,17 @@ void main() {
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Family & Parental Controls'),
+      find.text('System States Gallery'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
     await tester.ensureVisible(find.text('Family & Parental Controls'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Family & Parental Controls'));
     await tester.pumpAndSettle();
     expect(find.text('Guardian Consent Verified'), findsOneWidget);
     await tester.ensureVisible(find.byType(Switch).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
     expect(find.text('Parent / Adult Check'), findsOneWidget);
