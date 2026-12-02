@@ -8,6 +8,9 @@ on:
       - 'knowiq_app/**'
       - '.github/workflows/build-apk.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build-android-apk:
     runs-on: ubuntu-latest
@@ -45,13 +48,27 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - name: Ensure Gradle wrapper files exist
+        run: |
+          if [ ! -f android/gradlew ] || [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
+            flutter create --platforms=android /tmp/flutter_wrap_tpl
+            cp -f /tmp/flutter_wrap_tpl/android/gradlew android/gradlew
+            cp -f /tmp/flutter_wrap_tpl/android/gradlew.bat android/gradlew.bat
+            mkdir -p android/gradle/wrapper
+            cp -f /tmp/flutter_wrap_tpl/android/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/gradle-wrapper.jar
+            chmod +x android/gradlew
+          fi
+
       - name: Install Flutter dependencies
         run: flutter pub get
 
       - name: Build APKs (release with debug fallback)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set +e
-          echo "=== Building split release APKs ===" | tee build_log.txt
+          flutter --version | tee build_log.txt
+          echo "=== Building split release APKs ===" | tee -a build_log.txt
           flutter build apk --release --split-per-abi 2>&1 | tee -a build_log.txt
           REL_SPLIT_STATUS=${PIPESTATUS[0]}
 
@@ -72,11 +89,12 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
           if ! ls build/app/outputs/flutter-apk/*.apk > /dev/null 2>&1; then
-            echo "No APK generated."
+            TAIL_MSG=$(tail -n 45 build_log.txt)
+            gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/comments" -f body="Build failed. Tail log:\n\`\`\`\n${TAIL_MSG}\n\`\`\`" || true
             exit 1
           fi
 
-      - name: Upload APKs and build log
+      - name: Upload APKs and build log as artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -86,3 +104,12 @@ jobs:
             knowiq_app/build_log.txt
           retention-days: 30
           if-no-files-found: ignore
+
+      - name: Publish direct APK download on GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete test-apk-latest --yes || true
+          gh release create test-apk-latest build/app/outputs/flutter-apk/*.apk \
+            --title "KnowIQ? Test APK (WhatsApp Ready)" \
+            --notes "Direct Android APK download for WhatsApp testing."
