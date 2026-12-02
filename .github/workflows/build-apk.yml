@@ -63,9 +63,23 @@ jobs:
         run: flutter pub get
 
       - name: Run static analysis and tests
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          flutter analyze --no-fatal-infos
-          flutter test
+          set -o pipefail
+          flutter analyze --no-fatal-infos 2>&1 | tee build_log.txt
+          ANALYZE_STATUS=$?
+          if [ "$ANALYZE_STATUS" -eq 0 ]; then
+            flutter test 2>&1 | tee -a build_log.txt
+            TEST_STATUS=$?
+          else
+            TEST_STATUS=1
+          fi
+          if [ "$ANALYZE_STATUS" -ne 0 ] || [ "$TEST_STATUS" -ne 0 ]; then
+            TAIL_MSG=$(tail -n 70 build_log.txt)
+            gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/comments" -f body="Analyze/Test failed. Log:\n\`\`\`\n${TAIL_MSG}\n\`\`\`" || true
+            exit 1
+          fi
 
       - name: Build APKs (release with debug fallback)
         env:
