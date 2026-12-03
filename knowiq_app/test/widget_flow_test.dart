@@ -297,6 +297,11 @@ void main() {
     // Rewards mini-quests, Quo Gear & badges grid in comfortMode on 320px width
     await tester.tap(find.text('Rewards'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text("Today's Mini-Quests"),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text("Today's Mini-Quests"), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Achievement Badges'),
