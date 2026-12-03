@@ -193,6 +193,8 @@ class KnowAvatarConfig {
   final int outfitIndex;
   final bool glasses;
   final int photoTintIndex;
+  final String genderStyle; // 'female' or 'male'
+  final int expression; // 0: Happy, 1: Genius Spark, 2: Wink
 
   const KnowAvatarConfig({
     this.usePhoto = false,
@@ -203,6 +205,8 @@ class KnowAvatarConfig {
     this.outfitIndex = 0,
     this.glasses = true,
     this.photoTintIndex = 0,
+    this.genderStyle = 'female',
+    this.expression = 0,
   });
 
   static const bgPalette = [
@@ -243,6 +247,8 @@ class KnowAvatarConfig {
     int? outfitIndex,
     bool? glasses,
     int? photoTintIndex,
+    String? genderStyle,
+    int? expression,
   }) {
     return KnowAvatarConfig(
       usePhoto: usePhoto ?? this.usePhoto,
@@ -253,6 +259,8 @@ class KnowAvatarConfig {
       outfitIndex: outfitIndex ?? this.outfitIndex,
       glasses: glasses ?? this.glasses,
       photoTintIndex: photoTintIndex ?? this.photoTintIndex,
+      genderStyle: genderStyle ?? this.genderStyle,
+      expression: expression ?? this.expression,
     );
   }
 
@@ -265,6 +273,8 @@ class KnowAvatarConfig {
         'outfitIndex': outfitIndex,
         'glasses': glasses,
         'photoTintIndex': photoTintIndex,
+        'genderStyle': genderStyle,
+        'expression': expression,
       };
 
   factory KnowAvatarConfig.fromJson(Map<String, dynamic> json) =>
@@ -277,6 +287,8 @@ class KnowAvatarConfig {
         outfitIndex: (json['outfitIndex'] as num?)?.toInt() ?? 0,
         glasses: json['glasses'] as bool? ?? true,
         photoTintIndex: (json['photoTintIndex'] as num?)?.toInt() ?? 0,
+        genderStyle: json['genderStyle'] as String? ?? 'female',
+        expression: (json['expression'] as num?)?.toInt() ?? 0,
       );
 }
 
@@ -418,67 +430,202 @@ class _AvatarPainter extends CustomPainter {
     final outfit = KnowAvatarConfig
         .outfitPalette[config.outfitIndex % KnowAvatarConfig.outfitPalette.length];
 
-    canvas.drawCircle(const Offset(32, 32), 32, Paint()..color = bg);
+    final isFemale = config.genderStyle != 'male';
 
-    // Outfit shoulders
-    canvas.drawPath(
-      Path()
-        ..moveTo(10, 64)
-        ..quadraticBezierTo(16, 44, 32, 44)
-        ..quadraticBezierTo(48, 44, 54, 64)
-        ..close(),
-      Paint()..color = outfit,
+    // Radial halo & crisp vector backdrop
+    canvas.drawCircle(const Offset(32, 32), 32, Paint()..color = bg);
+    canvas.drawCircle(
+      const Offset(24, 20),
+      20,
+      Paint()..color = Colors.white.withValues(alpha: 0.35),
     );
 
-    // Head
-    canvas.drawCircle(const Offset(32, 30), 14, Paint()..color = skin);
-
-    // Hair styles
+    // Back hair layer for Female long wavy / ponytail / bob silhouettes
     final hairPaint = Paint()..color = hair;
-    if (config.hairStyle == 0) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(18, 29)
-          ..cubicTo(17, 17, 25, 12, 33, 12)
-          ..cubicTo(42, 12, 47, 18, 46, 28)
-          ..quadraticBezierTo(36, 20, 18, 29)
-          ..close(),
-        hairPaint,
-      );
-    } else if (config.hairStyle == 1) {
-      canvas.drawArc(
-        const Rect.fromLTWH(18, 14, 28, 20),
-        math.pi,
-        math.pi,
-        true,
-        hairPaint,
-      );
-    } else if (config.hairStyle == 2) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          const Rect.fromLTWH(16, 13, 32, 22),
-          const Radius.circular(14),
-        ),
-        hairPaint,
-      );
-      canvas.drawCircle(const Offset(32, 30), 13.5, Paint()..color = skin);
-      canvas.drawArc(
-        const Rect.fromLTWH(18, 15, 28, 16),
-        math.pi,
-        math.pi,
-        true,
-        hairPaint,
-      );
-    } else {
-      for (final cx in [22.0, 29.0, 36.0, 42.0]) {
-        canvas.drawCircle(Offset(cx, 18), 6.2, hairPaint);
+    final hairShade = Paint()..color = Color.lerp(hair, Colors.black, 0.2)!;
+    if (isFemale) {
+      if (config.hairStyle == 0) {
+        // Long wavy cascading locks
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(13, 18, 38, 30),
+            const Radius.circular(18),
+          ),
+          hairShade,
+        );
+      } else if (config.hairStyle == 1) {
+        // High ponytail
+        canvas.drawOval(
+          const Rect.fromLTWH(38, 8, 16, 22),
+          hairShade,
+        );
+      } else if (config.hairStyle == 2) {
+        // Classic silky bob
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(15, 15, 34, 26),
+            const Radius.circular(16),
+          ),
+          hairShade,
+        );
+      } else {
+        // Twin buns
+        canvas.drawCircle(const Offset(17, 16), 7.5, hairShade);
+        canvas.drawCircle(const Offset(47, 16), 7.5, hairShade);
       }
     }
 
-    // Eyes & eyebrows
+    // Neck + Outfit shoulders with crisp collar highlight
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(27, 40, 10, 10),
+        const Radius.circular(4),
+      ),
+      Paint()..color = Color.lerp(skin, Colors.black, 0.1)!,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(9, 64)
+        ..quadraticBezierTo(15, 44, 32, 44)
+        ..quadraticBezierTo(49, 44, 55, 64)
+        ..close(),
+      Paint()..color = outfit,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(24, 46)
+        ..lineTo(32, 53)
+        ..lineTo(40, 46),
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.85)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0
+        ..strokeCap = StrokeCap.round,
+    );
+
+    // Expressive Head with warm chin/ear shading
+    canvas.drawCircle(const Offset(18.5, 31), 3.2, Paint()..color = skin);
+    canvas.drawCircle(const Offset(45.5, 31), 3.2, Paint()..color = skin);
+    canvas.drawCircle(const Offset(32, 30), 14, Paint()..color = skin);
+
+    // Female pearl stud earrings
+    if (isFemale) {
+      canvas.drawCircle(const Offset(18, 34), 1.7, Paint()..color = Colors.white);
+      canvas.drawCircle(const Offset(46, 34), 1.7, Paint()..color = Colors.white);
+    }
+
+    // Front hair crown per Male/Female + hairStyle (0..3)
+    if (isFemale) {
+      if (config.hairStyle == 0 || config.hairStyle == 2) {
+        canvas.drawPath(
+          Path()
+            ..moveTo(17, 29)
+            ..cubicTo(17, 14, 26, 12, 32, 13)
+            ..cubicTo(39, 12, 47, 16, 47, 29)
+            ..quadraticBezierTo(37, 20, 32, 23)
+            ..quadraticBezierTo(26, 20, 17, 29)
+            ..close(),
+          hairPaint,
+        );
+      } else {
+        canvas.drawArc(
+          const Rect.fromLTWH(18, 13, 28, 18),
+          math.pi,
+          math.pi,
+          true,
+          hairPaint,
+        );
+      }
+    } else {
+      if (config.hairStyle == 0) {
+        // Stylized modern quiff
+        canvas.drawPath(
+          Path()
+            ..moveTo(18, 28)
+            ..cubicTo(17, 13, 28, 9, 41, 12)
+            ..cubicTo(48, 15, 47, 23, 46, 28)
+            ..quadraticBezierTo(36, 19, 18, 28)
+            ..close(),
+          hairPaint,
+        );
+      } else if (config.hairStyle == 1) {
+        // Spiky crown
+        canvas.drawPath(
+          Path()
+            ..moveTo(18, 26)
+            ..lineTo(22, 13)
+            ..lineTo(28, 18)
+            ..lineTo(33, 10)
+            ..lineTo(39, 17)
+            ..lineTo(44, 13)
+            ..lineTo(46, 26)
+            ..quadraticBezierTo(32, 20, 18, 26)
+            ..close(),
+          hairPaint,
+        );
+      } else if (config.hairStyle == 2) {
+        // Sleek side part
+        canvas.drawArc(
+          const Rect.fromLTWH(18, 14, 28, 20),
+          math.pi,
+          math.pi,
+          true,
+          hairPaint,
+        );
+      } else {
+        // Curly top
+        for (final cx in [22.0, 29.0, 36.0, 42.0]) {
+          canvas.drawCircle(Offset(cx, 17.5), 6.0, hairPaint);
+        }
+      }
+    }
+
+    // Soft blush cheeks
+    final blush = Paint()..color = const Color(0xFFFF7A90).withValues(alpha: 0.34);
+    canvas.drawOval(const Rect.fromLTWH(21, 32, 5.5, 3.2), blush);
+    canvas.drawOval(const Rect.fromLTWH(37.5, 32, 5.5, 3.2), blush);
+
+    // Expressive cartoon eyes + anime catchlight sparkles + lashes/brows
     const ink = Color(0xFF171725);
-    canvas.drawCircle(const Offset(27, 30), 2.0, Paint()..color = ink);
-    canvas.drawCircle(const Offset(37, 30), 2.0, Paint()..color = ink);
+    final browPaint = Paint()
+      ..color = hairShade.color
+      ..strokeWidth = isFemale ? 1.5 : 2.1
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(const Offset(24, 24.5), const Offset(29, 24), browPaint);
+    canvas.drawLine(const Offset(35, 24), const Offset(40, 24.5), browPaint);
+
+    // Left eye
+    canvas.drawCircle(const Offset(26.8, 29.5), 2.6, Paint()..color = ink);
+    canvas.drawCircle(const Offset(27.5, 28.6), 0.9, Paint()..color = Colors.white);
+
+    // Right eye (wink when expression == 2)
+    if (config.expression == 2) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(34.5, 29.8)
+          ..quadraticBezierTo(37.2, 27.6, 40, 29.8),
+        Paint()
+          ..color = ink
+          ..strokeWidth = 2.0
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round,
+      );
+    } else {
+      canvas.drawCircle(const Offset(37.2, 29.5), 2.6, Paint()..color = ink);
+      canvas.drawCircle(const Offset(38.0, 28.6), 0.9, Paint()..color = Colors.white);
+    }
+
+    if (isFemale) {
+      final lash = Paint()
+        ..color = ink
+        ..strokeWidth = 1.3
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(const Offset(24.2, 28.0), const Offset(22.6, 27.0), lash);
+      if (config.expression != 2) {
+        canvas.drawLine(const Offset(39.8, 28.0), const Offset(41.4, 27.0), lash);
+      }
+    }
 
     if (config.glasses) {
       final gp = Paint()
@@ -487,32 +634,43 @@ class _AvatarPainter extends CustomPainter {
         ..strokeWidth = 1.7;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          const Rect.fromLTWH(22, 26.5, 9, 7),
-          const Radius.circular(3),
+          const Rect.fromLTWH(21.5, 25.8, 9.5, 7.5),
+          const Radius.circular(3.5),
         ),
         gp,
       );
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          const Rect.fromLTWH(33, 26.5, 9, 7),
-          const Radius.circular(3),
+          const Rect.fromLTWH(33, 25.8, 9.5, 7.5),
+          const Radius.circular(3.5),
         ),
         gp,
       );
-      canvas.drawLine(const Offset(31, 30), const Offset(33, 30), gp);
+      canvas.drawLine(const Offset(31, 29.5), const Offset(33, 29.5), gp);
     }
 
-    // Smile
-    canvas.drawPath(
-      Path()
-        ..moveTo(28, 36)
-        ..quadraticBezierTo(32, 39.5, 36, 36),
-      Paint()
-        ..color = ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0
-        ..strokeCap = StrokeCap.round,
-    );
+    // Expressive cheerful smile
+    if (config.expression == 1) {
+      // Open happy grin
+      canvas.drawArc(
+        const Rect.fromLTWH(27.5, 34.5, 9, 5.5),
+        0,
+        math.pi,
+        true,
+        Paint()..color = const Color(0xFFE11D48),
+      );
+    } else {
+      canvas.drawPath(
+        Path()
+          ..moveTo(27.5, 36.2)
+          ..quadraticBezierTo(32, 40.2, 36.5, 36.2),
+        Paint()
+          ..color = ink
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0
+          ..strokeCap = StrokeCap.round,
+      );
+    }
 
     canvas.restore();
   }
@@ -524,7 +682,9 @@ class _AvatarPainter extends CustomPainter {
       oldDelegate.config.hairIndex != config.hairIndex ||
       oldDelegate.config.hairStyle != config.hairStyle ||
       oldDelegate.config.outfitIndex != config.outfitIndex ||
-      oldDelegate.config.glasses != config.glasses;
+      oldDelegate.config.glasses != config.glasses ||
+      oldDelegate.config.genderStyle != config.genderStyle ||
+      oldDelegate.config.expression != config.expression;
 }
 
 /// Clean circular progress ring for XP, Levels, and Skill mastery.

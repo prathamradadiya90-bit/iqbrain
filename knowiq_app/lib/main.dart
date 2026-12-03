@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'core/l10n/app_strings.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/know_brand_widgets.dart';
 import 'core/widgets/know_components.dart';
+import 'core/widgets/know_motion.dart';
 import 'features/app_state/app_controller.dart';
+import 'features/friends/presentation/friends_screen.dart';
 import 'features/growth/presentation/growth_screen.dart';
 import 'features/home/presentation/home_screen.dart';
 import 'features/onboarding/presentation/age_gate_screen.dart';
 import 'features/profile/presentation/profile_screen.dart';
-import 'features/rewards/presentation/rewards_screen.dart';
-import 'features/train/presentation/train_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,6 +29,7 @@ class KnowIQApp extends ConsumerWidget {
     return MaterialApp(
       title: 'KnowIQ?',
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const KnowBouncingScrollBehavior(),
       theme: AppTheme.build(
         brightness: Brightness.light,
         comfortMode: state.comfortMode,
@@ -102,41 +104,36 @@ class MainTabShell extends ConsumerStatefulWidget {
 class _MainTabShellState extends ConsumerState<MainTabShell> {
   int _tabIndex = 0;
 
-  static const _destinations = [
-    (
-      label: 'Home',
-      icon: Icons.home_outlined,
-      activeIcon: Icons.home_rounded,
-    ),
-    (
-      label: 'Skills',
-      icon: Icons.grid_view_outlined,
-      activeIcon: Icons.grid_view_rounded,
-    ),
-    (
-      label: 'Progress',
-      icon: Icons.show_chart_outlined,
-      activeIcon: Icons.show_chart_rounded,
-    ),
-    (
-      label: 'Rewards',
-      icon: Icons.emoji_events_outlined,
-      activeIcon: Icons.emoji_events_rounded,
-    ),
-    (
-      label: 'Profile',
-      icon: Icons.person_outline_rounded,
-      activeIcon: Icons.person_rounded,
-    ),
-  ];
-
   static const _screens = [
     HomeScreen(),
-    TrainScreen(),
     GrowthScreen(),
-    RewardsScreen(),
+    FriendsScreen(),
     ProfileScreen(),
   ];
+
+  List<({String label, IconData icon, IconData activeIcon})> _destinationsFor(
+      String lang) => [
+        (
+          label: AppStrings.navHome(lang),
+          icon: Icons.home_outlined,
+          activeIcon: Icons.home_rounded,
+        ),
+        (
+          label: AppStrings.navGrowth(lang),
+          icon: Icons.show_chart_outlined,
+          activeIcon: Icons.show_chart_rounded,
+        ),
+        (
+          label: AppStrings.navFriends(lang),
+          icon: Icons.group_outlined,
+          activeIcon: Icons.group_rounded,
+        ),
+        (
+          label: AppStrings.navMe(lang),
+          icon: Icons.person_outline_rounded,
+          activeIcon: Icons.person_rounded,
+        ),
+      ];
 
   void _selectTab(int idx) {
     if (_tabIndex == idx) return;
@@ -149,6 +146,7 @@ class _MainTabShellState extends ConsumerState<MainTabShell> {
     final c = context.kc;
     final state = ref.watch(appControllerProvider);
     final controller = ref.read(appControllerProvider.notifier);
+    final destinations = _destinationsFor(state.interfaceLang);
     final reduceMotion =
         state.reducedMotion || (MediaQuery.maybeOf(context)?.disableAnimations ?? false);
 
@@ -183,7 +181,7 @@ class _MainTabShellState extends ConsumerState<MainTabShell> {
                   selectedIndex: _tabIndex,
                   onDestinationSelected: _selectTab,
                   destinations: [
-                    for (final d in _destinations)
+                    for (final d in destinations)
                       NavigationDestination(
                         icon: Icon(d.icon),
                         selectedIcon: Icon(d.activeIcon),
@@ -202,7 +200,7 @@ class _MainTabShellState extends ConsumerState<MainTabShell> {
               if (isExpanded)
                 _DesktopSidebar(
                   selectedIndex: _tabIndex,
-                  destinations: _destinations,
+                  destinations: destinations,
                   onSelect: _selectTab,
                   state: state,
                   onToggleTheme: () =>
@@ -229,7 +227,7 @@ class _MainTabShellState extends ConsumerState<MainTabShell> {
                         ),
                       ),
                       destinations: [
-                        for (final d in _destinations)
+                        for (final d in destinations)
                           NavigationRailDestination(
                             icon: Icon(d.icon),
                             selectedIcon: Icon(d.activeIcon),

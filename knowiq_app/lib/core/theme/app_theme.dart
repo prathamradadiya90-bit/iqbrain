@@ -1,7 +1,8 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../features/monetization/domain/ad_policy_guard.dart';
 
-/// Semantic KnowIQ? color tokens across Warm Cream Light, Deep Ink Dark, and High-Contrast modes.
+/// Semantic KnowIQ? color tokens across v3.0 Lavender Mist Light, Night Purple Dark, and High-Contrast modes.
 @immutable
 class KnowColors extends ThemeExtension<KnowColors> {
   final Color canvas;
@@ -11,22 +12,26 @@ class KnowColors extends ThemeExtension<KnowColors> {
   final Color borderStrong;
   final Color textPrimary;
   final Color textSecondary;
-  final Color primary; // Electric Violet #7055E8
+  final Color primary; // Electric Violet #5C11ED
   final Color primarySoft; // Soft Lavender
-  final Color secondary; // Fresh Lime #C7F36B
-  final Color secondaryInk;
-  final Color coral; // Warm Coral #FF806B
+  final Color secondary; // Lime #CEF818
+  final Color secondaryInk; // Night Purple #1E0B5C
+  final Color orchid; // Orchid #B455FC
+  final Color orchidSoft;
+  final Color coral; // Warm Coral
   final Color coralSoft;
   final Color mutedBlue;
   final Color warmYellow;
-  final Color lightMint;
+  final Color lightMint; // Pale Lime #EFFCA8
   final Color emerald;
   final Color emeraldSoft;
-  final Color amber;
+  final Color amber; // Review & Energy Orange #FF9F43
   final Color amberSoft;
-  final Color danger;
-  final Color dangerSoft;
-  final Color heroBackground;
+  final Color danger; // Gentle Miss Ink #7A1235
+  final Color dangerSoft; // Gentle Miss Rose #FFE3EC
+  Color get errorSoft => dangerSoft;
+  final Color locked; // Disabled / Locked #D9D2EE
+  final Color heroBackground; // Night Purple #1E0B5C
   final Color heroForeground;
   final Color shadow;
 
@@ -42,6 +47,8 @@ class KnowColors extends ThemeExtension<KnowColors> {
     required this.primarySoft,
     required this.secondary,
     required this.secondaryInk,
+    required this.orchid,
+    required this.orchidSoft,
     required this.coral,
     required this.coralSoft,
     required this.mutedBlue,
@@ -53,6 +60,7 @@ class KnowColors extends ThemeExtension<KnowColors> {
     required this.amberSoft,
     required this.danger,
     required this.dangerSoft,
+    required this.locked,
     required this.heroBackground,
     required this.heroForeground,
     required this.shadow,
@@ -70,6 +78,8 @@ class KnowColors extends ThemeExtension<KnowColors> {
     primarySoft: Color(0xFFEDE4FF),
     secondary: Color(0xFFCEF818), // Lime
     secondaryInk: Color(0xFF1E0B5C), // Night purple on Lime
+    orchid: Color(0xFFB455FC), // Soft accent Orchid
+    orchidSoft: Color(0xFFF4E6FF),
     coral: Color(0xFFFF6B57),
     coralSoft: Color(0xFFFFEFEA),
     mutedBlue: Color(0xFF4E8DF5),
@@ -77,10 +87,11 @@ class KnowColors extends ThemeExtension<KnowColors> {
     lightMint: Color(0xFFEFFCA8), // Pale lime soft highlight
     emerald: Color(0xFF128C63),
     emeraldSoft: Color(0xFFE2F6EE),
-    amber: Color(0xFFD9821E),
-    amberSoft: Color(0xFFFEF1DF),
-    danger: Color(0xFFDC3545),
-    dangerSoft: Color(0xFFFCE8EA),
+    amber: Color(0xFFFF9F43), // Review and energy orange
+    amberSoft: Color(0xFFFFF1DF),
+    danger: Color(0xFF7A1235), // Gentle miss ink (WCAG ~8.9:1 on rose)
+    dangerSoft: Color(0xFFFFE3EC), // Gentle miss rose
+    locked: Color(0xFFD9D2EE), // Disabled and locked
     heroBackground: Color(0xFF1E0B5C), // Night purple
     heroForeground: Color(0xFFFEFBED), // Warm cream
     shadow: Color(0x141E0B5C),
@@ -98,6 +109,8 @@ class KnowColors extends ThemeExtension<KnowColors> {
     primarySoft: Color(0xFF2B1775),
     secondary: Color(0xFFCEF818), // Lime
     secondaryInk: Color(0xFF1E0B5C),
+    orchid: Color(0xFFB455FC),
+    orchidSoft: Color(0xFF351B6B),
     coral: Color(0xFFFF9380),
     coralSoft: Color(0xFF3B2223),
     mutedBlue: Color(0xFF6BA3FF),
@@ -105,10 +118,11 @@ class KnowColors extends ThemeExtension<KnowColors> {
     lightMint: Color(0xFF253512),
     emerald: Color(0xFF34C993),
     emeraldSoft: Color(0xFF14352A),
-    amber: Color(0xFFF2A84B),
+    amber: Color(0xFFFF9F43),
     amberSoft: Color(0xFF332312),
-    danger: Color(0xFFF26B78),
-    dangerSoft: Color(0xFF3A1A1E),
+    danger: Color(0xFFFFB3C9),
+    dangerSoft: Color(0xFF4A182B),
+    locked: Color(0xFF3B2C78),
     heroBackground: Color(0xFF2B1775),
     heroForeground: Color(0xFFFEFBED),
     shadow: Color(0x33000000),
@@ -127,6 +141,8 @@ class KnowColors extends ThemeExtension<KnowColors> {
     Color? primarySoft,
     Color? secondary,
     Color? secondaryInk,
+    Color? orchid,
+    Color? orchidSoft,
     Color? coral,
     Color? coralSoft,
     Color? mutedBlue,
@@ -138,6 +154,7 @@ class KnowColors extends ThemeExtension<KnowColors> {
     Color? amberSoft,
     Color? danger,
     Color? dangerSoft,
+    Color? locked,
     Color? heroBackground,
     Color? heroForeground,
     Color? shadow,
@@ -154,6 +171,8 @@ class KnowColors extends ThemeExtension<KnowColors> {
       primarySoft: primarySoft ?? this.primarySoft,
       secondary: secondary ?? this.secondary,
       secondaryInk: secondaryInk ?? this.secondaryInk,
+      orchid: orchid ?? this.orchid,
+      orchidSoft: orchidSoft ?? this.orchidSoft,
       coral: coral ?? this.coral,
       coralSoft: coralSoft ?? this.coralSoft,
       mutedBlue: mutedBlue ?? this.mutedBlue,
@@ -165,6 +184,7 @@ class KnowColors extends ThemeExtension<KnowColors> {
       amberSoft: amberSoft ?? this.amberSoft,
       danger: danger ?? this.danger,
       dangerSoft: dangerSoft ?? this.dangerSoft,
+      locked: locked ?? this.locked,
       heroBackground: heroBackground ?? this.heroBackground,
       heroForeground: heroForeground ?? this.heroForeground,
       shadow: shadow ?? this.shadow,
@@ -186,6 +206,8 @@ class KnowColors extends ThemeExtension<KnowColors> {
       primarySoft: Color.lerp(primarySoft, other.primarySoft, t)!,
       secondary: Color.lerp(secondary, other.secondary, t)!,
       secondaryInk: Color.lerp(secondaryInk, other.secondaryInk, t)!,
+      orchid: Color.lerp(orchid, other.orchid, t)!,
+      orchidSoft: Color.lerp(orchidSoft, other.orchidSoft, t)!,
       coral: Color.lerp(coral, other.coral, t)!,
       coralSoft: Color.lerp(coralSoft, other.coralSoft, t)!,
       mutedBlue: Color.lerp(mutedBlue, other.mutedBlue, t)!,
@@ -197,6 +219,7 @@ class KnowColors extends ThemeExtension<KnowColors> {
       amberSoft: Color.lerp(amberSoft, other.amberSoft, t)!,
       danger: Color.lerp(danger, other.danger, t)!,
       dangerSoft: Color.lerp(dangerSoft, other.dangerSoft, t)!,
+      locked: Color.lerp(locked, other.locked, t)!,
       heroBackground: Color.lerp(heroBackground, other.heroBackground, t)!,
       heroForeground: Color.lerp(heroForeground, other.heroForeground, t)!,
       shadow: Color.lerp(shadow, other.shadow, t)!,
@@ -215,7 +238,7 @@ abstract final class AppTheme {
     required Brightness brightness,
     required bool comfortMode,
     bool highContrast = false,
-    AgeTier ageTier = AgeTier.youngAdult,
+    AgeTier ageTier = AgeTier.adult,
   }) {
     final isDark = brightness == Brightness.dark;
     var c = isDark ? KnowColors.dark : KnowColors.light;
@@ -227,8 +250,8 @@ abstract final class AppTheme {
     }
 
     final scale = comfortMode ? (ageTier.fontScale.clamp(1.14, 1.25)) : ageTier.fontScale;
-    final bodySize = 15.0 * scale;
-    final titleSize = 20.0 * scale;
+    final bodySize = 17.0 * scale; // Section 13.4: 17pt minimum in-app body text
+    final titleSize = 21.0 * scale;
     final minTouch = comfortMode ? 58.0 : ageTier.minTouch;
 
     return ThemeData(
@@ -236,6 +259,15 @@ abstract final class AppTheme {
       brightness: brightness,
       scaffoldBackgroundColor: c.canvas,
       shadowColor: Colors.transparent,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+        },
+      ),
       extensions: [c],
       appBarTheme: AppBarTheme(
         elevation: 0,
@@ -262,7 +294,7 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         backgroundColor: c.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           side: BorderSide(color: c.borderStrong),
         ),
       ),

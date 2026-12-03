@@ -2,9 +2,76 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-/// Smooths small variations within a color region before quantizing its tones.
-/// High-contrast edges keep a dark ink line, preserving the original likeness.
-Future<String> cartoonPhoto(ui.Image photo) async {
+import 'package:flutter/material.dart';
+
+import '../../../core/widgets/know_brand_widgets.dart';
+
+/// Combined result of on-device photo cartoonization + database trait matching.
+class CartoonPhotoResult {
+  const CartoonPhotoResult({
+    required this.cartoonPortraitBase64,
+    required this.matchedAvatar,
+  });
+
+  final String cartoonPortraitBase64;
+  final KnowAvatarConfig matchedAvatar;
+}
+
+int _nearestPaletteIndex(List<Color> palette, int r, int g, int b) {
+  var bestIdx = 0;
+  var bestDist = 1 << 30;
+  for (var i = 0; i < palette.length; i++) {
+    final c = palette[i];
+    final cr = (c.r * 255).round();
+    final cg = (c.g * 255).round();
+    final cb = (c.b * 255).round();
+    final dr = cr - r;
+    final dg = cg - g;
+    final db = cb - b;
+    final dist = dr * dr + dg * dg + db * db;
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}
+
+({int r, int g, int b}) _sampleBox(
+  Uint8List rgba,
+  int width,
+  int height,
+  double x0,
+  double y0,
+  double x1,
+  double y1,
+) {
+  final minX = (width * x0).round().clamp(0, width - 1);
+  final maxX = (width * x1).round().clamp(minX + 1, width);
+  final minY = (height * y0).round().clamp(0, height - 1);
+  final maxY = (height * y1).round().clamp(minY + 1, height);
+  var r = 0, g = 0, b = 0, count = 0;
+  for (var y = minY; y < maxY; y += 2) {
+    for (var x = minX; x < maxX; x += 2) {
+      final i = (y * width + x) * 4;
+      r += rgba[i];
+      g += rgba[i + 1];
+      b += rgba[i + 2];
+      count++;
+    }
+  }
+  if (count == 0) return (r: 128, g: 128, b: 128);
+  return (r: r ~/ count, g: g ~/ count, b: b ~/ count);
+}
+
+/// On-device photo-to-cartoon pipeline:
+/// 1. Bilateral smoothing + ink contours for crisp cartoon portrait output.
+/// 2. Region sampling (hair/face/outfit/background) matching the closest Male or
+///    Female Cartoon Avatar profile from KnowIQ's on-device trait database.
+Future<CartoonPhotoResult> analyzeAndCartoonPhoto(
+  ui.Image photo, {
+  String genderStyle = 'female',
+}) async {
   final raw = await photo.toByteData(
     format: ui.ImageByteFormat.rawStraightRgba,
   );
@@ -24,8 +91,7 @@ Future<String> cartoonPhoto(ui.Image photo) async {
           final nx = (x + dx).clamp(0, width - 1);
           final ny = (y + dy).clamp(0, height - 1);
           final j = (ny * width + nx) * 4;
-          final difference =
-              (input[j] - r).abs() +
+          final difference = (input[j] - r).abs() +
               (input[j + 1] - g).abs() +
               (input[j + 2] - b).abs();
           if (dx + dy == 1 && difference > gradient) gradient = difference;
@@ -47,6 +113,34 @@ Future<String> cartoonPhoto(ui.Image photo) async {
       output[i + 3] = input[i + 3];
     }
   }
+
+  // On-device database trait matching from photo color regions
+  final hairRgb = _sampleBox(input, width, height, 0.30, 0.08, 0.70, 0.25);
+  final skinRgb = _sampleBox(input, width, height, 0.35, 0.32, 0.65, 0.56);
+  final outfitRgb = _sampleBox(input, width, height, 0.25, 0.72, 0.75, 0.94);
+  final bgRgb = _sampleBox(input, width, height, 0.04, 0.05, 0.20, 0.25);
+
+  final hairIdx =
+      _nearestPaletteIndex(KnowAvatarConfig.hairPalette, hairRgb.r, hairRgb.g, hairRgb.b);
+  final skinIdx =
+      _nearestPaletteIndex(KnowAvatarConfig.skinPalette, skinRgb.r, skinRgb.g, skinRgb.b);
+  final outfitIdx = _nearestPaletteIndex(
+      KnowAvatarConfig.outfitPalette, outfitRgb.r, outfitRgb.g, outfitRgb.b);
+  final bgIdx =
+      _nearestPaletteIndex(KnowAvatarConfig.bgPalette, bgRgb.r, bgRgb.g, bgRgb.b);
+
+  final matched = KnowAvatarConfig(
+    usePhoto: false,
+    bgIndex: bgIdx,
+    skinIndex: skinIdx,
+    hairIndex: hairIdx,
+    hairStyle: (hairRgb.r + outfitRgb.b) % 4,
+    outfitIndex: outfitIdx,
+    glasses: (hairRgb.g - skinRgb.g).abs() < 36,
+    genderStyle: genderStyle,
+    expression: 0,
+  );
+
   final buffer = await ui.ImmutableBuffer.fromUint8List(output);
   final descriptor = ui.ImageDescriptor.raw(
     buffer,
@@ -63,8 +157,12 @@ Future<String> cartoonPhoto(ui.Image photo) async {
           format: ui.ImageByteFormat.png,
         );
         if (data == null) throw StateError('Portrait encoding failed');
-        return base64Encode(
+        final b64 = base64Encode(
           data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        );
+        return CartoonPhotoResult(
+          cartoonPortraitBase64: b64,
+          matchedAvatar: matched,
         );
       } finally {
         frame.image.dispose();
@@ -76,4 +174,10 @@ Future<String> cartoonPhoto(ui.Image photo) async {
     descriptor.dispose();
     buffer.dispose();
   }
+}
+
+/// Backward-compatible wrapper returning only the cel-shaded PNG base64 portrait.
+Future<String> cartoonPhoto(ui.Image photo) async {
+  final res = await analyzeAndCartoonPhoto(photo);
+  return res.cartoonPortraitBase64;
 }

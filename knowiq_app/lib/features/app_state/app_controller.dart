@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/widgets/know_brand_widgets.dart';
 import '../cognitive_engine/domain/cognitive_field.dart';
+import '../cognitive_engine/domain/elo_engine.dart';
 import '../cognitive_engine/domain/irt_engine.dart';
 import '../cognitive_engine/domain/question_item.dart';
 import '../cognitive_engine/data/item_repository.dart';
@@ -150,6 +151,156 @@ class AppNotificationItem {
       );
 }
 
+class FriendConnection {
+  final String id;
+  final String nickname;
+  final int sharedStreakDays;
+  final int weeklySessions;
+  final bool nudgedToday;
+
+  const FriendConnection({
+    required this.id,
+    required this.nickname,
+    this.sharedStreakDays = 1,
+    this.weeklySessions = 3,
+    this.nudgedToday = false,
+  });
+
+  FriendConnection copyWith({
+    int? sharedStreakDays,
+    int? weeklySessions,
+    bool? nudgedToday,
+  }) =>
+      FriendConnection(
+        id: id,
+        nickname: nickname,
+        sharedStreakDays: sharedStreakDays ?? this.sharedStreakDays,
+        weeklySessions: weeklySessions ?? this.weeklySessions,
+        nudgedToday: nudgedToday ?? this.nudgedToday,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'nickname': nickname,
+        'sharedStreakDays': sharedStreakDays,
+        'weeklySessions': weeklySessions,
+        'nudgedToday': nudgedToday,
+      };
+
+  factory FriendConnection.fromJson(Map<String, dynamic> json) =>
+      FriendConnection(
+        id: json['id'] as String? ?? 'f1',
+        nickname: json['nickname'] as String? ?? 'Friend',
+        sharedStreakDays: (json['sharedStreakDays'] as num?)?.toInt() ?? 1,
+        weeklySessions: (json['weeklySessions'] as num?)?.toInt() ?? 0,
+        nudgedToday: json['nudgedToday'] as bool? ?? false,
+      );
+}
+
+class NotificationPrefs {
+  final bool masterEnabled;
+  final bool dailyReminder;
+  final bool streakAtRisk;
+  final bool freezeUsed;
+  final bool achievement;
+  final bool mistakesRevision;
+  final bool dailyPuzzle;
+  final bool friendActivity;
+  final bool weeklySummary;
+  final bool monthlyCheck;
+  final bool welcomeBack;
+  final bool promoOffers; // 18+ separate opt-in only
+  final bool weekdaysOnly;
+  final String? pausedUntilIso;
+
+  const NotificationPrefs({
+    this.masterEnabled = true,
+    this.dailyReminder = true,
+    this.streakAtRisk = true,
+    this.freezeUsed = true,
+    this.achievement = true,
+    this.mistakesRevision = true,
+    this.dailyPuzzle = false,
+    this.friendActivity = true,
+    this.weeklySummary = true,
+    this.monthlyCheck = true,
+    this.welcomeBack = true,
+    this.promoOffers = false,
+    this.weekdaysOnly = false,
+    this.pausedUntilIso,
+  });
+
+  NotificationPrefs copyWith({
+    bool? masterEnabled,
+    bool? dailyReminder,
+    bool? streakAtRisk,
+    bool? freezeUsed,
+    bool? achievement,
+    bool? mistakesRevision,
+    bool? dailyPuzzle,
+    bool? friendActivity,
+    bool? weeklySummary,
+    bool? monthlyCheck,
+    bool? welcomeBack,
+    bool? promoOffers,
+    bool? weekdaysOnly,
+    String? pausedUntilIso,
+    bool clearPause = false,
+  }) =>
+      NotificationPrefs(
+        masterEnabled: masterEnabled ?? this.masterEnabled,
+        dailyReminder: dailyReminder ?? this.dailyReminder,
+        streakAtRisk: streakAtRisk ?? this.streakAtRisk,
+        freezeUsed: freezeUsed ?? this.freezeUsed,
+        achievement: achievement ?? this.achievement,
+        mistakesRevision: mistakesRevision ?? this.mistakesRevision,
+        dailyPuzzle: dailyPuzzle ?? this.dailyPuzzle,
+        friendActivity: friendActivity ?? this.friendActivity,
+        weeklySummary: weeklySummary ?? this.weeklySummary,
+        monthlyCheck: monthlyCheck ?? this.monthlyCheck,
+        welcomeBack: welcomeBack ?? this.welcomeBack,
+        promoOffers: promoOffers ?? this.promoOffers,
+        weekdaysOnly: weekdaysOnly ?? this.weekdaysOnly,
+        pausedUntilIso:
+            clearPause ? null : (pausedUntilIso ?? this.pausedUntilIso),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'masterEnabled': masterEnabled,
+        'dailyReminder': dailyReminder,
+        'streakAtRisk': streakAtRisk,
+        'freezeUsed': freezeUsed,
+        'achievement': achievement,
+        'mistakesRevision': mistakesRevision,
+        'dailyPuzzle': dailyPuzzle,
+        'friendActivity': friendActivity,
+        'weeklySummary': weeklySummary,
+        'monthlyCheck': monthlyCheck,
+        'welcomeBack': welcomeBack,
+        'promoOffers': promoOffers,
+        'weekdaysOnly': weekdaysOnly,
+        if (pausedUntilIso != null) 'pausedUntilIso': pausedUntilIso,
+      };
+
+  factory NotificationPrefs.fromJson(Map<String, dynamic> json) =>
+      NotificationPrefs(
+        masterEnabled: json['masterEnabled'] as bool? ?? true,
+        dailyReminder: json['dailyReminder'] as bool? ?? true,
+        streakAtRisk: json['streakAtRisk'] as bool? ?? true,
+        freezeUsed: json['freezeUsed'] as bool? ?? true,
+        achievement: json['achievement'] as bool? ?? true,
+        mistakesRevision: json['mistakesRevision'] as bool? ?? true,
+        dailyPuzzle: json['dailyPuzzle'] as bool? ?? false,
+        friendActivity: json['friendActivity'] as bool? ?? true,
+        weeklySummary: json['weeklySummary'] as bool? ?? true,
+        monthlyCheck: json['monthlyCheck'] as bool? ?? true,
+        welcomeBack: json['welcomeBack'] as bool? ?? true,
+        promoOffers: json['promoOffers'] as bool? ?? false,
+        weekdaysOnly: json['weekdaysOnly'] as bool? ?? false,
+        pausedUntilIso: json['pausedUntilIso'] as String?,
+      );
+}
+
 class AppState {
   final bool isHydrated;
   final String? userName;
@@ -208,6 +359,23 @@ class AppState {
   final bool preferCartoonPhoto;
   final String? streakPausedUntilIso;
   final List<String> recentTierUps;
+  // v3.0 fields
+  final String interfaceLang; // 'en' or 'hi'
+  final String questionLang; // 'en' or 'hi'
+  final String motivation; // 'focus', 'school', 'career', 'puzzles', 'fun'
+  final int dailyMinutes; // 1 (Casual), 2 (Regular), 3 (Serious)
+  final Map<CognitiveField, FieldEloState> fieldElos;
+  final Map<String, ItemHealthStats> itemHealthMap;
+  final List<String> reportedItemIds;
+  final NotificationPrefs notificationPrefs;
+  final List<FriendConnection> friendsList;
+  final String inviteCode;
+  final bool leaguesEnabled;
+  final bool lowPressureMode;
+  final bool isGuest;
+  final bool widgetPromptShown;
+  final String? lastStreakBrokenAtIso;
+  final String joinDateIso;
 
   const AppState({
     this.isHydrated = false,
@@ -235,10 +403,43 @@ class AppState {
     this.preferCartoonPhoto = true,
     this.streakPausedUntilIso,
     this.recentTierUps = const [],
+    this.interfaceLang = 'en',
+    this.questionLang = 'en',
+    this.motivation = 'focus',
+    this.dailyMinutes = 2,
+    this.fieldElos = const {},
+    this.itemHealthMap = const {},
+    this.reportedItemIds = const [],
+    this.notificationPrefs = const NotificationPrefs(),
+    this.friendsList = const [
+      FriendConnection(
+          id: 'fr_aman', nickname: 'Aman (India)', sharedStreakDays: 14, weeklySessions: 9),
+      FriendConnection(
+          id: 'fr_priya', nickname: 'Priya (India)', sharedStreakDays: 11, weeklySessions: 8),
+      FriendConnection(
+          id: 'fr_kenji', nickname: 'Kenji (Japan)', sharedStreakDays: 19, weeklySessions: 12),
+      FriendConnection(
+          id: 'fr_sophia', nickname: 'Sophia (USA)', sharedStreakDays: 8, weeklySessions: 7),
+      FriendConnection(
+          id: 'fr_lucas', nickname: 'Lucas (Brazil)', sharedStreakDays: 6, weeklySessions: 5),
+      FriendConnection(
+          id: 'fr_minjun', nickname: 'Min-Jun (S. Korea)', sharedStreakDays: 22, weeklySessions: 14),
+      FriendConnection(
+          id: 'fr_chloe', nickname: 'Chloé (France)', sharedStreakDays: 9, weeklySessions: 6),
+      FriendConnection(
+          id: 'fr_omar', nickname: 'Omar (UAE)', sharedStreakDays: 5, weeklySessions: 4),
+    ],
+    this.inviteCode = 'KNOW-9042',
+    this.leaguesEnabled = true,
+    this.lowPressureMode = false,
+    this.isGuest = true,
+    this.widgetPromptShown = false,
+    this.lastStreakBrokenAtIso,
+    this.joinDateIso = '2026-12-03',
     this.interests = const ['Logic & Puzzles', 'Pattern Recognition', 'Memory Boost'],
     this.learningPreference = 'Mixed Challenges',
     this.remindersEnabled = true,
-    this.reminderHour = 20,
+    this.reminderHour = 18,
     this.quietHoursEnabled = true,
     this.parentConsentGranted = false,
     this.childName = 'Leo',
@@ -269,14 +470,14 @@ class AppState {
     this.notifications = const [
       AppNotificationItem(
         id: 'n1',
-        title: 'Daily Practice Ready',
-        body: 'Your next 2-minute challenge is ready whenever you are.',
+        title: 'Your 2 minutes are ready',
+        body: 'One short task keeps your daily habit moving calmly.',
         timeLabel: 'Today',
       ),
       AppNotificationItem(
         id: 'n2',
         title: 'Honest Progress Tracking',
-        body: 'Accuracy trends update after every finished workout.',
+        body: 'Skill trends update after every finished session.',
         timeLabel: 'Info',
       ),
     ],
@@ -316,59 +517,77 @@ class AppState {
   int get exploredSkillCount =>
       fieldEstimates.values.where((e) => e.attemptCount > 0).length;
 
+  int get weeklyActiveDays => weekCompletion.where((d) => d).length;
+  bool get earnedWeeklyRingBadge => weeklyActiveDays >= 5;
+
+  bool get canRepairStreak {
+    final iso = lastStreakBrokenAtIso;
+    if (iso == null || iso.isEmpty) return false;
+    final brokenAt = DateTime.tryParse(iso);
+    if (brokenAt == null) return false;
+    return DateTime.now().difference(brokenAt).inHours <= 48;
+  }
+
+  CognitiveField get weakestField {
+    final sorted = CognitiveField.values.toList()
+      ..sort((a, b) => (fieldElos[a]?.rating ?? 1150.0)
+          .compareTo(fieldElos[b]?.rating ?? 1150.0));
+    return sorted.first;
+  }
+
   List<AchievementBadge> get achievements {
     final explored = exploredSkillCount;
     final totalFields = CognitiveField.values.length;
     return [
       AchievementBadge(
         id: 'first_session',
-        title: 'First Game',
-        subtitle: 'Finish your first brain workout',
+        title: 'First Step',
+        subtitle: 'Finish your first brain practice session',
         unlocked: sessionsCompleted >= 1,
-        category: 'Starter',
+        category: 'Effort',
         progress: sessionsCompleted >= 1 ? 1.0 : 0.0,
         progressLabel: '${sessionsCompleted.clamp(0, 1)} / 1',
       ),
       AchievementBadge(
+        id: 'weekly_ring',
+        title: '5-of-7 Weekly Ring',
+        subtitle: 'Practise 5 days in a week',
+        unlocked: earnedWeeklyRingBadge,
+        category: 'Consistency',
+        progress: (weeklyActiveDays / 5).clamp(0.0, 1.0),
+        progressLabel: '${weeklyActiveDays.clamp(0, 5)} / 5 days',
+      ),
+      AchievementBadge(
+        id: 'streak_7',
+        title: '7-Day Habit',
+        subtitle: 'Practise 7 days in a row',
+        unlocked: streakDays >= 7,
+        category: 'Milestone',
+        progress: (streakDays / 7).clamp(0.0, 1.0),
+        progressLabel: '${streakDays.clamp(0, 7)} / 7 days',
+      ),
+      AchievementBadge(
         id: 'mystery_solver',
-        title: 'Mystery Solver',
-        subtitle: 'Finish a Daily Mystery',
+        title: 'Daily Puzzle Solver',
+        subtitle: 'Finish the shared Daily KnowIQ Puzzle',
         unlocked: dailyMysteryCompleted,
         category: 'Curiosity',
         progress: dailyMysteryCompleted ? 1.0 : 0.0,
         progressLabel: dailyMysteryCompleted ? '1 / 1' : '0 / 1',
       ),
       AchievementBadge(
-        id: 'streak_7',
-        title: '7-Day Habit',
-        subtitle: 'Practice 7 days in a row',
-        unlocked: streakDays >= 7,
-        category: 'Consistency',
-        progress: (streakDays / 7).clamp(0.0, 1.0),
-        progressLabel: '${streakDays.clamp(0, 7)} / 7 days',
-      ),
-      AchievementBadge(
-        id: 'all_12',
-        title: 'All Skills Explorer',
-        subtitle: 'Try all cognitive skills ($explored of $totalFields)',
+        id: 'all_9',
+        title: '9-Field Explorer',
+        subtitle: 'Try all 9 cognitive fields ($explored of $totalFields)',
         unlocked: explored >= totalFields,
         category: 'Mastery',
         progress: (explored / totalFields).clamp(0.0, 1.0),
         progressLabel: '$explored / $totalFields',
       ),
       AchievementBadge(
-        id: 'xp_100',
-        title: '100 XP Milestone',
-        subtitle: 'Earn 100 practice points',
-        unlocked: totalXp >= 100,
-        category: 'Growth',
-        progress: (totalXp / 100).clamp(0.0, 1.0),
-        progressLabel: '${totalXp.clamp(0, 100)} / 100 XP',
-      ),
-      AchievementBadge(
-        id: 'xp_500',
-        title: 'Level 3 Thinker',
-        subtitle: 'Reach 400+ XP with steady practice',
+        id: 'xp_400',
+        title: 'Steady Growth',
+        subtitle: 'Earn 400+ practice points',
         unlocked: totalXp >= 400,
         category: 'Growth',
         progress: (totalXp / 400).clamp(0.0, 1.0),
@@ -463,12 +682,15 @@ class AppState {
     );
   }
 
-  /// Rotates 2 cognitive fields per day across all fields (6-day cycle).
+  /// Rotates 2 cognitive fields per day across all 9 fields (5-day cycle),
+  /// giving the user's weakest field an extra slot (Section 5.3).
   List<CognitiveField> todayFields(DateTime now) {
-    final dayIdx = (now.difference(DateTime(2026, 1, 1)).inDays % 6).abs();
-    final f1 = CognitiveField.values[dayIdx * 2];
-    final f2 = CognitiveField.values[dayIdx * 2 + 1];
-    return [f1, f2];
+    final dayIdx = (now.difference(DateTime(2026, 1, 1)).inDays % 5).abs();
+    final fields = CognitiveField.values;
+    final f1 = fields[(dayIdx * 2) % fields.length];
+    final secondIdx = (dayIdx * 2 + 1);
+    final f2 = secondIdx < fields.length ? fields[secondIdx] : weakestField;
+    return f1 == f2 ? [f1, fields[(f1.index + 1) % fields.length]] : [f1, f2];
   }
 
   AppState copyWith({
@@ -499,6 +721,23 @@ class AppState {
     String? streakPausedUntilIso,
     bool clearStreakPause = false,
     List<String>? recentTierUps,
+    String? interfaceLang,
+    String? questionLang,
+    String? motivation,
+    int? dailyMinutes,
+    Map<CognitiveField, FieldEloState>? fieldElos,
+    Map<String, ItemHealthStats>? itemHealthMap,
+    List<String>? reportedItemIds,
+    NotificationPrefs? notificationPrefs,
+    List<FriendConnection>? friendsList,
+    String? inviteCode,
+    bool? leaguesEnabled,
+    bool? lowPressureMode,
+    bool? isGuest,
+    bool? widgetPromptShown,
+    String? lastStreakBrokenAtIso,
+    bool clearStreakBroken = false,
+    String? joinDateIso,
     List<String>? interests,
     String? learningPreference,
     bool? remindersEnabled,
@@ -561,6 +800,24 @@ class AppState {
           ? null
           : (streakPausedUntilIso ?? this.streakPausedUntilIso),
       recentTierUps: recentTierUps ?? this.recentTierUps,
+      interfaceLang: interfaceLang ?? this.interfaceLang,
+      questionLang: questionLang ?? this.questionLang,
+      motivation: motivation ?? this.motivation,
+      dailyMinutes: dailyMinutes ?? this.dailyMinutes,
+      fieldElos: fieldElos ?? this.fieldElos,
+      itemHealthMap: itemHealthMap ?? this.itemHealthMap,
+      reportedItemIds: reportedItemIds ?? this.reportedItemIds,
+      notificationPrefs: notificationPrefs ?? this.notificationPrefs,
+      friendsList: friendsList ?? this.friendsList,
+      inviteCode: inviteCode ?? this.inviteCode,
+      leaguesEnabled: leaguesEnabled ?? this.leaguesEnabled,
+      lowPressureMode: lowPressureMode ?? this.lowPressureMode,
+      isGuest: isGuest ?? this.isGuest,
+      widgetPromptShown: widgetPromptShown ?? this.widgetPromptShown,
+      lastStreakBrokenAtIso: clearStreakBroken
+          ? null
+          : (lastStreakBrokenAtIso ?? this.lastStreakBrokenAtIso),
+      joinDateIso: joinDateIso ?? this.joinDateIso,
       interests: interests ?? this.interests,
       learningPreference: learningPreference ?? this.learningPreference,
       remindersEnabled: remindersEnabled ?? this.remindersEnabled,
@@ -626,6 +883,9 @@ class AppController extends Notifier<AppState> {
     return AppState(
       fieldEstimates: {
         for (final f in CognitiveField.values) f: IrtEstimate.initial,
+      },
+      fieldElos: {
+        for (final f in CognitiveField.values) f: const FieldEloState(),
       },
       fieldTiers: {for (final f in CognitiveField.values) f: 2},
       trendHistory: const [],
@@ -750,6 +1010,10 @@ class AppController extends Notifier<AppState> {
         }
       }
 
+      final rawTs = map['testTimestampsIso'];
+      final savedTs = rawTs is List
+          ? [for (final s in rawTs) if (s is String) s]
+          : <String>[];
       final savedTryEconomy = TryEconomyState(
         freeTriesUsedToday:
             isSameDay ? (map['freeTriesUsedToday'] as int? ?? 0) : 0,
@@ -759,8 +1023,54 @@ class AppController extends Notifier<AppState> {
             isSameDay ? (map['rewardedTriesUsedToday'] as int? ?? 0) : 0,
         heartsUsedToday:
             isSameDay ? (map['heartsUsedToday'] as int? ?? 0) : 0,
+        sessionsToday: isSameDay ? (map['sessionsToday'] as int? ?? 0) : 0,
+        adBreaksShownToday:
+            isSameDay ? (map['adBreaksShownToday'] as int? ?? 0) : 0,
         isPremium: isPrem,
-      );
+        heartsRemaining: map['heartsRemaining'] as int? ?? TryEconomyState.maxHearts,
+        lastHeartRegenAtIso: map['lastHeartRegenAtIso'] as String?,
+        testTimestampsIso: savedTs,
+      ).withRegeneratedHearts(now);
+
+      final savedElos = Map<CognitiveField, FieldEloState>.from(state.fieldElos);
+      if (map['fieldElos'] is Map<String, dynamic>) {
+        for (final entry in (map['fieldElos'] as Map<String, dynamic>).entries) {
+          final id = int.tryParse(entry.key);
+          if (id != null && entry.value is Map<String, dynamic>) {
+            final field = CognitiveField.values.where((f) => f.id == id);
+            if (field.isNotEmpty) {
+              savedElos[field.first] = FieldEloState.fromJson(
+                entry.value as Map<String, dynamic>,
+              );
+            }
+          }
+        }
+      }
+
+      final savedHealth = <String, ItemHealthStats>{};
+      if (map['itemHealthMap'] is Map<String, dynamic>) {
+        for (final e in (map['itemHealthMap'] as Map<String, dynamic>).entries) {
+          if (e.value is Map<String, dynamic>) {
+            savedHealth[e.key] =
+                ItemHealthStats.fromJson(e.value as Map<String, dynamic>);
+          }
+        }
+      }
+
+      final savedFriends = <FriendConnection>[];
+      if (map['friendsList'] is List) {
+        for (final item in (map['friendsList'] as List)) {
+          if (item is Map<String, dynamic>) {
+            savedFriends.add(FriendConnection.fromJson(item));
+          }
+        }
+      }
+
+      final savedNotifPrefs = map['notificationPrefs'] is Map<String, dynamic>
+          ? NotificationPrefs.fromJson(
+              map['notificationPrefs'] as Map<String, dynamic>,
+            )
+          : const NotificationPrefs();
 
       final savedMysteryOutcomes = isSameDay && map['mysteryOutcomes'] is List
           ? (map['mysteryOutcomes'] as List).map((e) => e == true).toList()
@@ -817,6 +1127,25 @@ class AppController extends Notifier<AppState> {
         cartoonPhotoBase64: map['cartoonPhotoBase64'] as String? ?? '',
         preferCartoonPhoto: map['preferCartoonPhoto'] as bool? ?? true,
         streakPausedUntilIso: map['streakPausedUntilIso'] as String?,
+        interfaceLang: map['interfaceLang'] as String? ?? 'en',
+        questionLang: map['questionLang'] as String? ?? 'en',
+        motivation: map['motivation'] as String? ?? 'focus',
+        dailyMinutes: (map['dailyMinutes'] as int? ?? 2).clamp(1, 3),
+        fieldElos: savedElos,
+        itemHealthMap: savedHealth,
+        reportedItemIds: (map['reportedItemIds'] as List?)
+                ?.map((e) => e.toString())
+                .toList() ??
+            const [],
+        notificationPrefs: savedNotifPrefs,
+        friendsList: savedFriends.isNotEmpty ? savedFriends : state.friendsList,
+        inviteCode: map['inviteCode'] as String? ?? state.inviteCode,
+        leaguesEnabled: map['leaguesEnabled'] as bool? ?? true,
+        lowPressureMode: map['lowPressureMode'] as bool? ?? false,
+        isGuest: map['isGuest'] as bool? ?? true,
+        widgetPromptShown: map['widgetPromptShown'] as bool? ?? false,
+        lastStreakBrokenAtIso: map['lastStreakBrokenAtIso'] as String?,
+        joinDateIso: map['joinDateIso'] as String? ?? state.joinDateIso,
         interests: savedInterests,
         learningPreference:
             map['learningPreference'] as String? ?? 'Mixed Challenges',
@@ -892,6 +1221,31 @@ class AppController extends Notifier<AppState> {
         'preferCartoonPhoto': state.preferCartoonPhoto,
         if (state.streakPausedUntilIso != null)
           'streakPausedUntilIso': state.streakPausedUntilIso,
+        'interfaceLang': state.interfaceLang,
+        'questionLang': state.questionLang,
+        'motivation': state.motivation,
+        'dailyMinutes': state.dailyMinutes,
+        'fieldElos': {
+          for (final e in state.fieldElos.entries)
+            '${e.key.id}': e.value.toJson(),
+        },
+        'itemHealthMap': {
+          for (final e in state.itemHealthMap.entries)
+            e.key: e.value.toJson(),
+        },
+        'reportedItemIds': state.reportedItemIds,
+        'notificationPrefs': state.notificationPrefs.toJson(),
+        'friendsList': state.friendsList.map((f) => f.toJson()).toList(),
+        'inviteCode': state.inviteCode,
+        'leaguesEnabled': state.leaguesEnabled,
+        'lowPressureMode': state.lowPressureMode,
+        'isGuest': state.isGuest,
+        'widgetPromptShown': state.widgetPromptShown,
+        if (state.lastStreakBrokenAtIso != null)
+          'lastStreakBrokenAtIso': state.lastStreakBrokenAtIso,
+        'joinDateIso': state.joinDateIso,
+        'sessionsToday': state.tryEconomy.sessionsToday,
+        'adBreaksShownToday': state.tryEconomy.adBreaksShownToday,
         'pausedQuestionIndex': state.pausedQuestionIndex,
         'pausedSessionTitle': state.pausedSessionTitle,
         if (state.pausedWorkout != null)
@@ -926,6 +1280,10 @@ class AppController extends Notifier<AppState> {
             state.tryEconomy.rewardedTriesGrantedToday,
         'rewardedTriesUsedToday': state.tryEconomy.rewardedTriesUsedToday,
         'heartsUsedToday': state.tryEconomy.heartsUsedToday,
+        'heartsRemaining': state.tryEconomy.heartsRemaining,
+        if (state.tryEconomy.lastHeartRegenAtIso != null)
+          'lastHeartRegenAtIso': state.tryEconomy.lastHeartRegenAtIso,
+        'testTimestampsIso': state.tryEconomy.testTimestampsIso,
         'isPremium': state.tryEconomy.isPremium,
         'fieldEstimates': {
           for (final entry in state.fieldEstimates.entries)
@@ -1016,15 +1374,22 @@ class AppController extends Notifier<AppState> {
 
   void updateBasicProfile({
     String? name,
+    String? gender,
     String? country,
     String? language,
     String? email,
   }) {
+    final normalizedGender = gender?.toLowerCase();
+    final updatedAvatar = (normalizedGender == 'male' || normalizedGender == 'female')
+        ? state.avatarConfig.copyWith(genderStyle: normalizedGender)
+        : state.avatarConfig;
     state = state.copyWith(
       userName: name?.trim().isNotEmpty == true ? name!.trim() : state.userName,
+      userGender: gender ?? state.userGender,
       userCountry: country ?? state.userCountry,
       userLanguage: language ?? state.userLanguage,
       userEmail: email ?? state.userEmail,
+      avatarConfig: updatedAvatar,
     );
     _persist();
   }
@@ -1168,7 +1533,12 @@ class AppController extends Notifier<AppState> {
         state.lastSessionDate.isNotEmpty && state.lastSessionDate != todayStamp;
     final weekChanged =
         state.lastWeekStamp.isNotEmpty && state.lastWeekStamp != currentWeek;
-    if (!dayChanged && !weekChanged) return state;
+    final refreshedEconomy = state.tryEconomy.withRegeneratedHearts(now);
+    final economyChanged = refreshedEconomy.heartsRemaining !=
+            state.tryEconomy.heartsRemaining ||
+        refreshedEconomy.testTimestampsIso.length !=
+            state.tryEconomy.testTimestampsIso.length;
+    if (!dayChanged && !weekChanged && !economyChanged) return state;
     return state.copyWith(
       weekCompletion: weekChanged
           ? const [false, false, false, false, false, false, false]
@@ -1178,8 +1548,13 @@ class AppController extends Notifier<AppState> {
       dailyMysteryCompleted: dayChanged ? false : state.dailyMysteryCompleted,
       mysteryOutcomes: dayChanged ? const [] : state.mysteryOutcomes,
       tryEconomy: dayChanged
-          ? TryEconomyState(isPremium: state.tryEconomy.isPremium)
-          : state.tryEconomy,
+          ? refreshedEconomy.copyWith(
+              adBreaksShownToday: 0,
+              rewardedTriesGrantedToday: 0,
+              rewardedTriesUsedToday: 0,
+              sessionsToday: 0,
+            )
+          : refreshedEconomy,
       lastSessionDate: todayStamp,
     );
   }
@@ -1225,15 +1600,135 @@ class AppController extends Notifier<AppState> {
     _persist();
   }
 
+  void setLanguages({String? interfaceLang, String? questionLang}) {
+    state = state.copyWith(
+      interfaceLang: interfaceLang ?? state.interfaceLang,
+      questionLang: questionLang ?? state.questionLang,
+      userLanguage: (interfaceLang ?? state.interfaceLang) == 'hi'
+          ? 'हिन्दी'
+          : 'English',
+    );
+    _persist();
+  }
+
+  void setMotivation(String motivation) {
+    final mappedInterests = switch (motivation) {
+      'focus' => const ['Working & Short-Term Memory', 'Processing Speed'],
+      'school' => const ['Logical & Abstract', 'Quantitative Reasoning', 'Verbal Comprehension'],
+      'career' => const ['Logical & Abstract', 'Quantitative Reasoning', 'Processing Speed'],
+      'puzzles' => const ['Fluid Reasoning', 'Visual-Spatial'],
+      _ => const ['Fluid Reasoning', 'Crystallized Knowledge'],
+    };
+    state = state.copyWith(
+      motivation: motivation,
+      interests: mappedInterests,
+    );
+    _persist();
+  }
+
+  void setDailyMinutes(int minutes) {
+    final m = minutes.clamp(1, 3);
+    state = state.copyWith(dailyMinutes: m, dailyGoal: m == 3 ? 2 : 1);
+    _persist();
+  }
+
+  void setAccountMode({required bool isGuest, String? email, String? nickname}) {
+    state = state.copyWith(
+      isGuest: isGuest,
+      userEmail: email ?? state.userEmail,
+      userName: nickname?.trim().isNotEmpty == true ? nickname!.trim() : state.userName,
+    );
+    _persist();
+  }
+
+  void markWidgetPromptShown() {
+    state = state.copyWith(widgetPromptShown: true);
+    _persist();
+  }
+
+  void updateNotificationPrefs(NotificationPrefs prefs) {
+    state = state.copyWith(
+      notificationPrefs: prefs,
+      remindersEnabled: prefs.masterEnabled && prefs.dailyReminder,
+    );
+    _persist();
+  }
+
+  void toggleLeagues(bool enabled) {
+    state = state.copyWith(leaguesEnabled: enabled);
+    _persist();
+  }
+
+  void toggleLowPressure(bool enabled) {
+    state = state.copyWith(
+      lowPressureMode: enabled,
+      leaguesEnabled: enabled ? false : state.leaguesEnabled,
+    );
+    _persist();
+  }
+
+  void nudgeFriend(String friendId) {
+    state = state.copyWith(
+      friendsList: [
+        for (final f in state.friendsList)
+          f.id == friendId ? f.copyWith(nudgedToday: true) : f,
+      ],
+    );
+    _persist();
+  }
+
+  void addFriendByCode(String codeOrName) {
+    final clean = codeOrName.trim();
+    if (clean.isEmpty) return;
+    final id = 'fr_${DateTime.now().millisecondsSinceEpoch}';
+    state = state.copyWith(
+      friendsList: [
+        ...state.friendsList,
+        FriendConnection(id: id, nickname: clean, sharedStreakDays: 1, weeklySessions: 1),
+      ],
+    );
+    _persist();
+  }
+
+  void blockOrRemoveFriend(String friendId) {
+    state = state.copyWith(
+      friendsList: state.friendsList.where((f) => f.id != friendId).toList(),
+    );
+    _persist();
+  }
+
+  void reportItem(String itemId, {String reason = 'Confusing or error'}) {
+    final health = Map<String, ItemHealthStats>.from(state.itemHealthMap);
+    health[itemId] = (health[itemId] ?? const ItemHealthStats()).markReported();
+    final reported = List<String>.from(state.reportedItemIds);
+    if (!reported.contains(itemId)) reported.add(itemId);
+    state = state.copyWith(
+      itemHealthMap: health,
+      reportedItemIds: reported,
+    );
+    _persist();
+  }
+
+  void repairStreak() {
+    if (!state.canRepairStreak) return;
+    state = state.copyWith(
+      streakDays: state.streakDays + 1,
+      clearStreakBroken: true,
+    );
+    _persist();
+  }
+
+  void recordAdBreakShown() {
+    final e = state.tryEconomy;
+    state = state.copyWith(
+      tryEconomy: e.copyWith(adBreaksShownToday: e.adBreaksShownToday + 1),
+    );
+    _persist();
+  }
+
   void setPremium(bool isPremium) {
     state = state.copyWith(
-      tryEconomy: TryEconomyState(
-        freeTriesUsedToday: state.tryEconomy.freeTriesUsedToday,
-        rewardedTriesGrantedToday: state.tryEconomy.rewardedTriesGrantedToday,
-        rewardedTriesUsedToday: state.tryEconomy.rewardedTriesUsedToday,
-        heartsUsedToday: state.tryEconomy.heartsUsedToday,
-        isPremium: isPremium,
-      ),
+      tryEconomy: state.tryEconomy.copyWith(isPremium: isPremium),
     );
     _persist();
     unawaited(
@@ -1243,7 +1738,28 @@ class AppController extends Notifier<AppState> {
     );
   }
 
-  Future<bool> claimRewardedExtraTry() async {
+  /// Deducts 1 heart on a mistake (starting from 5) and anchors the 5-hour
+  /// regeneration timer when dropping below full capacity. Returns remaining hearts.
+  int loseHeartOnMistake([DateTime? nowOverride]) {
+    final now = nowOverride ?? DateTime.now();
+    final rolled = _rolledState(now);
+    final refreshed = rolled.tryEconomy.withRegeneratedHearts(now);
+    final nextHearts =
+        (refreshed.heartsRemaining - 1).clamp(0, TryEconomyState.maxHearts);
+    final anchor =
+        refreshed.lastHeartRegenAtIso ?? now.toIso8601String();
+    state = rolled.copyWith(
+      tryEconomy: refreshed.copyWith(
+        heartsRemaining: nextHearts,
+        lastHeartRegenAtIso: nextHearts < TryEconomyState.maxHearts ? anchor : null,
+        clearHeartAnchor: nextHearts >= TryEconomyState.maxHearts,
+      ),
+    );
+    _persist();
+    return nextHearts;
+  }
+
+  Future<bool> claimRewardedHeartRefill() async {
     refreshCalendarState();
     if (!AdPolicyGuard.canOfferRewardedAd(
       band: state.ageBand,
@@ -1253,18 +1769,21 @@ class AppController extends Notifier<AppState> {
     }
     final earned = await ref.read(adGatewayProvider).showOptInRewardedAd();
     if (!earned) return false;
+    final e = state.tryEconomy;
+    final nextHearts =
+        (e.heartsRemaining + 1).clamp(0, TryEconomyState.maxHearts);
     state = state.copyWith(
-      tryEconomy: TryEconomyState(
-        freeTriesUsedToday: state.tryEconomy.freeTriesUsedToday,
-        rewardedTriesGrantedToday:
-            state.tryEconomy.rewardedTriesGrantedToday + 1,
-        rewardedTriesUsedToday: state.tryEconomy.rewardedTriesUsedToday,
-        isPremium: state.tryEconomy.isPremium,
+      tryEconomy: e.copyWith(
+        heartsRemaining: nextHearts,
+        clearHeartAnchor: nextHearts >= TryEconomyState.maxHearts,
+        rewardedTriesGrantedToday: e.rewardedTriesGrantedToday + 1,
       ),
     );
     await _persist();
     return true;
   }
+
+  Future<bool> claimRewardedExtraTry() => claimRewardedHeartRefill();
 
   void recordSessionCompletion({
     required bool isBaseline,
@@ -1282,6 +1801,8 @@ class AppController extends Notifier<AppState> {
     final nextEstimates = Map<CognitiveField, IrtEstimate>.from(
       rolled.fieldEstimates,
     );
+    final nextElos = Map<CognitiveField, FieldEloState>.from(rolled.fieldElos);
+    final nextHealth = Map<String, ItemHealthStats>.from(rolled.itemHealthMap);
     final nextTiers = Map<CognitiveField, int>.from(rolled.fieldTiers);
     final nextWindows = Map<CognitiveField, List<bool>>.from(
       rolled.recentWindows,
@@ -1315,6 +1836,19 @@ class AppController extends Notifier<AppState> {
         attemptCount: newCount,
       );
 
+      // Update hidden Elo rating (Section 6.4)
+      var eloState = nextElos[field] ?? const FieldEloState();
+      for (final r in obs) {
+        final approxItemElo = 1150.0 + r.irtB * 180.0;
+        eloState = EloEngine.updateAfterAnswer(
+          current: eloState,
+          itemRating: approxItemElo,
+          isCorrect: r.isCorrect,
+          isSpeedField: field == CognitiveField.processingSpeed,
+        );
+      }
+      nextElos[field] = eloState;
+
       final window = <bool>[
         ...(nextWindows[field] ?? const <bool>[]),
         ...obs.map((o) => o.isCorrect),
@@ -1345,8 +1879,19 @@ class AppController extends Notifier<AppState> {
       }
     }
 
+    final missedIds = {for (final m in missedItems) m.itemId};
     for (final item in completedItems) {
       nextExposures[item.parentBaseId] = now;
+      final ok = !missedIds.contains(item.itemId);
+      final userElo = nextElos[item.field]?.rating ?? 1150.0;
+      final expP = EloEngine.expectedSuccess(
+        userRating: userElo,
+        itemRating: item.eloRating,
+        isFourOption: !item.isOpenAnswer,
+      );
+      nextHealth[item.itemId] =
+          (nextHealth[item.itemId] ?? const ItemHealthStats())
+              .record(isCorrect: ok, expectedP: expP);
     }
 
     final updatedMistakes = List<MistakeRecord>.from(rolled.mistakesQueue);
@@ -1363,47 +1908,55 @@ class AppController extends Notifier<AppState> {
       }
     }
 
-    var economy = rolled.tryEconomy;
-    if (!isBaseline && countsAsTry && !isMysteryReplay && itemTotal > 0) {
-      if (economy.freeRemaining > 0) {
-        economy = TryEconomyState(
-          freeTriesUsedToday: economy.freeTriesUsedToday + 1,
-          rewardedTriesGrantedToday: economy.rewardedTriesGrantedToday,
-          rewardedTriesUsedToday: economy.rewardedTriesUsedToday,
-          heartsUsedToday: economy.heartsUsedToday,
-          isPremium: economy.isPremium,
-        );
-      } else if (economy.isPremium && economy.heartsRemaining > 0) {
-        economy = TryEconomyState(
-          freeTriesUsedToday: economy.freeTriesUsedToday,
-          rewardedTriesGrantedToday: economy.rewardedTriesGrantedToday,
-          rewardedTriesUsedToday: economy.rewardedTriesUsedToday,
-          heartsUsedToday: economy.heartsUsedToday + 1,
-          isPremium: true,
-        );
-      } else if (!economy.isPremium && economy.rewardedRemaining > 0) {
-        economy = TryEconomyState(
-          freeTriesUsedToday: economy.freeTriesUsedToday,
-          rewardedTriesGrantedToday: economy.rewardedTriesGrantedToday,
-          rewardedTriesUsedToday: economy.rewardedTriesUsedToday + 1,
-          heartsUsedToday: economy.heartsUsedToday,
-          isPremium: false,
-        );
-      }
+    var economy = rolled.tryEconomy.withRegeneratedHearts(now);
+    final nextSessionsToday =
+        (!isBaseline && !isMysteryReplay && itemTotal > 0)
+            ? economy.sessionsToday + 1
+            : economy.sessionsToday;
+    final earnedPractice = itemTotal > 0 && !isMysteryReplay;
+    final nextTotalCompleted =
+        earnedPractice ? rolled.sessionsCompleted + 1 : rolled.sessionsCompleted;
+
+    // Grant +1 bonus heart on every 5th completed task (capped at 5).
+    var nextHearts = economy.heartsRemaining;
+    if (earnedPractice &&
+        nextTotalCompleted > 0 &&
+        nextTotalCompleted % TryEconomyState.completionsPerBonusHeart == 0 &&
+        nextHearts < TryEconomyState.maxHearts) {
+      nextHearts = (nextHearts + 1).clamp(0, TryEconomyState.maxHearts);
     }
+
+    // Track rolling 24h test timestamps for the strict 3-test / 24h cycle limit.
+    var nextTs = [
+      for (final raw in economy.testTimestampsIso)
+        if (DateTime.tryParse(raw) != null &&
+            now.difference(DateTime.parse(raw)).inSeconds < 24 * 3600)
+          raw,
+    ];
+    if (!isBaseline && countsAsTry && !isMysteryReplay && itemTotal > 0) {
+      nextTs.add(now.toIso8601String());
+    }
+    economy = economy.copyWith(
+      freeTriesUsedToday:
+          nextTs.length.clamp(0, TryEconomyState.maxTestsPer24Hours),
+      sessionsToday: nextSessionsToday,
+      heartsRemaining: nextHearts,
+      clearHeartAnchor: nextHearts >= TryEconomyState.maxHearts,
+      testTimestampsIso: nextTs,
+    );
 
     final weekdayIdx = (now.weekday - 1).clamp(0, 6);
     final nextWeek = List<bool>.from(rolled.weekCompletion);
-    final earnedPractice = itemTotal > 0 && !isMysteryReplay;
     final earnedToday = earnedPractice && !nextWeek[weekdayIdx];
     if (earnedPractice) {
       nextWeek[weekdayIdx] = true;
     }
 
     final newStreak = earnedToday ? rolled.streakDays + 1 : rolled.streakDays;
+    // Section 12.2: Earn 1 freeze per 7 completed days; hold up to 2.
     final earnedFreeze = earnedToday &&
         newStreak > 0 &&
-        (newStreak % 3 == 0 || newStreak % 7 == 0) &&
+        newStreak % 7 == 0 &&
         rolled.streakFreezes < 2;
 
     final earnedXp = earnedPractice ? (25 + correctTotal * 5 + 10) : 0;
@@ -1455,6 +2008,8 @@ class AppController extends Notifier<AppState> {
           : rolled.mysteryOutcomes,
       tryEconomy: economy,
       fieldEstimates: nextEstimates,
+      fieldElos: nextElos,
+      itemHealthMap: nextHealth,
       fieldTiers: nextTiers,
       recentTierUps: tierUps,
       recentWindows: nextWindows,
@@ -1471,6 +2026,7 @@ class AppController extends Notifier<AppState> {
     _persist();
   }
 
+  /// Section 5.3: Spaced repetition across 1, 3, and 7 days before clearing.
   void resolveMistakeItem(String parentBaseId, {required bool mastered}) {
     final now = DateTime.now();
     final updated = <MistakeRecord>[];
@@ -1478,13 +2034,25 @@ class AppController extends Notifier<AppState> {
       if (m.item.parentBaseId != parentBaseId) {
         updated.add(m);
       } else if (!mastered) {
-        // Missed again: keep at stage 1 (+1d) rather than advancing retention spacing.
         updated.add(MistakeRecord(
           item: m.item,
           nextDue: now.add(const Duration(days: 1)),
           stage: 1,
         ));
+      } else if (m.stage == 1) {
+        updated.add(MistakeRecord(
+          item: m.item,
+          nextDue: now.add(const Duration(days: 3)),
+          stage: 2,
+        ));
+      } else if (m.stage == 2) {
+        updated.add(MistakeRecord(
+          item: m.item,
+          nextDue: now.add(const Duration(days: 7)),
+          stage: 3,
+        ));
       }
+      // stage >= 3 and mastered => graduated from mistakes queue!
     }
     state = state.copyWith(
       mistakesQueue: updated,
@@ -1505,6 +2073,9 @@ class AppController extends Notifier<AppState> {
       isHydrated: true,
       fieldEstimates: {
         for (final f in CognitiveField.values) f: IrtEstimate.initial,
+      },
+      fieldElos: {
+        for (final f in CognitiveField.values) f: const FieldEloState(),
       },
       fieldTiers: {for (final f in CognitiveField.values) f: 2},
       trendHistory: const [],

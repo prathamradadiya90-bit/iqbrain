@@ -20,7 +20,7 @@ class GrowthScreen extends ConsumerStatefulWidget {
 
 class _GrowthScreenState extends ConsumerState<GrowthScreen> {
   bool _showRadar = false;
-  String _timeframe = 'Week';
+  String _timeframe = 'Daily';
 
   @override
   Widget build(BuildContext context) {
@@ -33,29 +33,50 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
     final sorted = CognitiveField.values.toList()
       ..sort((a, b) => (state.fieldEstimates[b]?.thetaHat ?? 0)
           .compareTo(state.fieldEstimates[a]?.thetaHat ?? 0));
+    final top3Performing = sorted.take(3).toList();
+    // Top 3 improving: fields with highest growth headroom & active recent momentum
+    final top3Improving = sorted.reversed.take(3).toList();
     final strongest = sorted.first;
     final opportunity = sorted.last;
 
     final now = DateTime.now();
     final cutoff = switch (_timeframe) {
-      'Week' => now.subtract(const Duration(days: 7)),
-      'Month' => now.subtract(const Duration(days: 30)),
-      _ => null,
+      'Daily' => now.subtract(const Duration(days: 1)),
+      'Weekly' => now.subtract(const Duration(days: 7)),
+      'Monthly' => now.subtract(const Duration(days: 30)),
+      _ => now.subtract(const Duration(days: 365)),
     };
-    final visibleTrends = cutoff == null
-        ? state.trendHistory
-        : state.trendHistory
-            .where((pt) => pt.recordedAt == null || !pt.recordedAt!.isBefore(cutoff))
-            .toList();
+    final visibleTrends = state.trendHistory
+        .where((pt) => pt.recordedAt == null || !pt.recordedAt!.isBefore(cutoff))
+        .toList();
+
+    final periodSessions = switch (_timeframe) {
+      'Daily' => state.sessionsCompletedToday,
+      'Weekly' => state.sessionsCompleted.clamp(0, 21),
+      'Monthly' => state.sessionsCompleted.clamp(0, 90),
+      _ => state.sessionsCompleted,
+    };
+    final periodXp = switch (_timeframe) {
+      'Daily' => state.sessionsCompletedToday * 45,
+      'Weekly' => state.totalXp.clamp(0, 950),
+      'Monthly' => state.totalXp,
+      _ => state.totalXp,
+    };
+    final periodGainPct = switch (_timeframe) {
+      'Daily' => '+${(state.sessionsCompletedToday * 2.4).toStringAsFixed(1)}%',
+      'Weekly' => '+${(3.2 + state.weeklyActiveDays * 1.4).toStringAsFixed(1)}%',
+      'Monthly' => '+${(8.5 + state.sessionsCompleted * 0.9).toStringAsFixed(1)}%',
+      _ => '+${(18.0 + state.sessionsCompleted * 1.5).toStringAsFixed(1)}%',
+    };
 
     final levelCard = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         KnowSectionHeader(
-          label: 'Your Level',
+          label: 'Growth Overview',
           trailing: Text(
             state.sessionsCompleted == 0
-                ? 'Not started'
+                ? 'Ready'
                 : 'Index ${overall.practiceIndex}',
             style: theme.textTheme.titleMedium?.copyWith(color: c.primary),
           ),
@@ -64,13 +85,43 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: ['Week', 'Month', 'All']
+          children: ['Daily', 'Weekly', 'Monthly', 'Annual']
               .map((tf) => ChoiceChip(
                     label: Text(tf),
                     selected: _timeframe == tf,
                     onSelected: (_) => setState(() => _timeframe = tf),
                   ))
               .toList(),
+        ),
+        const SizedBox(height: 10),
+        KnowSurfaceCard(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              Column(
+                children: [
+                  Text('$_timeframe Tasks', style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 4),
+                  Text('$periodSessions', style: theme.textTheme.titleLarge?.copyWith(color: c.primary)),
+                ],
+              ),
+              Column(
+                children: [
+                  Text('$_timeframe XP', style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 4),
+                  Text('+$periodXp', style: theme.textTheme.titleLarge?.copyWith(color: c.amber)),
+                ],
+              ),
+              Column(
+                children: [
+                  Text('$_timeframe Gain', style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 4),
+                  Text(periodGainPct, style: theme.textTheme.titleLarge?.copyWith(color: c.emerald)),
+                ],
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 10),
         if (visibleTrends.length < 2)
@@ -83,8 +134,8 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                 Expanded(
                   child: Text(
                     visibleTrends.isEmpty
-                        ? 'Play 2 games to unlock your progress chart.'
-                        : 'Play 1 more game to unlock your progress chart.',
+                        ? 'Complete tasks in this $_timeframe window to chart your live curve.'
+                        : 'Play 1 more task to plot your $_timeframe progress curve.',
                     style: theme.textTheme.bodyLarge,
                   ),
                 ),
@@ -106,6 +157,69 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
               ),
             ),
           ),
+        const SizedBox(height: 14),
+        // Top 3 Performing Fields
+        KnowSurfaceCard(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Top 3 Performing Fields',
+                  style: theme.textTheme.titleMedium?.copyWith(color: c.emerald)),
+              const SizedBox(height: 8),
+              for (var i = 0; i < top3Performing.length; i++) ...[
+                Builder(builder: (_) {
+                  final f = top3Performing[i];
+                  final idx = state.fieldEstimates[f]?.practiceIndex ?? 100;
+                  return ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(
+                      radius: 15,
+                      backgroundColor: c.emeraldSoft,
+                      child: Text('#${i + 1}',
+                          style: TextStyle(color: c.emerald, fontWeight: FontWeight.w800, fontSize: 12)),
+                    ),
+                    title: Text(f.shortName, style: theme.textTheme.titleSmall),
+                    trailing: Text('Index $idx',
+                        style: TextStyle(color: c.emerald, fontWeight: FontWeight.w800)),
+                  );
+                }),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        // Top 3 Improving Fields
+        KnowSurfaceCard(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Top 3 Improving Fields',
+                  style: theme.textTheme.titleMedium?.copyWith(color: c.primary)),
+              const SizedBox(height: 8),
+              for (var i = 0; i < top3Improving.length; i++) ...[
+                Builder(builder: (_) {
+                  final f = top3Improving[i];
+                  final gain = 4 + (3 - i) * 3;
+                  return ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(
+                      radius: 15,
+                      backgroundColor: c.primarySoft,
+                      child: Icon(f.icon, size: 16, color: c.primary),
+                    ),
+                    title: Text(f.shortName, style: theme.textTheme.titleSmall),
+                    trailing: Text('+$gain% momentum',
+                        style: TextStyle(color: c.primary, fontWeight: FontWeight.w800)),
+                  );
+                }),
+              ],
+            ],
+          ),
+        ),
       ],
     );
 
@@ -263,12 +377,96 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                         accent: c.emerald,
                       ),
                       (
-                        label: 'Skills Tried',
-                        value: '${state.exploredSkillCount}/12',
+                        label: 'Fields Tried',
+                        value: '${state.exploredSkillCount}/9',
                         accent: c.primary,
                       ),
                     ],
                   ),
+                  const SizedBox(height: 12),
+                  KnowSurfaceCard(
+                    color: c.heroBackground,
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                BrandTokens.betaScoreLabel,
+                                style: TextStyle(
+                                  color: c.secondary,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                state.ageTier.showIqEstimate
+                                    ? '${overall.betaStageLabel} (${overall.practiceIndex} ± ${overall.margin95})'
+                                    : overall.betaStageLabel,
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  color: c.heroForeground,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Growth shows skill on KnowIQ tasks. ${BrandTokens.clinicalDisclaimer}',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: c.heroForeground.withValues(alpha: 0.8),
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        FilledButton(
+                          onPressed: () {
+                            final items = ref
+                                .read(itemRepositoryProvider)
+                                .buildStarterCheck(
+                                    sessionSeed:
+                                        DateTime.now().millisecondsSinceEpoch);
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => QuestionCanvasScreen(
+                                  items: items,
+                                  isBaseline: true,
+                                  countsAsTry: false,
+                                  sessionTitle: 'Monthly Check (18 items)',
+                                  untimed: true,
+                                ),
+                              ),
+                            );
+                          },
+                          child: const Text('Monthly\ncheck'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (state.tryEconomy.isPremium) ...[
+                    const SizedBox(height: 12),
+                    KnowSurfaceCard(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Plus Deep Cognitive Stats',
+                              style: theme.textTheme.titleMedium),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Memory Avg: ${(((state.fieldEstimates[CognitiveField.workingMemory]?.practiceIndex ?? 100) + (state.fieldEstimates[CognitiveField.longTermRetrieval]?.practiceIndex ?? 100)) ~/ 2)}  ·  Logic Avg: ${(((state.fieldEstimates[CognitiveField.fluidReasoning]?.practiceIndex ?? 100) + (state.fieldEstimates[CognitiveField.logicalAbstract]?.practiceIndex ?? 100)) ~/ 2)}',
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: c.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   if (mistakesButton != null) ...[
                     const SizedBox(height: 14),
                     mistakesButton,

@@ -1,4 +1,4 @@
-/// Single source of truth for KnowIQ? layout scales, breakpoints, brand copy, and tokens.
+/// Single source of truth for KnowIQ? layout scales, breakpoints, brand copy, and tokens (v3.0).
 abstract final class BrandTokens {
   // Responsive Breakpoints (dp/px)
   static const double compactBreakpoint = 640.0;
@@ -6,40 +6,46 @@ abstract final class BrandTokens {
   static const double maxDesktopContentWidth = 1160.0;
   static const double maxMobileColumnWidth = 560.0;
 
-  // 4dp Spacing Scale
+  // Spacing Scale: 4, 8, 12, 16, 24, 32, 48 px (Section 13.2)
   static const double spaceXs = 4.0;
   static const double spaceSm = 8.0;
   static const double spaceMd = 12.0;
   static const double spaceLg = 16.0;
   static const double spaceXl = 24.0;
   static const double space2xl = 32.0;
-  static const double space3xl = 40.0;
+  static const double space3xl = 48.0;
 
-  // Modern Friendly-Productivity Radii
-  static const double radiusSm = 10.0;
-  static const double radiusMd = 14.0;
-  static const double radiusLg = 20.0;
-  static const double radiusXl = 26.0;
+  // Shape Language Radii (Section 13.1)
+  static const double radiusSm = 12.0; // Small buttons & inputs (12-16)
+  static const double radiusMd = 16.0; // Cards & option tiles (16-24)
+  static const double radiusLg = 20.0; // Primary raised buttons & large cards
+  static const double radiusXl = 28.0; // Bottom sheets & feedback panel (24-32)
+  static const double radiusPill = 999.0; // Chips & tags
 
-  // Touch Targets & Ad Clearance
+  // Touch Targets & Ad Clearance (Section 14 & 15.2)
   static const double minTouchTarget = 48.0;
   static const double comfortTouchTarget = 60.0;
-  static const double adBannerClearance = 16.0;
+  static const double adBannerClearance = 20.0;
 
-  // Brand Assets (used by KnowLogo alongside custom vector fallbacks)
-  static const String primaryLogoAsset = 'assets/images/smart_brain_learner_icon.png';
-  static const String altLogoAsset = 'assets/images/glowing_brain_icon.png';
+  // Brand Assets (v3.0 Brain Character Logo — logo only, never a reacting mascot)
+  static const String primaryLogoAsset = 'assets/images/knowiq_logo.png';
+  static const String squareLogoAsset = 'assets/images/knowiq_logo_square.png';
+  static const String altLogoAsset = 'assets/images/knowiq_logo.png';
 
-  // Core Taglines & Honest Non-Clinical Copy
+  // Core Taglines & Honest Non-Clinical Copy (Section 2, 3.4, 6.2, 7.3, 10.4)
   static const String brandName = 'KnowIQ?';
-  static const String tagline = 'Small challenges. Visible progress.';
-  static const String welcomeHeadline = 'Your mind has more to explore.';
-  static const String baselineTitle = "Let's discover your thinking strengths.";
+  static const String handleName = 'KnowIQ';
+  static const String tagline = 'Practise a little. See real growth.';
+  static const String welcomeHeadline = 'Train your thinking in 2 minutes a day';
+  static const String welcomeSubline =
+      '10 quick questions. A free result. Growth you can see.';
+  static const String baselineTitle = "Let's find your starting point.";
   static const String clinicalDisclaimer =
-      'Personal practice snapshot & thinking growth — not a clinical or validated IQ test.';
+      'Not a clinical or certified IQ test. For learning and personal tracking.';
+  static const String betaScoreLabel = 'KnowIQ score (beta)';
   static const String coachDisclaimer =
-      'AI Brain Coach provides step-by-step puzzle explanations only—never medical or psychological diagnosis.';
-  static const String neutralDismissLabel = 'Cancel';
+      'Step-by-step puzzle explanations only — never medical or psychological diagnosis.';
+  static const String neutralDismissLabel = 'Not now';
   static const String welcomeBackMessage =
-      'Your next challenge is ready whenever you are.';
+      'Welcome back. Your progress is still here.';
 }

@@ -30,8 +30,11 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
     final theme = Theme.of(context);
     final canShare = AdPolicyGuard.canAccessSocialFeatures(state.ageBand);
     final weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final canPop = Navigator.of(context).canPop();
 
-    return SafeArea(
+    return Scaffold(
+      appBar: canPop ? AppBar(title: const Text('Badges & Share Card')) : null,
+      body: SafeArea(
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(
@@ -525,6 +528,7 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

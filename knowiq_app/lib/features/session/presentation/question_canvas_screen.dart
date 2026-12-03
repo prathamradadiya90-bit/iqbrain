@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/brand_tokens.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/sound_fx_service.dart';
 import '../../../core/widgets/confetti_burst.dart';
@@ -11,17 +12,17 @@ import '../../../core/widgets/know_components.dart';
 import '../../../core/widgets/know_motion.dart';
 import '../../app_state/app_controller.dart';
 import '../../coach_and_more/presentation/extra_screens.dart';
-import '../../growth/presentation/success_story.dart';
 import '../../cognitive_engine/domain/cognitive_field.dart';
 import '../../cognitive_engine/domain/irt_engine.dart';
 import '../../cognitive_engine/domain/question_item.dart';
+import '../../growth/presentation/success_story.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
 import '../../onboarding/presentation/age_gate_screen.dart';
 import 'widgets/shape_cell_canvas.dart';
 
-/// Single DRY Question Canvas rendering all 6 mechanics across all 12 fields.
-/// Supports desktop keyboard shortcuts (1-4 select, Enter submit), responsive grids,
-/// and never shows ads during active questions or feedback.
+/// Single DRY Question Canvas rendering all 12 v3.0 exercise types across all 9 fields.
+/// - Clean distraction-free focus: NO brain logo, NO hearts bar, NO leaderboards, NO ads.
+/// - Supports Read Aloud, Hint, Skip for now, Report this question, and keyboard shortcuts.
 class QuestionCanvasScreen extends ConsumerStatefulWidget {
   final List<QuestionItem> items;
   final bool isBaseline;
@@ -56,6 +57,9 @@ class QuestionCanvasScreen extends ConsumerStatefulWidget {
 class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
   static const int _paceSeconds = 25;
 
+  late final List<QuestionItem> _activeItems =
+      List<QuestionItem>.from(widget.items.take(18));
+
   int _index = 0;
   String? _selectedId;
   bool _showHint = false;
@@ -66,17 +70,20 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
   int _secondsLeft = _paceSeconds;
   bool _paceElapsed = false;
   bool _isSubmitting = false;
+  bool _readingAloud = false;
   Timer? _memoryTimer;
   Timer? _paceTimer;
+
+  // Interactive exercise state for Symbol Hunt (#8), Matching Pairs (#10), Typing (#12)
+  final Set<int> _huntSelectedIndices = {};
+  final Map<String, String> _matchedPairs = {};
+  String? _selectedCueLeft;
+  final TextEditingController _typingCtrl = TextEditingController();
 
   final Map<CognitiveField, List<ObservedResponse>> _resultsByField = {};
   final List<QuestionItem> _missedItems = [];
   final List<bool> _outcomeHistory = [];
   int _correctCount = 0;
-
-  late final List<QuestionItem> _activeItems = widget.items.length > 12
-      ? widget.items.take(12).toList()
-      : widget.items;
 
   QuestionItem get _current => _activeItems[_index];
 
@@ -113,6 +120,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
   void dispose() {
     _memoryTimer?.cancel();
     _paceTimer?.cancel();
+    _typingCtrl.dispose();
     super.dispose();
   }
 
@@ -140,14 +148,22 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
     _memoryTimer?.cancel();
     _paceTimer?.cancel();
     _selectedId = null;
+    _huntSelectedIndices.clear();
+    _matchedPairs.clear();
+    _selectedCueLeft = null;
+    _typingCtrl.clear();
     _isSubmitting = false;
     _showHint = false;
+    _readingAloud = false;
     _secondsLeft = _paceSeconds;
     _paceElapsed = false;
+
     final tokens = _current.memoryTokens;
-    if (_current.mechanic == QuestionMechanic.memorySpan &&
-        tokens != null &&
-        tokens.isNotEmpty) {
+    final isFlashMechanic =
+        _current.mechanic == QuestionMechanic.memoryFlash ||
+            _current.mechanic == QuestionMechanic.reverseOrder;
+
+    if (isFlashMechanic && tokens != null && tokens.isNotEmpty) {
       _isMemoryFlashing = true;
       _memoryRevealed = false;
       _memorySpotlightIdx = 0;
@@ -174,6 +190,60 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
     }
   }
 
+  bool get _canCheck {
+    switch (_current.mechanic) {
+      case QuestionMechanic.symbolHunt:
+        return _huntSelectedIndices.isNotEmpty;
+      case QuestionMechanic.matchingPairs:
+        final pairs = _current.matchingPairs ?? const {};
+        return _matchedPairs.length == pairs.length && pairs.isNotEmpty;
+      case QuestionMechanic.wordFluencyTyping:
+        return _typingCtrl.text.trim().isNotEmpty;
+      default:
+        return _selectedId != null;
+    }
+  }
+
+  bool _evaluateCurrentAnswer() {
+    final item = _current;
+    switch (item.mechanic) {
+      case QuestionMechanic.symbolHunt:
+        final grid = item.huntGrid ?? const [];
+        final target = item.targetSymbol ?? '';
+        final expectedIndices = <int>{
+          for (var i = 0; i < grid.length; i++)
+            if (grid[i] == target) i,
+        };
+        return expectedIndices.isNotEmpty &&
+            _huntSelectedIndices.length == expectedIndices.length &&
+            _huntSelectedIndices.containsAll(expectedIndices);
+      case QuestionMechanic.matchingPairs:
+        final expected = item.matchingPairs ?? const {};
+        if (_matchedPairs.length != expected.length) return false;
+        return expected.entries
+            .every((e) => _matchedPairs[e.key] == e.value);
+      case QuestionMechanic.wordFluencyTyping:
+        final typed = _typingCtrl.text.trim().toLowerCase();
+        final accepted = item.acceptedAnswers ?? const [];
+        return accepted.any((a) => _isSpellingClose(typed, a.toLowerCase()));
+      default:
+        return _selectedId == item.correctId;
+    }
+  }
+
+  /// Spelling-tolerant check for Exercise 12 (Word fluency / typing, Section 9.2).
+  bool _isSpellingClose(String a, String b) {
+    if (a == b) return true;
+    if ((a.length - b.length).abs() > 1 || b.length < 4) return false;
+    var diffs = 0;
+    final len = a.length < b.length ? a.length : b.length;
+    for (var i = 0; i < len; i++) {
+      if (a[i] != b[i]) diffs++;
+    }
+    diffs += (a.length - b.length).abs();
+    return diffs <= 1;
+  }
+
   void _selectOptionByIndex(int idx) {
     if (!_memoryRevealed) return;
     if (idx >= 0 && idx < _current.options.length) {
@@ -182,28 +252,47 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
     }
   }
 
+  void _skipForNow() {
+    if (_index >= _activeItems.length - 1 || _isSubmitting) return;
+    setState(() {
+      final skipped = _activeItems.removeAt(_index);
+      _activeItems.add(skipped);
+      _prepareCurrentItem();
+    });
+  }
+
+  void _triggerReadAloud() {
+    final soundOn = ref.read(appControllerProvider).soundEnabled;
+    SoundFxService.playToneSequence(const [2, 3], soundEnabled: soundOn);
+    setState(() => _readingAloud = true);
+  }
+
   Future<void> _submitAnswer() async {
-    if (_isSubmitting || _activeItems.isEmpty) return;
-    final chosen = _selectedId;
-    if (chosen == null) return;
+    if (_isSubmitting || _activeItems.isEmpty || !_canCheck) return;
     _isSubmitting = true;
     _paceTimer?.cancel();
+
     final item = _current;
-    final isCorrect = chosen == item.correctId;
-    final soundOn = ref.read(appControllerProvider).soundEnabled;
+    final isCorrect = _evaluateCurrentAnswer();
+    final controller = ref.read(appControllerProvider.notifier);
+    final state = ref.read(appControllerProvider);
 
     unawaited(SoundFxService.playAnswerFeedback(
       isCorrect: isCorrect,
-      soundEnabled: soundOn,
+      soundEnabled: state.soundEnabled,
     ));
 
     _outcomeHistory.add(isCorrect);
+    int remainingHearts = state.tryEconomy.heartsRemaining;
     if (isCorrect) {
       _correctCount++;
       _combo++;
     } else {
       _combo = 0;
       _missedItems.add(item);
+      if (widget.countsAsTry) {
+        remainingHearts = controller.loseHeartOnMistake();
+      }
     }
 
     _resultsByField.putIfAbsent(item.field, () => []).add(
@@ -214,27 +303,58 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
           ),
         );
 
-    await showModalBottomSheet<void>(
+    final action = await showModalBottomSheet<String>(
       context: context,
       isDismissible: false,
       enableDrag: false,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(BrandTokens.radiusXl)),
       ),
       builder: (_) => _FeedbackSheet(
         isCorrect: isCorrect,
         item: item,
         isLast: _index == _activeItems.length - 1,
+        questionIndex: _index,
+        lang: state.interfaceLang,
+        questionLang: state.questionLang,
       ),
     );
 
     if (!mounted) return;
+
+    // Pause session if learner ran out of all 5 hearts mid-test (Duolingo style).
+    if (widget.countsAsTry && !isCorrect && remainingHearts <= 0) {
+      await _showOutOfHeartsDialog();
+      if (!mounted) return;
+      final refreshed = ref.read(appControllerProvider).tryEconomy.heartsRemaining;
+      if (refreshed <= 0) {
+        _savePausedIfApplicable();
+        Navigator.of(context).pop();
+        return;
+      }
+    }
+    if (action == 'similar' && !isCorrect && _index < _activeItems.length - 1) {
+      // Optionally offer a similar item from the same field/tier right after a miss
+      final repo = ref.read(itemRepositoryProvider);
+      final similar = repo.getItemsForField(
+        field: item.field,
+        targetTier: (item.difficultyTier - 1).clamp(1, 3),
+        sessionSeed: DateTime.now().millisecondsSinceEpoch,
+        count: 1,
+      );
+      if (similar.isNotEmpty) {
+        _activeItems.insert(_index + 1, similar.first);
+      }
+    }
+
     if (_index < _activeItems.length - 1) {
       setState(() {
         _index++;
         _prepareCurrentItem();
       });
     } else {
+      final prevSessions = state.sessionsCompleted;
       final controller = ref.read(appControllerProvider.notifier);
       controller.recordSessionCompletion(
         isBaseline: widget.isBaseline,
@@ -271,6 +391,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
               correct: _correctCount,
               outcomes: _outcomeHistory,
               missedItems: List<QuestionItem>.from(_missedItems),
+              isFirstSessionEver: prevSessions == 0,
             ),
           ),
         );
@@ -278,13 +399,76 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
     }
   }
 
+  void _openAskQuestion() {
+    Navigator.of(context).push(
+      KnowPageRoute(builder: (_) => const HelpDeskScreen()),
+    );
+  }
+
+  Future<void> _showOutOfHeartsDialog() async {
+    final c = context.kc;
+    final ctrl = ref.read(appControllerProvider.notifier);
+    final st = ref.read(appControllerProvider);
+    final nextHeartDur = st.tryEconomy.timeUntilNextHeart();
+    final mins = nextHeartDur?.inMinutes ?? 300;
+    final h = mins ~/ 60;
+    final m = mins % 60;
+    final toBonus = TryEconomyState.completionsPerBonusHeart -
+        (st.sessionsCompleted % TryEconomyState.completionsPerBonusHeart);
+
+    await showKnowDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            Icon(Icons.favorite_border_rounded, color: c.danger),
+            const SizedBox(width: 8),
+            const Expanded(child: Text('Out of Hearts')),
+          ],
+        ),
+        content: Text(
+          'You used all 5 hearts. Your test progress is safely paused.\n\n'
+          '• Next +1 heart regenerates in ${h}h ${m}m (every 5 hours).\n'
+          '• Complete $toBonus more task(s) to earn a bonus +1 heart.',
+        ),
+        actions: [
+          if (AdPolicyGuard.canOfferRewardedAd(
+            band: st.ageBand,
+            economy: st.tryEconomy,
+          ))
+            TextButton.icon(
+              onPressed: () async {
+                if (AdPolicyGuard.requiresParentGateForAd(st.ageBand)) {
+                  final ok = await ParentalGateDialog.verify(
+                    ctx,
+                    purpose: 'watch a child-safe ad to refill 1 heart',
+                  );
+                  if (!ok) return;
+                }
+                final refilled = await ctrl.claimRewardedHeartRefill();
+                if (!ctx.mounted) return;
+                if (refilled) Navigator.of(ctx).pop();
+              },
+              icon: const Icon(Icons.play_circle_outline_rounded),
+              label: const Text('Refill +1 Heart'),
+            ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Pause & Exit'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _reportQuestion() {
     showKnowDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Report puzzle'),
+        title: const Text('Report this question'),
         content: const Text(
-          'Let us know if this puzzle looks confusing or broken.',
+          'Let us know if this puzzle looks confusing or has an error. We log item ID and seed for review.',
         ),
         actions: [
           TextButton(
@@ -293,10 +477,15 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
           ),
           FilledButton(
             onPressed: () {
+              ref
+                  .read(appControllerProvider.notifier)
+                  .reportItem(_current.itemId);
               Navigator.of(ctx).pop();
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Thanks! Report saved.'),
+                SnackBar(
+                  content: Text(
+                    'Thanks! Question ${_current.itemId} flagged for review.',
+                  ),
                 ),
               );
             },
@@ -331,6 +520,9 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
     final c = context.kc;
     final state = ref.watch(appControllerProvider);
     final theme = Theme.of(context);
+    final uiLang = state.interfaceLang;
+    final qLang = state.questionLang;
+
     if (_activeItems.isEmpty) {
       return Scaffold(
         appBar: AppBar(title: Text(widget.sessionTitle)),
@@ -339,10 +531,8 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  'No items ready right now.',
-                  style: theme.textTheme.titleMedium,
-                ),
+                Text('No items ready right now.',
+                    style: theme.textTheme.titleMedium),
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: () => Navigator.of(context).pop(),
@@ -354,6 +544,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
         ),
       );
     }
+
     final progress = (_index + 1) / _activeItems.length;
     final tileMinHeight = state.comfortMode
         ? BrandTokens.comfortTouchTarget
@@ -370,7 +561,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
         const SingleActivator(LogicalKeyboardKey.digit4): () =>
             _selectOptionByIndex(3),
         const SingleActivator(LogicalKeyboardKey.enter): () {
-          if (_selectedId != null) _submitAnswer();
+          if (_canCheck) _submitAnswer();
         },
       },
       child: PopScope(
@@ -395,313 +586,502 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            // Region A: Top Bar (Close X, Progress bar, Question count)
                             Row(
                               children: [
                                 IconButton(
-                                  tooltip: 'Exit session',
+                                  tooltip: 'Leave this session',
                                   onPressed: () => Navigator.of(context).pop(),
                                   icon: const Icon(Icons.close_rounded),
                                 ),
-                              Expanded(
-                                child: KnowAnimatedProgressBar(
-                                  value: progress,
-                                  height: 8,
-                                  backgroundColor: c.primarySoft,
-                                  color: c.primary,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                '${_index + 1}/${_activeItems.length}',
-                                style: theme.textTheme.titleMedium,
-                              ),
-                              IconButton(
-                                tooltip: 'Report puzzle',
-                                onPressed: _reportQuestion,
-                                icon: const Icon(Icons.flag_outlined, size: 22),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            children: [
-                              Chip(
-                                label: Text(_current.field.title),
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              if (!widget.untimed)
-                                Chip(
-                                  backgroundColor:
-                                      _paceElapsed ? c.amberSoft : c.emeraldSoft,
-                                  label: Text(
-                                    _paceElapsed
-                                        ? 'Take your time'
-                                        : '${_secondsLeft}s',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: _paceElapsed
-                                          ? c.textPrimary
-                                          : c.emerald,
-                                    ),
+                                Expanded(
+                                  child: KnowAnimatedProgressBar(
+                                    value: progress,
+                                    height: 8,
+                                    backgroundColor: c.primarySoft,
+                                    color: c.primary,
                                   ),
+                                ),
+                                const SizedBox(width: 10),
+                                // Remaining Hearts (start 5, -1 mistake, +1/5h & +1/5 tasks)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: c.danger.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.favorite_rounded,
+                                          size: 16, color: c.danger),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '${state.tryEconomy.heartsRemaining}',
+                                        style: TextStyle(
+                                          color: c.danger,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  '${_index + 1}/${_activeItems.length}',
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                                IconButton(
+                                  tooltip: AppStrings.askQuestion(uiLang),
+                                  onPressed: _openAskQuestion,
+                                  icon: const Icon(
+                                    Icons.live_help_outlined,
+                                    size: 21,
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: AppStrings.reportQuestion(uiLang),
+                                  onPressed: _reportQuestion,
+                                  icon:
+                                      const Icon(Icons.flag_outlined, size: 22),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Chip(
+                                  label: Text(
+                                      _current.field.localizedShortName(uiLang)),
                                   visualDensity: VisualDensity.compact,
                                 ),
-                              if (_combo >= 2)
-                                Chip(
-                                  backgroundColor: c.amberSoft,
-                                  label: Text(
-                                    '$_combo in a row!',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      color: c.textPrimary,
-                                    ),
+                                ActionChip(
+                                  avatar: Icon(
+                                    _readingAloud
+                                        ? Icons.volume_up_rounded
+                                        : Icons.record_voice_over_outlined,
+                                    size: 16,
+                                    color: c.primary,
                                   ),
+                                  label: Text(AppStrings.readAloud(uiLang)),
+                                  onPressed: _triggerReadAloud,
                                   visualDensity: VisualDensity.compact,
                                 ),
-                            ],
-                          ),
-                          if (!widget.untimed) ...[
-                            const SizedBox(height: 6),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(4),
-                              child: LinearProgressIndicator(
-                                value: _secondsLeft / _paceSeconds,
-                                minHeight: 4,
-                                backgroundColor: c.border,
-                                valueColor: AlwaysStoppedAnimation(
-                                  _secondsLeft <= 6 ? c.amber : c.emerald,
+                                if (!widget.untimed)
+                                  Chip(
+                                    backgroundColor: _paceElapsed
+                                        ? c.amberSoft
+                                        : c.emeraldSoft,
+                                    label: Text(
+                                      _paceElapsed
+                                          ? 'Take your time'
+                                          : '${_secondsLeft}s',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: _paceElapsed
+                                            ? c.textPrimary
+                                            : c.emerald,
+                                      ),
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                              ],
+                            ),
+                            if (_readingAloud)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Text(
+                                  'Reading: ${_current.localizedPrompt(qLang)}',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: c.primary,
+                                    fontStyle: FontStyle.italic,
+                                  ),
+                                ),
+                              ),
+                            const SizedBox(height: 10),
+                            // Region B: Question Area
+                            Text(
+                              _current.localizedPrompt(qLang),
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontSize: 22,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            // Region C: Stimulus & Answer Area
+                            Expanded(
+                              child: SingleChildScrollView(
+                                child: Column(
+                                  children: [
+                                    _StimulusView(
+                                      item: _current,
+                                      questionLang: qLang,
+                                      isMemoryFlashing: _isMemoryFlashing,
+                                      memorySpotlightIdx: _memorySpotlightIdx,
+                                      soundEnabled: state.soundEnabled,
+                                      onReplayMemory: () =>
+                                          setState(() => _prepareCurrentItem()),
+                                    ),
+                                    if (_showHint) ...[
+                                      const SizedBox(height: 12),
+                                      KnowSurfaceCard(
+                                        color: c.primarySoft,
+                                        padding: const EdgeInsets.all(14),
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.lightbulb_outline_rounded,
+                                                color: c.primary),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Text(
+                                                _current.localizedHint(qLang),
+                                                style: theme
+                                                    .textTheme.bodyMedium
+                                                    ?.copyWith(
+                                                        color: c.textPrimary),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                    const SizedBox(height: 16),
+                                    _buildAnswerArea(
+                                      c,
+                                      theme,
+                                      qLang,
+                                      wideOptions,
+                                      tileMinHeight,
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
-                          ],
-                          const SizedBox(height: 10),
-                          Text(_current.prompt,
-                              style: theme.textTheme.titleLarge),
-                          const SizedBox(height: 12),
-                          Expanded(
-                            child: SingleChildScrollView(
-                              child: Column(
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: double.infinity,
+                              child: Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 8,
                                 children: [
-                                  _StimulusView(
-                                    item: _current,
-                                    isMemoryFlashing: _isMemoryFlashing,
-                                    memorySpotlightIdx: _memorySpotlightIdx,
-                                    soundEnabled: state.soundEnabled,
-                                    onReplayMemory: () =>
-                                        setState(() => _prepareCurrentItem()),
+                                  TextButton(
+                                    onPressed: _index < _activeItems.length - 1
+                                        ? _skipForNow
+                                        : null,
+                                    child: Text(AppStrings.skipForNow(uiLang)),
                                   ),
-                                  if (_showHint) ...[
-                                    const SizedBox(height: 12),
-                                    KnowSurfaceCard(
-                                      color: c.primarySoft,
-                                      padding: const EdgeInsets.all(14),
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.lightbulb_outline_rounded,
-                                              color: c.primary),
-                                          const SizedBox(width: 10),
-                                          Expanded(
-                                            child: Text(
-                                              _current.hint,
-                                              style: theme.textTheme.bodyMedium
-                                                  ?.copyWith(
-                                                      color: c.textPrimary),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                  const SizedBox(height: 16),
-                                  if (!_memoryRevealed)
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 20),
-                                      child: Text(
-                                        'Watch and remember...',
-                                        style: theme.textTheme.bodyLarge,
-                                      ),
-                                    )
-                                  else if ((_current.mechanic ==
-                                              QuestionMechanic.matrixGrid ||
-                                          _current.mechanic ==
-                                              QuestionMechanic.spatialRotate) &&
-                                      _current.options
-                                          .any((o) => o.visual != null))
-                                    GridView.count(
-                                      crossAxisCount: 2,
-                                      shrinkWrap: true,
-                                      physics:
-                                          const NeverScrollableScrollPhysics(),
-                                      mainAxisSpacing: 12,
-                                      crossAxisSpacing: 12,
-                                      childAspectRatio: 1.6,
-                                      children: _current.options.map((opt) {
-                                        final selected = _selectedId == opt.id;
-                                        return _VisualOptionTile(
-                                          option: opt,
-                                          selected: selected,
-                                          onTap: () {
-                                            SoundFxService.tapSelection();
-                                            setState(
-                                                () => _selectedId = opt.id);
-                                          },
-                                        );
-                                      }).toList(),
-                                    )
-                                  else
-                                    LayoutBuilder(
-                                      builder: (_, box) {
-                                        final cols = wideOptions ? 2 : 1;
-                                        const gap = 10.0;
-                                        final itemW =
-                                            (box.maxWidth - gap * (cols - 1)) /
-                                                cols;
-                                        return Wrap(
-                                          spacing: gap,
-                                          runSpacing: gap,
-                                          children: _current.options
-                                              .asMap()
-                                              .entries
-                                              .map((entry) {
-                                            final optIdx = entry.key;
-                                            final opt = entry.value;
-                                            final selected =
-                                                _selectedId == opt.id;
-                                            final badge =
-                                                String.fromCharCode(65 + optIdx);
-
-                                            return SizedBox(
-                                              width: itemW,
-                                              child: KnowInteractiveSurface(
-                                                borderRadius:
-                                                    BorderRadius.circular(14),
-                                                color: selected
-                                                    ? c.primarySoft
-                                                    : c.surface,
-                                                hoverColor: c.surfaceSubtle,
-                                                border: Border.all(
-                                                  color: selected
-                                                      ? c.primary
-                                                      : c.border,
-                                                  width: selected ? 2.0 : 1.0,
-                                                ),
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                  horizontal: 14,
-                                                  vertical: 12,
-                                                ),
-                                                onTap: () {
-                                                  SoundFxService.tapSelection();
-                                                  setState(() =>
-                                                      _selectedId = opt.id);
-                                                },
-                                                child: ConstrainedBox(
-                                                  constraints: BoxConstraints(
-                                                    minHeight:
-                                                        tileMinHeight - 24,
-                                                  ),
-                                                  child: Row(
-                                                    children: [
-                                                      Container(
-                                                        width: 28,
-                                                        height: 28,
-                                                        alignment:
-                                                            Alignment.center,
-                                                        decoration:
-                                                            BoxDecoration(
-                                                          color: selected
-                                                              ? c.primary
-                                                              : c.primarySoft,
-                                                          borderRadius:
-                                                              BorderRadius
-                                                                  .circular(8),
-                                                        ),
-                                                        child: Text(
-                                                          badge,
-                                                          style: TextStyle(
-                                                            fontWeight:
-                                                                FontWeight.w800,
-                                                            fontSize: 13,
-                                                            color: selected
-                                                                ? Colors.white
-                                                                : c.primary,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                      const SizedBox(width: 12),
-                                                      Expanded(
-                                                        child: opt.toneSteps !=
-                                                                null
-                                                            ? _ToneBars(
-                                                                steps: opt
-                                                                    .toneSteps!,
-                                                                label:
-                                                                    opt.label,
-                                                              )
-                                                            : Text(
-                                                                opt.label,
-                                                                style: theme
-                                                                    .textTheme
-                                                                    .titleMedium,
-                                                              ),
-                                                      ),
-                                                      if (selected)
-                                                        Icon(
-                                                          Icons
-                                                              .check_circle_rounded,
-                                                          color: c.primary,
-                                                        ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ),
-                                            );
-                                          }).toList(),
-                                        );
-                                      },
-                                    ),
+                                  TextButton.icon(
+                                    onPressed: () =>
+                                        setState(() => _showHint = !_showHint),
+                                    icon: const Icon(
+                                        Icons.tips_and_updates_outlined,
+                                        size: 18),
+                                    label:
+                                        Text(_showHint ? 'Hide hint' : 'Hint'),
+                                  ),
                                 ],
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton.icon(
-                              onPressed: () =>
-                                  setState(() => _showHint = !_showHint),
-                              icon: const Icon(
-                                  Icons.tips_and_updates_outlined,
-                                  size: 18),
-                              label: Text(_showHint ? 'Hide hint' : 'Hint'),
+                            const SizedBox(height: 4),
+                            // Region D: Dominant Check Action
+                            KnowPrimaryButton(
+                              label: AppStrings.checkBtn(uiLang),
+                              onPressed: _canCheck ? _submitAnswer : null,
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          KnowPrimaryButton(
-                            label: 'Check',
-                            onPressed:
-                                _selectedId == null ? null : _submitAnswer,
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         ),
-        ),
       ),
+    );
+  }
+
+  Widget _buildAnswerArea(
+    KnowColors c,
+    ThemeData theme,
+    String qLang,
+    bool wideOptions,
+    double tileMinHeight,
+  ) {
+    if (!_memoryRevealed) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        child: Text('Watch and remember...', style: theme.textTheme.bodyLarge),
+      );
+    }
+
+    // Exercise 8: Symbol Hunt interactive grid
+    if (_current.mechanic == QuestionMechanic.symbolHunt &&
+        _current.huntGrid != null) {
+      final grid = _current.huntGrid!;
+      return GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 4,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+          childAspectRatio: 1.2,
+        ),
+        itemCount: grid.length,
+        itemBuilder: (_, idx) {
+          final picked = _huntSelectedIndices.contains(idx);
+          return KnowInteractiveSurface(
+            onTap: () {
+              SoundFxService.tapSelection();
+              setState(() {
+                if (picked) {
+                  _huntSelectedIndices.remove(idx);
+                } else {
+                  _huntSelectedIndices.add(idx);
+                }
+              });
+            },
+            color: picked ? c.secondary : c.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: picked ? c.primary : c.border,
+              width: picked ? 2.2 : 1.0,
+            ),
+            child: Center(
+              child: Text(
+                grid[idx],
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  color: picked ? c.secondaryInk : c.textPrimary,
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    }
+
+    // Exercise 10: Matching Pairs interactive connector
+    if (_current.mechanic == QuestionMechanic.matchingPairs &&
+        _current.matchingPairs != null) {
+      final pairs = _current.matchingPairs!;
+      final leftKeys = pairs.keys.toList();
+      final rightValues = pairs.values.toList()..sort();
+      return Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  children: [
+                    for (final left in leftKeys)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: KnowInteractiveSurface(
+                          onTap: () => setState(() => _selectedCueLeft = left),
+                          color: _selectedCueLeft == left
+                              ? c.primarySoft
+                              : (_matchedPairs.containsKey(left)
+                                  ? c.lightMint
+                                  : c.surface),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: _selectedCueLeft == left
+                                ? c.primary
+                                : c.border,
+                            width: _selectedCueLeft == left ? 2 : 1,
+                          ),
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(left, style: theme.textTheme.titleMedium),
+                              if (_matchedPairs[left] != null)
+                                Text('→ ${_matchedPairs[left]}',
+                                    style: TextStyle(
+                                      color: c.secondaryInk,
+                                      fontWeight: FontWeight.w700,
+                                    )),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  children: [
+                    for (final right in rightValues)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: KnowInteractiveSurface(
+                          onTap: _selectedCueLeft == null
+                              ? null
+                              : () {
+                                  SoundFxService.tapSelection();
+                                  setState(() {
+                                    _matchedPairs[_selectedCueLeft!] = right;
+                                    _selectedCueLeft = null;
+                                  });
+                                },
+                          color: _matchedPairs.containsValue(right)
+                              ? c.surfaceSubtle
+                              : c.surface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: c.border),
+                          padding: const EdgeInsets.all(12),
+                          child: Center(
+                            child: Text(right, style: theme.textTheme.titleMedium),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (_matchedPairs.isNotEmpty)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => setState(() => _matchedPairs.clear()),
+                child: const Text('Clear pairs'),
+              ),
+            ),
+        ],
+      );
+    }
+
+    // Exercise 12: Word Fluency / Typing
+    if (_current.mechanic == QuestionMechanic.wordFluencyTyping) {
+      return KnowSurfaceCard(
+        padding: const EdgeInsets.all(16),
+        child: TextField(
+          controller: _typingCtrl,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) {
+            if (_canCheck) _submitAnswer();
+          },
+          decoration: const InputDecoration(
+            labelText: 'Type your answer',
+            hintText: 'Any valid spelling matching the rule',
+          ),
+        ),
+      );
+    }
+
+    // Visual tile options (Complete Pattern, Odd One Out, Rotate & Fold)
+    if ((_current.mechanic == QuestionMechanic.completePattern ||
+            _current.mechanic == QuestionMechanic.oddOneOut ||
+            _current.mechanic == QuestionMechanic.rotateAndFold) &&
+        _current.options.any((o) => o.visual != null)) {
+      return GridView.count(
+        crossAxisCount: 2,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 1.6,
+        children: _current.options.map((opt) {
+          final selected = _selectedId == opt.id;
+          return _VisualOptionTile(
+            option: opt,
+            selected: selected,
+            onTap: () {
+              SoundFxService.tapSelection();
+              setState(() => _selectedId = opt.id);
+            },
+          );
+        }).toList(),
+      );
+    }
+
+    // Standard 2-4 option tiles
+    return LayoutBuilder(
+      builder: (_, box) {
+        final cols = wideOptions ? 2 : 1;
+        const gap = 10.0;
+        final itemW = (box.maxWidth - gap * (cols - 1)) / cols;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: _current.options.asMap().entries.map((entry) {
+            final optIdx = entry.key;
+            final opt = entry.value;
+            final selected = _selectedId == opt.id;
+            final badge = String.fromCharCode(65 + optIdx);
+
+            return SizedBox(
+              width: itemW,
+              child: KnowInteractiveSurface(
+                borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
+                color: selected ? c.primarySoft : c.surface,
+                hoverColor: c.surfaceSubtle,
+                border: Border.all(
+                  color: selected ? c.primary : c.border,
+                  width: selected ? 2.0 : 1.0,
+                ),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                onTap: () {
+                  SoundFxService.tapSelection();
+                  setState(() => _selectedId = opt.id);
+                },
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: tileMinHeight - 20),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 28,
+                        height: 28,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: selected ? c.primary : c.primarySoft,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          badge,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                            color: selected ? Colors.white : c.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          opt.localizedLabel(qLang),
+                          style: theme.textTheme.titleMedium,
+                        ),
+                      ),
+                      if (selected)
+                        Icon(Icons.check_circle_rounded, color: c.primary),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        );
+      },
     );
   }
 }
 
 class _StimulusView extends StatelessWidget {
   final QuestionItem item;
+  final String questionLang;
   final bool isMemoryFlashing;
   final int memorySpotlightIdx;
   final bool soundEnabled;
@@ -709,6 +1089,7 @@ class _StimulusView extends StatelessWidget {
 
   const _StimulusView({
     required this.item,
+    required this.questionLang,
     required this.isMemoryFlashing,
     required this.memorySpotlightIdx,
     required this.soundEnabled,
@@ -719,7 +1100,7 @@ class _StimulusView extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.kc;
 
-    if (item.mechanic == QuestionMechanic.matrixGrid &&
+    if (item.mechanic == QuestionMechanic.completePattern &&
         item.matrixCells != null) {
       return ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -738,9 +1119,9 @@ class _StimulusView extends StatelessWidget {
             if (cell == null) {
               return Container(
                 decoration: BoxDecoration(
-                  color: c.amberSoft,
+                  color: c.lightMint,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: c.amber, width: 1.8),
+                  border: Border.all(color: c.secondary, width: 2),
                 ),
                 child: Center(
                   child: Text(
@@ -748,7 +1129,7 @@ class _StimulusView extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
-                      color: c.textPrimary,
+                      color: c.secondaryInk,
                     ),
                   ),
                 ),
@@ -763,7 +1144,8 @@ class _StimulusView extends StatelessWidget {
       );
     }
 
-    if (item.mechanic == QuestionMechanic.memorySpan &&
+    if ((item.mechanic == QuestionMechanic.memoryFlash ||
+            item.mechanic == QuestionMechanic.reverseOrder) &&
         item.memoryTokens != null) {
       final tokens = item.memoryTokens!;
       return KnowSurfaceCard(
@@ -817,15 +1199,16 @@ class _StimulusView extends StatelessWidget {
               TextButton.icon(
                 onPressed: onReplayMemory,
                 icon: const Icon(Icons.replay_rounded),
-                label: const Text('Show again'),
+                label: const Text('Show sequence again'),
               ),
           ],
         ),
       );
     }
 
-    if (item.mechanic == QuestionMechanic.spatialRotate &&
+    if (item.mechanic == QuestionMechanic.rotateAndFold &&
         item.stimulusVisual != null) {
+      final sub = item.localizedSubPrompt(questionLang);
       return KnowSurfaceCard(
         child: Column(
           children: [
@@ -840,10 +1223,10 @@ class _StimulusView extends StatelessWidget {
               ),
               child: ShapeCellCanvas(cell: item.stimulusVisual!, size: 46),
             ),
-            if (item.subPrompt != null) ...[
+            if (sub != null) ...[
               const SizedBox(height: 10),
               Text(
-                item.subPrompt!,
+                sub,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: c.textSecondary,
@@ -855,19 +1238,12 @@ class _StimulusView extends StatelessWidget {
       );
     }
 
-    if (item.mechanic == QuestionMechanic.audioVisual &&
-        item.audioContour != null) {
-      return _AnimatedAudioContourCard(
-        steps: item.audioContour!,
-        soundEnabled: soundEnabled,
-      );
-    }
-
-    if (item.subPrompt != null) {
+    final sub = item.localizedSubPrompt(questionLang);
+    if (sub != null) {
       return KnowSurfaceCard(
         child: Center(
           child: Text(
-            item.subPrompt!,
+            sub,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   color: c.primary,
@@ -879,116 +1255,6 @@ class _StimulusView extends StatelessWidget {
     }
 
     return const SizedBox.shrink();
-  }
-}
-
-class _AnimatedAudioContourCard extends StatefulWidget {
-  final List<int> steps;
-  final bool soundEnabled;
-
-  const _AnimatedAudioContourCard({
-    required this.steps,
-    required this.soundEnabled,
-  });
-
-  @override
-  State<_AnimatedAudioContourCard> createState() =>
-      _AnimatedAudioContourCardState();
-}
-
-class _AnimatedAudioContourCardState extends State<_AnimatedAudioContourCard> {
-  int? _activeIdx;
-  bool _playing = false;
-
-  Future<void> _playWithBars() async {
-    if (_playing) return;
-    setState(() => _playing = true);
-    unawaited(SoundFxService.playToneSequence(
-      widget.steps,
-      soundEnabled: widget.soundEnabled,
-    ));
-    for (var i = 0; i < widget.steps.length; i++) {
-      if (!mounted) return;
-      setState(() => _activeIdx = i);
-      await Future<void>.delayed(const Duration(milliseconds: 280));
-    }
-    if (mounted) {
-      setState(() {
-        _activeIdx = null;
-        _playing = false;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return KnowSurfaceCard(
-      child: Column(
-        children: [
-          _ToneBars(
-            steps: widget.steps,
-            label: 'Sound notes',
-            activeIndex: _activeIdx,
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: _playWithBars,
-            icon: Icon(
-              _playing ? Icons.volume_up_rounded : Icons.graphic_eq_rounded,
-            ),
-            label: Text(
-              _playing
-                  ? 'Playing...'
-                  : widget.soundEnabled
-                      ? 'Play sounds'
-                      : 'Show notes (muted)',
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ToneBars extends StatelessWidget {
-  final List<int> steps;
-  final String label;
-  final int? activeIndex;
-
-  const _ToneBars({
-    required this.steps,
-    required this.label,
-    this.activeIndex,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.kc;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Flexible(
-          child: Text(label, style: Theme.of(context).textTheme.titleMedium),
-        ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: List.generate(steps.length, (i) {
-            final lvl = steps[i];
-            final active = activeIndex == i;
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 140),
-              width: active ? 13 : 10,
-              height: 8.0 + lvl * 6.5 + (active ? 4 : 0),
-              margin: const EdgeInsets.only(left: 5),
-              decoration: BoxDecoration(
-                color: active ? c.amber : c.primary,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            );
-          }),
-        ),
-      ],
-    );
   }
 }
 
@@ -1008,7 +1274,7 @@ class _VisualOptionTile extends StatelessWidget {
     final c = context.kc;
     return KnowInteractiveSurface(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
       color: selected ? c.primarySoft : c.surface,
       hoverColor: c.surfaceSubtle,
       border: Border.all(
@@ -1027,74 +1293,128 @@ class _VisualOptionTile extends StatelessWidget {
   }
 }
 
+/// Region E: Slide-up Feedback Panel (Section 9.3, Mockups 7 & 8):
+/// - Correct: Pale lime (#EFFCA8) + check icon + "Great thinking!" + Lime CONTINUE
+/// - Miss: Soft rose (#FFE3EC) with #7A1235 ink + cross icon + rotating positive-mindset line + TRY A SIMILAR ONE
 class _FeedbackSheet extends StatelessWidget {
   final bool isCorrect;
   final QuestionItem item;
   final bool isLast;
+  final int questionIndex;
+  final String lang;
+  final String questionLang;
 
   const _FeedbackSheet({
     required this.isCorrect,
     required this.item,
     required this.isLast,
+    required this.questionIndex,
+    required this.lang,
+    required this.questionLang,
   });
 
   @override
   Widget build(BuildContext context) {
     final c = context.kc;
     final theme = Theme.of(context);
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(22),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                if (isCorrect)
-                  KnowAnimatedCheckmark(
-                    size: 28,
-                    color: c.emerald,
-                    showRing: true,
-                    strokeWidth: 2.6,
-                  )
-                else
-                  Icon(
-                    Icons.lightbulb_circle_rounded,
-                    color: c.primary,
-                    size: 28,
-                  ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    isCorrect ? 'Correct!' : 'Not this time. Here is the trick:',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: isCorrect ? c.emerald : c.textPrimary,
+    final lossLines = AppStrings.wrongAnswerLines(lang);
+    final headerText = isCorrect
+        ? AppStrings.t(lang, 'Great thinking!', 'बहुत बढ़िया सोच!')
+        : lossLines[questionIndex % lossLines.length];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: isCorrect ? c.lightMint : c.dangerSoft,
+        borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(BrandTokens.radiusXl)),
+      ),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  if (isCorrect)
+                    KnowAnimatedCheckmark(
+                      size: 28,
+                      color: c.secondaryInk,
+                      showRing: true,
+                      strokeWidth: 2.6,
+                    )
+                  else
+                    Icon(
+                      Icons.cancel_rounded,
+                      color: c.danger,
+                      size: 28,
+                    ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      headerText,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: isCorrect ? c.secondaryInk : c.danger,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                item.localizedExplanation(questionLang),
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: isCorrect ? c.secondaryInk : c.danger,
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(item.explanation, style: theme.textTheme.bodyLarge),
-            const SizedBox(height: 20),
-            KnowPrimaryButton(
-              label: isLast ? 'See Results' : 'Next',
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ],
+              ),
+              const SizedBox(height: 18),
+              if (isCorrect)
+                KnowPrimaryButton(
+                  label: isLast
+                      ? 'SEE RESULTS'
+                      : AppStrings.continueBtn(lang),
+                  backgroundColor: c.secondary,
+                  foregroundColor: c.secondaryInk,
+                  onPressed: () => Navigator.of(context).pop('next'),
+                )
+              else
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    KnowPrimaryButton(
+                      label: AppStrings.trySimilar(lang),
+                      backgroundColor: c.danger,
+                      foregroundColor: Colors.white,
+                      onPressed: () => Navigator.of(context).pop('similar'),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop('next'),
+                      child: Text(
+                        isLast ? 'See Results' : AppStrings.continueBtn(lang),
+                        style: TextStyle(color: c.danger, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _SessionSummaryScreen extends ConsumerWidget {
+/// Win / Close / Learning-Round Summary Screen + Optional Ad Break (Sections 9.4, 10, 15.2).
+class _SessionSummaryScreen extends ConsumerStatefulWidget {
   final String title;
   final int total;
   final int correct;
   final List<bool> outcomes;
   final List<QuestionItem> missedItems;
+  final bool isFirstSessionEver;
 
   const _SessionSummaryScreen({
     required this.title,
@@ -1102,186 +1422,290 @@ class _SessionSummaryScreen extends ConsumerWidget {
     required this.correct,
     required this.outcomes,
     this.missedItems = const [],
+    this.isFirstSessionEver = false,
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.kc;
-    final state = ref.watch(appControllerProvider);
-    final pct = total == 0 ? 0 : ((correct / total) * 100).round();
-    final canOfferAd = AdPolicyGuard.canOfferRewardedAd(
+  ConsumerState<_SessionSummaryScreen> createState() =>
+      _SessionSummaryScreenState();
+}
+
+class _SessionSummaryScreenState extends ConsumerState<_SessionSummaryScreen> {
+  bool _adBreakPending = false;
+  int _adCountdown = 5;
+  Timer? _adTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    final state = ref.read(appControllerProvider);
+    final shouldShowAd = AdPolicyGuard.canShowAdBreakAfterSession(
       band: state.ageBand,
       economy: state.tryEconomy,
+      isFirstSessionEver: widget.isFirstSessionEver,
     );
+    if (shouldShowAd) {
+      _adBreakPending = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref.read(appControllerProvider.notifier).recordAdBreakShown();
+      });
+      _adTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+        if (!mounted) {
+          t.cancel();
+          return;
+        }
+        if (_adCountdown > 1) {
+          setState(() => _adCountdown--);
+        } else {
+          t.cancel();
+          setState(() => _adCountdown = 0);
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _adTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.kc;
+    final state = ref.watch(appControllerProvider);
+    final lang = state.interfaceLang;
+    final pct =
+        widget.total == 0 ? 0 : ((widget.correct / widget.total) * 100).round();
+    final isWin = pct >= 70;
+    final isClose = pct >= 50 && pct < 70;
+    final isChild = state.ageBand.isChildOrUnknown;
+
+    final winLines = AppStrings.winLines(lang);
+    final closeLines = AppStrings.closeSessionLines(lang);
+    final lossLines = AppStrings.learningRoundLines(lang);
+
+    final String headline;
+    final String message;
+    if (isChild) {
+      headline = 'Stars earned!';
+      message = 'You explored new brain puzzles today. Great curiosity!';
+    } else if (isWin) {
+      headline = pct == 100 ? 'Perfect round!' : 'Session complete!';
+      message = pct == 100
+          ? AppStrings.perfectSessionLine(lang)
+          : winLines[state.sessionsCompleted % winLines.length];
+    } else if (isClose) {
+      headline = 'So close!';
+      message = closeLines[state.sessionsCompleted % closeLines.length];
+    } else {
+      headline = 'Learning round';
+      message = lossLines[state.sessionsCompleted % lossLines.length];
+    }
+
+    // Section 15.2: Optional after-session child-safe contextual ad break (Mockup 12)
+    if (_adBreakPending) {
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Nice work today',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                    KnowSurfaceCard(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('SPONSORED',
+                                  style: Theme.of(context).textTheme.labelSmall),
+                              Text(
+                                _adCountdown > 0
+                                    ? 'Close in ${_adCountdown}s'
+                                    : 'Ready to close',
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          Container(
+                            height: 140,
+                            width: double.infinity,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: c.amberSoft,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(Icons.eco_rounded,
+                                size: 54, color: c.emerald),
+                          ),
+                          const SizedBox(height: 12),
+                          Text('Child-safe contextual break',
+                              style: Theme.of(context).textTheme.titleMedium),
+                          Text(
+                            'Contextual ad only · Not personalised · Restricted categories filtered.',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              TextButton(
+                                onPressed: () {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Ad reported for review.'),
+                                    ),
+                                  );
+                                },
+                                child: const Text('Report this ad'),
+                              ),
+                              TextButton(
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                      builder: (_) =>
+                                          const PremiumPlansScreen()),
+                                ),
+                                child: const Text('Remove ads with Plus'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    KnowPrimaryButton(
+                      label: _adCountdown > 0
+                          ? 'WAIT ${_adCountdown}S'
+                          : AppStrings.continueBtn(lang),
+                      onPressed: _adCountdown > 0
+                          ? null
+                          : () => setState(() => _adBreakPending = false),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       body: SafeArea(
         child: Stack(
           children: [
-            const Align(
-              alignment: Alignment.topCenter,
-              child: ConfettiBurst(),
-            ),
+            if (isWin)
+              const Align(
+                alignment: Alignment.topCenter,
+                child: ConfettiBurst(),
+              ),
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 520),
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(24),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       KnowEntrance(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const KnowLogo(
-                              size: 64,
-                              variant: KnowLogoVariant.iconOnly,
-                            ),
-                            const SizedBox(height: 10),
-                            KnowAnimatedCheckmark(
-                              size: 32,
-                              color: c.emerald,
-                              showRing: true,
-                              strokeWidth: 2.6,
-                            ),
-                          ],
+                        child: const KnowLogo(
+                          size: 68,
+                          variant: KnowLogoVariant.iconOnly,
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      if (state.recentTierUps.isNotEmpty) ...[
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          alignment: WrapAlignment.center,
-                          children: state.recentTierUps
-                              .map(
-                                (u) => Chip(
-                                  avatar: Icon(Icons.trending_up_rounded,
-                                      size: 16, color: c.emerald),
-                                  backgroundColor: c.emeraldSoft,
-                                  label: Text('Level Up: $u'),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                      Text(
-                        pct >= 60 ? 'Great job!' : 'Nice thinking!',
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '$correct of $total right ($pct%)',
-                        style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const SizedBox(height: 14),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        alignment: WrapAlignment.center,
-                        children: outcomes
-                            .map(
-                              (ok) => Container(
-                                width: 22,
-                                height: 22,
-                                decoration: BoxDecoration(
-                                  color: ok ? c.emerald : c.amber,
-                                  borderRadius: BorderRadius.circular(5),
-                                ),
-                              ),
-                            )
-                            .toList(),
+                      Text(
+                        headline,
+                        style: Theme.of(context).textTheme.headlineMedium,
                       ),
                       const SizedBox(height: 16),
-                      KnowSurfaceCard(
-                        child: Text(
-                          'Streak: ${state.streakDays} ${state.streakDays == 1 ? 'day' : 'days'} · ${state.totalXp} XP total',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.titleMedium,
+                      KnowProgressRing(
+                        progress: widget.total == 0
+                            ? 0.0
+                            : widget.correct / widget.total,
+                        size: 112,
+                        color: isWin ? c.secondary : c.primary,
+                        center: Text(
+                          '${widget.correct}/${widget.total}',
+                          style: Theme.of(context).textTheme.headlineMedium,
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => AiBrainCoachScreen(
-                                initialTopic: title,
-                                focusItem: missedItems.isNotEmpty
-                                    ? missedItems.first
-                                    : null,
-                              ),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.psychology_alt_outlined),
-                        label: Text(missedItems.isNotEmpty
-                            ? 'Explain Missed Puzzle with Coach'
-                            : 'Review with AI Brain Coach'),
+                      const SizedBox(height: 14),
+                      Text(
+                        '🔥 ${state.streakDays}-day streak · ${state.totalXp} XP',
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      if (!state.dailyMysteryCompleted &&
-                          title != 'Daily Mystery') ...[
-                        const SizedBox(height: 10),
-                        OutlinedButton.icon(
+                      const SizedBox(height: 8),
+                      Text(
+                        message,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              color: c.textSecondary,
+                            ),
+                      ),
+                      const SizedBox(height: 20),
+                      if (isWin && !isChild) ...[
+                        KnowPrimaryButton(
+                          label: AppStrings.tryHarder(lang),
+                          backgroundColor: c.secondary,
+                          foregroundColor: c.secondaryInk,
                           onPressed: () {
-                            final mysteryItems = ref
+                            final hardItems = ref
                                 .read(itemRepositoryProvider)
-                                .buildDailyMystery(DateTime.now());
+                                .getItemsForField(
+                                  field: state.weakestField,
+                                  targetTier: 3,
+                                  sessionSeed:
+                                      DateTime.now().millisecondsSinceEpoch,
+                                  count: 5,
+                                );
                             Navigator.of(context).pushReplacement(
                               MaterialPageRoute(
                                 builder: (_) => QuestionCanvasScreen(
-                                  items: mysteryItems,
+                                  items: hardItems,
                                   isBaseline: false,
                                   countsAsTry: false,
-                                  isDailyMystery: true,
-                                  sessionTitle: 'Daily Mystery',
+                                  sessionTitle: 'Harder Round',
                                   untimed: !state.effectiveTimedMode,
                                 ),
                               ),
                             );
                           },
-                          icon: const Icon(Icons.extension_rounded),
-                          label: const Text('Play Daily Mystery (4 riddles)'),
                         ),
+                        const SizedBox(height: 10),
                       ],
                       if (AdPolicyGuard.canAccessSocialFeatures(state.ageBand)) ...[
-                        const SizedBox(height: 10),
                         OutlinedButton.icon(
                           onPressed: () => showSuccessStory(
                             context,
                             state,
-                            result: '$correct of $total right',
-                            activity: title,
+                            result: '${widget.correct}/${widget.total}',
+                            activity: widget.title,
                           ),
                           icon: const Icon(Icons.ios_share_rounded),
-                          label: const Text('Share Achievement Card'),
-                        ),
-                      ],
-                      const SizedBox(height: 16),
-                      if (canOfferAd && state.tryEconomy.totalRemaining == 0) ...[
-                        OutlinedButton.icon(
-                          onPressed: () async {
-                            final ok = await ref
-                                .read(appControllerProvider.notifier)
-                                .claimRewardedExtraTry();
-                            if (context.mounted && ok) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('+1 extra game unlocked!'),
-                                ),
-                              );
-                            }
-                          },
-                          icon: const Icon(Icons.ondemand_video_rounded),
-                          label: const Text('Watch short ad for +1 game'),
+                          label: const Text('Share streak card'),
                         ),
                         const SizedBox(height: 10),
                       ],
-                      KnowPrimaryButton(
-                        label: 'Back to Home',
+                      OutlinedButton(
                         onPressed: () => Navigator.of(context).pop(),
+                        child: Text(
+                          isWin
+                              ? AppStrings.doneToday(lang)
+                              : 'BACK TO HOME',
+                        ),
                       ),
                     ],
                   ),

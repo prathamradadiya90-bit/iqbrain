@@ -56,7 +56,7 @@ void main() {
     expect(find.text('4 of 5 right'), findsOneWidget);
     expect(find.textContaining('85 points'), findsOneWidget);
     expect(find.textContaining('3-day streak'), findsOneWidget);
-    expect(find.text('Share image'), findsOneWidget);
+    expect(find.text('Share achievement card'), findsOneWidget);
     expect(find.text('Save image'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();

@@ -35,14 +35,12 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
     final base = switch (_filter) {
       _SkillFilter.all => CognitiveField.values,
       _SkillFilter.reasoning => const [
-          CognitiveField.logicalReasoning,
-          CognitiveField.numericalReasoning,
-          CognitiveField.patternRecognition,
-          CognitiveField.fluidAbstract,
+          CognitiveField.fluidReasoning,
+          CognitiveField.quantitativeReasoning,
+          CognitiveField.logicalAbstract,
         ],
       _SkillFilter.memory => const [
           CognitiveField.workingMemory,
-          CognitiveField.shortTermMemory,
           CognitiveField.longTermRetrieval,
         ],
       _SkillFilter.spatialSpeed => const [
@@ -52,7 +50,6 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
       _SkillFilter.verbalAudio => const [
           CognitiveField.verbalComprehension,
           CognitiveField.crystallizedKnowledge,
-          CognitiveField.auditoryProcessing,
         ],
     };
 
@@ -74,8 +71,11 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
     final allowSocial = AdPolicyGuard.canAccessSocialFeatures(state.ageBand);
     final fields = _filteredFields;
     final timerLocked = state.comfortMode || state.ageBand.isChildOrUnknown;
+    final canPop = Navigator.of(context).canPop();
 
-    return SafeArea(
+    return Scaffold(
+      appBar: canPop ? AppBar(title: const Text('Practice Centre (9 Fields)')) : null,
+      body: SafeArea(
       child: LayoutBuilder(
         builder: (context, constraints) {
           final w = constraints.maxWidth;
@@ -308,6 +308,7 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
           );
         },
       ),
+      ),
     );
   }
 
@@ -402,18 +403,15 @@ class _FieldLibraryCard extends ConsumerWidget {
   const _FieldLibraryCard({required this.field});
 
   IconData _iconFor(CognitiveField f) => switch (f) {
-        CognitiveField.logicalReasoning => Icons.account_tree_outlined,
-        CognitiveField.numericalReasoning => Icons.calculate_outlined,
-        CognitiveField.patternRecognition => Icons.grid_view_rounded,
-        CognitiveField.fluidAbstract => Icons.grid_view_rounded,
-        CognitiveField.workingMemory => Icons.psychology_alt_outlined,
-        CognitiveField.shortTermMemory => Icons.bolt_outlined,
-        CognitiveField.longTermRetrieval => Icons.history_edu_outlined,
-        CognitiveField.visualSpatial => Icons.view_in_ar_outlined,
         CognitiveField.verbalComprehension => Icons.menu_book_outlined,
-        CognitiveField.crystallizedKnowledge => Icons.public_outlined,
+        CognitiveField.fluidReasoning => Icons.grid_view_rounded,
+        CognitiveField.workingMemory => Icons.psychology_alt_outlined,
         CognitiveField.processingSpeed => Icons.speed_rounded,
-        CognitiveField.auditoryProcessing => Icons.graphic_eq_rounded,
+        CognitiveField.visualSpatial => Icons.view_in_ar_outlined,
+        CognitiveField.quantitativeReasoning => Icons.calculate_outlined,
+        CognitiveField.crystallizedKnowledge => Icons.public_outlined,
+        CognitiveField.longTermRetrieval => Icons.history_edu_outlined,
+        CognitiveField.logicalAbstract => Icons.account_tree_outlined,
       };
 
   @override

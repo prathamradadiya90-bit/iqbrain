@@ -192,14 +192,16 @@ class KnowSectionHeader extends StatelessWidget {
   }
 }
 
-/// Primary action button with crisp architectural form, focus ring, loading, and success state.
-class KnowPrimaryButton extends StatelessWidget {
+/// Primary action button with Duolingo-style physical 3D press-down into its darker lip.
+class KnowPrimaryButton extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
   final bool isLoading;
   final bool isSuccess;
   final String? successLabel;
   final IconData? icon;
+  final Color? backgroundColor;
+  final Color? foregroundColor;
 
   const KnowPrimaryButton({
     super.key,
@@ -209,18 +211,31 @@ class KnowPrimaryButton extends StatelessWidget {
     this.isSuccess = false,
     this.successLabel,
     this.icon,
+    this.backgroundColor,
+    this.foregroundColor,
   });
+
+  @override
+  State<KnowPrimaryButton> createState() => _KnowPrimaryButtonState();
+}
+
+class _KnowPrimaryButtonState extends State<KnowPrimaryButton> {
+  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
     final c = context.kc;
-    final enabled = onPressed != null && !isLoading && !isSuccess;
-    final onPrimary = Theme.of(context).colorScheme.onPrimary;
-    final baseColor = isSuccess ? c.emerald : c.primary;
-    final lipColor = Color.lerp(baseColor, Colors.black, 0.25)!;
+    final enabled =
+        widget.onPressed != null && !widget.isLoading && !widget.isSuccess;
+    final onPrimary =
+        widget.foregroundColor ?? Theme.of(context).colorScheme.onPrimary;
+    final baseColor =
+        widget.isSuccess ? c.emerald : (widget.backgroundColor ?? c.primary);
+    final lipColor = Color.lerp(baseColor, Colors.black, 0.28)!;
+    final reduce = KnowMotionTokens.isReduced(context);
 
     Widget inner;
-    if (isLoading) {
+    if (widget.isLoading) {
       inner = SizedBox(
         key: const ValueKey('btn_loading'),
         width: 20,
@@ -230,23 +245,23 @@ class KnowPrimaryButton extends StatelessWidget {
           color: onPrimary,
         ),
       );
-    } else if (isSuccess) {
+    } else if (widget.isSuccess) {
       inner = Row(
         key: const ValueKey('btn_success'),
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
           KnowAnimatedCheckmark(size: 20, color: onPrimary, strokeWidth: 2.4),
-          if (successLabel != null) ...[
+          if (widget.successLabel != null) ...[
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                successLabel!,
+                widget.successLabel!,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: onPrimary,
                   fontSize: 16,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
@@ -255,22 +270,23 @@ class KnowPrimaryButton extends StatelessWidget {
       );
     } else {
       inner = Row(
-        key: ValueKey('btn_idle_$label'),
+        key: ValueKey('btn_idle_${widget.label}'),
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 20, color: onPrimary),
+          if (widget.icon != null) ...[
+            Icon(widget.icon, size: 20, color: onPrimary),
             const SizedBox(width: 8),
           ],
           Flexible(
             child: Text(
-              label,
+              widget.label,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: onPrimary,
                 fontSize: 16,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.3,
               ),
             ),
           ),
@@ -278,33 +294,43 @@ class KnowPrimaryButton extends StatelessWidget {
       );
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: (enabled || isSuccess) ? lipColor : Colors.transparent,
-        borderRadius: BorderRadius.circular(BrandTokens.radiusMd + 2),
-      ),
-      padding: EdgeInsets.only(bottom: (enabled || isSuccess) ? 3.5 : 0),
-      child: KnowInteractiveSurface(
-        onTap: enabled ? onPressed : null,
-        color: (enabled || isSuccess)
-            ? baseColor
-            : baseColor.withValues(alpha: 0.42),
-        hoverColor: Color.lerp(baseColor, Colors.white, 0.08),
-        border: Border.all(color: Colors.transparent),
-        borderRadius: BorderRadius.circular(BrandTokens.radiusMd + 2),
-        child: SizedBox(
-          width: double.infinity,
-          height: 52,
-        child: Center(
-          child: AnimatedSwitcher(
-            duration:
-                KnowMotionTokens.duration(context, KnowMotionTokens.instant),
-            child: inner,
+    final hasLip = enabled || widget.isSuccess;
+    final lipHeight = (hasLip && !_pressed) ? 4.0 : 0.0;
+    final pressOffset = (_pressed && enabled && !reduce) ? 3.5 : 0.0;
+
+    return GestureDetector(
+      onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
+      onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
+      onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
+      child: AnimatedContainer(
+        duration: reduce ? Duration.zero : const Duration(milliseconds: 90),
+        curve: Curves.easeOut,
+        margin: EdgeInsets.only(top: pressOffset),
+        decoration: BoxDecoration(
+          color: hasLip ? lipColor : Colors.transparent,
+          borderRadius: BorderRadius.circular(BrandTokens.radiusMd + 2),
+        ),
+        padding: EdgeInsets.only(bottom: lipHeight),
+        child: KnowInteractiveSurface(
+          onTap: enabled ? widget.onPressed : null,
+          color: hasLip ? baseColor : baseColor.withValues(alpha: 0.42),
+          hoverColor: Color.lerp(baseColor, Colors.white, 0.08),
+          border: Border.all(color: Colors.transparent),
+          borderRadius: BorderRadius.circular(BrandTokens.radiusMd + 2),
+          child: SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: Center(
+              child: AnimatedSwitcher(
+                duration:
+                    KnowMotionTokens.duration(context, KnowMotionTokens.instant),
+                child: inner,
+              ),
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
   }
 }
 

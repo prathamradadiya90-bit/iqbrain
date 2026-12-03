@@ -30,6 +30,15 @@ class IrtEstimate {
 
   /// Normalizes theta in [-2.5, +2.5] to [0.0, 1.0] for mastery bars.
   double get normalizedProgress => ((thetaHat + 2.5) / 5.0).clamp(0.08, 1.0);
+
+  /// Honest non-clinical launch label (Section 6.2 & 8): never an uncalibrated IQ number.
+  String get betaStageLabel {
+    if (attemptCount == 0) return 'Ready to check';
+    if (thetaHat >= 0.9) return 'Strong start';
+    if (thetaHat >= 0.1) return 'Steady momentum';
+    if (thetaHat >= -0.6) return 'Building base';
+    return 'Room to grow';
+  }
 }
 
 class ObservedResponse {
@@ -108,25 +117,25 @@ abstract final class IrtEngine {
   }
 
   /// Wilson et al. (2019) ~85% sweet spot adaptive target inside 63–90% band.
-  /// Computes next desired difficulty tier (1..5) from rolling accuracy.
+  /// Computes next desired difficulty tier (1=Easy, 2=Medium, 3=Hard) from rolling accuracy.
   static int nextAdaptiveTier({
     required int currentTier,
     required List<bool> recentWindow,
     required int consecutiveWrong,
   }) {
-    var tier = currentTier.clamp(1, 5);
+    var tier = currentTier.clamp(1, 3);
     if (consecutiveWrong >= 2) {
-      return (tier - 1).clamp(1, 5);
+      return (tier - 1).clamp(1, 3);
     }
     if (recentWindow.length < 4) return tier;
 
     final accuracy =
         recentWindow.where((ok) => ok).length / recentWindow.length;
     if (accuracy > 0.85) {
-      return (tier + 1).clamp(1, 5);
+      return (tier + 1).clamp(1, 3);
     }
     if (accuracy < 0.70) {
-      return (tier - 1).clamp(1, 5);
+      return (tier - 1).clamp(1, 3);
     }
     return tier;
   }

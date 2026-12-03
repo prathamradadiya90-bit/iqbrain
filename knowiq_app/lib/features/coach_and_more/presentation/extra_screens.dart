@@ -44,32 +44,52 @@ class NotificationsCenterScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              const KnowSectionHeader(label: 'In-App Practice Schedule'),
+              const KnowSectionHeader(label: 'Notification Controls (Section 12.5)'),
               const SizedBox(height: 10),
               KnowSurfaceCard(
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: [
                     SwitchListTile(
-                      title: const Text('Daily Practice Reminder'),
+                      title: const Text('All Notifications'),
                       subtitle: Text(
-                        '${state.reminderHour}:00 · Gentle in-app target schedule',
+                        state.ageBand.isChildOrUnknown
+                            ? 'Under-13: reminders go to parent device only'
+                            : 'Max 1 per day · 4 per week · Never guilt-tripping',
+                      ),
+                      value: state.notificationPrefs.masterEnabled,
+                      onChanged: (v) => ctrl.updateNotificationPrefs(
+                        state.notificationPrefs.copyWith(masterEnabled: v),
+                      ),
+                    ),
+                    const Divider(),
+                    SwitchListTile(
+                      title: const Text('Daily Reminder'),
+                      subtitle: Text(
+                        '${state.reminderHour}:00 · "Your ${state.dailyMinutes} minutes are ready"',
                       ),
                       value: state.remindersEnabled,
-                      onChanged: (v) => ctrl.updateReminderSettings(enabled: v),
+                      onChanged: (v) {
+                        ctrl.updateReminderSettings(enabled: v);
+                        ctrl.updateNotificationPrefs(
+                          state.notificationPrefs.copyWith(dailyReminder: v),
+                        );
+                      },
                     ),
                     const Divider(),
                     ListTile(
                       title: const Text('Preferred Reminder Time'),
                       trailing: DropdownButton<int>(
-                        value: state.reminderHour,
+                        value: [8, 12, 18, 21].contains(state.reminderHour)
+                            ? state.reminderHour
+                            : 18,
                         underline: const SizedBox.shrink(),
-                        items: [8, 12, 17, 20, 21]
-                            .map((h) => DropdownMenuItem(
-                                  value: h,
-                                  child: Text('$h:00'),
-                                ))
-                            .toList(),
+                        items: const [
+                          DropdownMenuItem(value: 8, child: Text('8:00 AM')),
+                          DropdownMenuItem(value: 12, child: Text('12:00 PM')),
+                          DropdownMenuItem(value: 18, child: Text('6:00 PM')),
+                          DropdownMenuItem(value: 21, child: Text('9:00 PM')),
+                        ],
                         onChanged: (h) {
                           if (h != null) ctrl.updateReminderSettings(hour: h);
                         },
@@ -77,12 +97,66 @@ class NotificationsCenterScreen extends ConsumerWidget {
                     ),
                     const Divider(),
                     SwitchListTile(
-                      title: const Text('Quiet Hours (10 PM – 7 AM)'),
-                      subtitle: const Text('Never show nudges at night'),
+                      title: Text(
+                        state.ageBand == AgeBand.teen13To17
+                            ? 'Quiet Hours (9:30 PM – 7:30 AM)'
+                            : 'Quiet Hours (10:00 PM – 7:00 AM)',
+                      ),
+                      subtitle: const Text('Nothing is sent during quiet hours'),
                       value: state.quietHoursEnabled,
                       onChanged: (v) =>
                           ctrl.updateReminderSettings(quietHours: v),
                     ),
+                    const Divider(),
+                    SwitchListTile(
+                      title: const Text('Weekdays only'),
+                      subtitle: const Text('Skip weekend reminders'),
+                      value: state.notificationPrefs.weekdaysOnly,
+                      onChanged: (v) => ctrl.updateNotificationPrefs(
+                        state.notificationPrefs.copyWith(weekdaysOnly: v),
+                      ),
+                    ),
+                    const Divider(),
+                    SwitchListTile(
+                      title: const Text('Streak at risk & Freeze updates'),
+                      subtitle: const Text('Replaces daily reminder instead of doubling'),
+                      value: state.notificationPrefs.streakAtRisk,
+                      onChanged: (v) => ctrl.updateNotificationPrefs(
+                        state.notificationPrefs.copyWith(streakAtRisk: v),
+                      ),
+                    ),
+                    const Divider(),
+                    SwitchListTile(
+                      title: const Text('Mistakes revision & Weekly summary'),
+                      subtitle: const Text('At most 2 revision nudges a week'),
+                      value: state.notificationPrefs.mistakesRevision,
+                      onChanged: (v) => ctrl.updateNotificationPrefs(
+                        state.notificationPrefs.copyWith(
+                          mistakesRevision: v,
+                          weeklySummary: v,
+                        ),
+                      ),
+                    ),
+                    const Divider(),
+                    SwitchListTile(
+                      title: const Text('Daily KnowIQ Puzzle alert'),
+                      subtitle: const Text('Opt-in alert when today’s shared puzzle goes live'),
+                      value: state.notificationPrefs.dailyPuzzle,
+                      onChanged: (v) => ctrl.updateNotificationPrefs(
+                        state.notificationPrefs.copyWith(dailyPuzzle: v),
+                      ),
+                    ),
+                    if (!state.ageBand.isMinor) ...[
+                      const Divider(),
+                      SwitchListTile(
+                        title: const Text('Offers & news (18+ opt-in)'),
+                        subtitle: const Text('Separate opt-in; easy to unsubscribe anytime'),
+                        value: state.notificationPrefs.promoOffers,
+                        onChanged: (v) => ctrl.updateNotificationPrefs(
+                          state.notificationPrefs.copyWith(promoOffers: v),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -208,14 +282,17 @@ class _IdentityEditorScreenState extends ConsumerState<IdentityEditorScreen> {
             format: ui.ImageByteFormat.png,
           );
           if (data == null || !mounted) return;
-          final illustrated = await cartoonPhoto(frame.image);
+          final analysis = await analyzeAndCartoonPhoto(
+            frame.image,
+            genderStyle: _draft.genderStyle,
+          );
           if (!mounted) return;
           setState(() {
             _photoBase64 = base64Encode(
               data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
             );
-            _cartoonPhotoBase64 = illustrated;
-            _draft = _draft.copyWith(usePhoto: true);
+            _cartoonPhotoBase64 = analysis.cartoonPortraitBase64;
+            _draft = analysis.matchedAvatar.copyWith(usePhoto: true);
           });
         } finally {
           frame.image.dispose();
@@ -301,9 +378,56 @@ class _IdentityEditorScreenState extends ConsumerState<IdentityEditorScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Customize Cartoon Avatar',
+                      Text('Customize Male / Female Cartoon Avatar',
                           style: theme.textTheme.titleMedium),
                       const SizedBox(height: 12),
+                      SegmentedButton<String>(
+                        segments: const [
+                          ButtonSegment(
+                            value: 'female',
+                            icon: Icon(Icons.female_rounded),
+                            label: Text('Female Cartoon'),
+                          ),
+                          ButtonSegment(
+                            value: 'male',
+                            icon: Icon(Icons.male_rounded),
+                            label: Text('Male Cartoon'),
+                          ),
+                        ],
+                        selected: {_draft.genderStyle},
+                        onSelectionChanged: (sel) => setState(
+                          () => _draft = _draft.copyWith(genderStyle: sel.first),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text('Quick Presets', style: theme.textTheme.labelSmall),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          for (final preset in [
+                            (label: 'Scholar', bg: 0, hair: 0, style: 0, outfit: 0, glasses: true, exp: 0),
+                            (label: 'Champion', bg: 1, hair: 1, style: 1, outfit: 1, glasses: false, exp: 1),
+                            (label: 'Genius', bg: 4, hair: 2, style: 2, outfit: 3, glasses: true, exp: 2),
+                            (label: 'Creator', bg: 2, hair: 3, style: 3, outfit: 2, glasses: false, exp: 1),
+                          ])
+                            ActionChip(
+                              label: Text(preset.label),
+                              onPressed: () => setState(
+                                () => _draft = _draft.copyWith(
+                                  bgIndex: preset.bg,
+                                  hairIndex: preset.hair,
+                                  hairStyle: preset.style,
+                                  outfitIndex: preset.outfit,
+                                  glasses: preset.glasses,
+                                  expression: preset.exp,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Eyewear / Glasses'),
@@ -311,12 +435,32 @@ class _IdentityEditorScreenState extends ConsumerState<IdentityEditorScreen> {
                         onChanged: (v) =>
                             setState(() => _draft = _draft.copyWith(glasses: v)),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
+                      Text('Expression', style: theme.textTheme.labelSmall),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        children: ['Bright Smile', 'Genius Grin', 'Playful Wink']
+                            .asMap()
+                            .entries
+                            .map((e) => ChoiceChip(
+                                  label: Text(e.value),
+                                  selected: _draft.expression == e.key,
+                                  onSelected: (_) => setState(
+                                    () => _draft =
+                                        _draft.copyWith(expression: e.key),
+                                  ),
+                                ))
+                            .toList(),
+                      ),
+                      const SizedBox(height: 10),
                       Text('Hair Style', style: theme.textTheme.labelSmall),
                       const SizedBox(height: 6),
                       Wrap(
                         spacing: 8,
-                        children: ['Wavy', 'Short', 'Bob', 'Curls']
+                        children: (_draft.genderStyle == 'male'
+                                ? ['Modern Quiff', 'Spiky Crew', 'Side Part', 'Curly Top']
+                                : ['Long Wavy', 'Ponytail', 'Silky Bob', 'Twin Buns'])
                             .asMap()
                             .entries
                             .map((e) => ChoiceChip(
@@ -374,11 +518,11 @@ class _IdentityEditorScreenState extends ConsumerState<IdentityEditorScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Photo Portrait Identity',
+                      Text('Photo Portrait & Auto-Cartoon',
                           style: theme.textTheme.titleMedium),
                       const SizedBox(height: 8),
                       Text(
-                        'Upload a photo to create an illustrated cartoon portrait, or pick a gradient monogram frame. Child photos stay strictly private on-device.',
+                        'Upload any photo to generate an illustrated cartoon portrait AND automatically match the closest Male/Female cartoon character from our database — 100% on-device.',
                         style: theme.textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 12),
@@ -391,12 +535,20 @@ class _IdentityEditorScreenState extends ConsumerState<IdentityEditorScreen> {
                             icon: const Icon(Icons.add_photo_alternate_outlined),
                             label: Text(
                               _pickingPhoto
-                                  ? 'Opening photo...'
+                                  ? 'Analyzing & Cartoonizing...'
                                   : _photoBase64.isEmpty
-                                      ? 'Add Your Photo'
+                                      ? 'Upload Photo -> Auto Cartoon'
                                       : 'Replace Photo',
                             ),
                           ),
+                          if (_cartoonPhotoBase64.isNotEmpty)
+                            FilledButton.tonalIcon(
+                              onPressed: () => setState(() {
+                                _draft = _draft.copyWith(usePhoto: false);
+                              }),
+                              icon: const Icon(Icons.auto_fix_high_rounded),
+                              label: const Text('Use Matched DB Cartoon'),
+                            ),
                           if (_photoBase64.isNotEmpty)
                             TextButton(
                               onPressed: _pickingPhoto
@@ -864,7 +1016,7 @@ class _AiBrainCoachScreenState extends ConsumerState<AiBrainCoachScreen> {
                                   .compareTo(
                                       state.fieldEstimates[b]?.thetaHat ?? 0));
                         final targetField = state.sessionsCompleted == 0
-                            ? CognitiveField.patternRecognition
+                            ? CognitiveField.fluidReasoning
                             : sortedFields.first;
                         final items = ref.read(itemRepositoryProvider).getItemsForField(
                               field: targetField,
@@ -967,6 +1119,151 @@ class _PaletteDotPicker extends StatelessWidget {
           }).toList(),
         ),
       ],
+    );
+  }
+}
+
+/// Help Desk & Support Centre (Section 16 E.10): FAQs, Scoring/Elo guide,
+/// Child-safe ad transparency, Issue Reporting, and Support Ticket submission.
+class HelpDeskScreen extends ConsumerStatefulWidget {
+  const HelpDeskScreen({super.key});
+
+  @override
+  ConsumerState<HelpDeskScreen> createState() => _HelpDeskScreenState();
+}
+
+class _HelpDeskScreenState extends ConsumerState<HelpDeskScreen> {
+  final _issueCtrl = TextEditingController();
+  String _category = 'Question or Logic Error';
+  bool _submitted = false;
+
+  @override
+  void dispose() {
+    _issueCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.kc;
+    final state = ref.watch(appControllerProvider);
+    final theme = Theme.of(context);
+
+    final faqs = [
+      (
+        q: 'How does KnowIQ? pick my arithmetic and IQ questions?',
+        a: 'Each session follows a structured sequence: Memory Anchor → Warm-up → Adaptive Core → Complex Challenge. Our hidden Elo engine targets ~80% accuracy and unlocks harder multi-step Mega Tasks after you complete multiple rounds.'
+      ),
+      (
+        q: 'Why is there a Mega Task every 4–5 steps on the path?',
+        a: 'Mega Tasks test deep multi-step calculations, coupled equations, and 3-rule logic patterns so you can prove mastery of each unit before moving deeper along the endless path.'
+      ),
+      (
+        q: 'How do streaks, freezes, and 14-day pause work?',
+        a: 'Finish 1 session a day to extend your streak. You earn 1 freeze every 7 days (up to 2) and can enable a 14-day pause or repair a broken streak within 48 hours.'
+      ),
+      (
+        q: 'Are ads safe for children and teens?',
+        a: 'Yes. KnowIQ? uses child-safe contextual ads only. For under-13 profiles, rewarded extra-try ads and any ad links sit behind a Parent Gate and are capped at 2 per day.'
+      ),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Help Desk & Support')),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              const KnowSectionHeader(label: 'Frequently Asked Questions'),
+              const SizedBox(height: 10),
+              KnowSurfaceCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < faqs.length; i++) ...[
+                      ExpansionTile(
+                        title: Text(faqs[i].q, style: theme.textTheme.titleMedium),
+                        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                        children: [
+                          Text(faqs[i].a, style: theme.textTheme.bodyMedium),
+                        ],
+                      ),
+                      if (i < faqs.length - 1) const Divider(),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              const KnowSectionHeader(label: 'Contact Support / Report Issue'),
+              const SizedBox(height: 10),
+              KnowSurfaceCard(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    DropdownButtonFormField<String>(
+                      initialValue: _category,
+                      decoration: const InputDecoration(labelText: 'Topic'),
+                      items: const [
+                        DropdownMenuItem(
+                            value: 'Question or Logic Error',
+                            child: Text('Question or Logic Error')),
+                        DropdownMenuItem(
+                            value: 'Avatar or Photo Issue',
+                            child: Text('Avatar or Photo Issue')),
+                        DropdownMenuItem(
+                            value: 'Ad or Subscription Help',
+                            child: Text('Ad or Subscription Help')),
+                        DropdownMenuItem(
+                            value: 'Other Feedback',
+                            child: Text('Other Feedback')),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) setState(() => _category = v);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _issueCtrl,
+                      maxLines: 3,
+                      decoration: const InputDecoration(
+                        labelText: 'Describe your question or issue',
+                        hintText: 'Tell us what happened...',
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    KnowPrimaryButton(
+                      label: _submitted ? 'Ticket Sent' : 'Send to Help Desk',
+                      isSuccess: _submitted,
+                      successLabel: 'Saved! (${state.reportedItemIds.length} reports)',
+                      onPressed: () {
+                        if (_issueCtrl.text.trim().isEmpty) return;
+                        ref.read(appControllerProvider.notifier).reportItem(
+                              'helpdesk_${DateTime.now().millisecondsSinceEpoch}',
+                              reason: '$_category: ${_issueCtrl.text.trim()}',
+                            );
+                        _issueCtrl.clear();
+                        setState(() => _submitted = true);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              KnowSurfaceCard(
+                color: c.primarySoft,
+                padding: const EdgeInsets.all(14),
+                child: Text(
+                  BrandTokens.clinicalDisclaimer,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: c.textPrimary),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

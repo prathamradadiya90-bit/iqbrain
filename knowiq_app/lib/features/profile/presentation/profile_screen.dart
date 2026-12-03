@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/brand_tokens.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
 import '../../app_state/app_controller.dart';
 import '../../coach_and_more/presentation/extra_screens.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
+import '../../rewards/presentation/rewards_screen.dart';
 
 /// Complete Profile, Personal Identity, Accessibility, Family, Premium & Settings Hub.
 class ProfileScreen extends ConsumerWidget {
@@ -40,8 +42,16 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Age ${state.userAge ?? "--"} · Level ${state.currentLevel} · ${state.totalXp} XP',
-                  style: theme.textTheme.bodyMedium,
+                  '${state.userCountry ?? "Global"} · ${state.userGender ?? "Explorer"} · Age ${state.userAge ?? "--"}',
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Lv.${state.currentLevel} · ⚡ ${state.totalXp} XP · 🔥 ${state.streakDays}d · ❤️ ${state.tryEconomy.heartsRemaining}/5',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: c.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),
@@ -68,8 +78,11 @@ class ProfileScreen extends ConsumerWidget {
           child: Column(
             children: [
               SwitchListTile(
-                title: const Text('Dark Mode'),
-                subtitle: const Text('Comfortable dark theme'),
+                title: Text(
+                    '${AppStrings.themeDark(state.interfaceLang)} / ${AppStrings.themeLight(state.interfaceLang)}'),
+                subtitle: Text(state.darkMode
+                    ? 'Dark Mode active — switch off for White Mode'
+                    : 'White Mode active — switch on for Dark Mode'),
                 value: state.darkMode,
                 onChanged: controller.toggleDarkMode,
               ),
@@ -102,9 +115,50 @@ class ProfileScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Daily Goal', style: theme.textTheme.titleMedium),
+                    Text(
+                      'Language = ${AppStrings.findLanguage(state.interfaceLang).name}',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
+                      initialValue: AppStrings.supportedLanguages
+                              .any((l) => l.code == state.interfaceLang)
+                          ? state.interfaceLang
+                          : 'en',
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.translate_rounded),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 12),
+                      ),
+                      items: [
+                        for (final l in AppStrings.supportedLanguages)
+                          DropdownMenuItem(
+                            value: l.code,
+                            child: Text(
+                              l.code == 'en'
+                                  ? 'English'
+                                  : '${l.native} (${l.name})',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: (val) {
+                        if (val == null) return;
+                        controller.setLanguages(
+                          interfaceLang: val,
+                          questionLang: val,
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    Text('Daily Goal (Max 3 Tests / 24h)',
+                        style: theme.textTheme.titleMedium),
                     const SizedBox(height: 4),
-                    Text('Games to play each day',
+                    Text('Tests to complete each 24-hour cycle',
                         style: theme.textTheme.bodyMedium),
                     const SizedBox(height: 12),
                     SegmentedButton<int>(
@@ -135,6 +189,27 @@ class ProfileScreen extends ConsumerWidget {
           padding: EdgeInsets.zero,
           child: Column(
             children: [
+              ListTile(
+                leading: Icon(Icons.emoji_events_outlined, color: c.primary),
+                title: const Text('Badges, Streak Calendar & Share Card'),
+                subtitle: Text(
+                  '${state.achievements.where((a) => a.unlocked).length} badges · ${state.streakFreezes} freezes',
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const RewardsScreen()),
+                ),
+              ),
+              const Divider(),
+              SwitchListTile(
+                title: const Text('Holiday / Illness Streak Pause (14 days)'),
+                subtitle: Text(state.isStreakPaused
+                    ? 'Active: your streak will not break while paused'
+                    : 'Protect your streak when taking a break'),
+                value: state.isStreakPaused,
+                onChanged: (_) => controller.toggleStreakPause(),
+              ),
+              const Divider(),
               ListTile(
                 leading: Icon(Icons.notifications_outlined, color: c.primary),
                 title: const Text('Notifications & Reminders'),
@@ -189,6 +264,18 @@ class ProfileScreen extends ConsumerWidget {
               const Divider(),
               ListTile(
                 leading: const Icon(Icons.help_outline_rounded),
+                title: const Text('Help Desk & Support'),
+                subtitle: const Text('FAQs, report issues & scoring guide'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const HelpDeskScreen(),
+                  ),
+                ),
+              ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.explore_outlined),
                 title: const Text('How KnowIQ? works'),
                 subtitle: const Text('Quick 3-step guide'),
                 trailing: const Icon(Icons.chevron_right_rounded),
@@ -312,12 +399,13 @@ class ProfileScreen extends ConsumerWidget {
         title: const Text('Privacy Policy'),
         content: SingleChildScrollView(
           child: Text(
-            '1. Stored on your device: Your age group, scores, streak, and settings stay locally on your device.\n\n'
-            '2. Child Safety: Under-13 profiles have zero ads, no public profiles, and no open messaging.\n\n'
-            '3. Ads & Age Rules (Current: ${band.label}):\n'
-            '• Under 13: Zero ads.\n'
-            '• Ages 13–17: No rewarded video ads; parent consent required for changes.\n'
-            '• Ages 18+: Optional ad consent choices.\n\n'
+            '1. Stored on your device: Your age band, progress, and settings stay locally on your device (with optional sync when enabled).\n\n'
+            '2. Child Safety: Under-13 profiles have no open chat, no public leaderboards, and no share cards. Nicknames are used instead of real names.\n\n'
+            '3. Child-Safe Contextual Ads (Current: ${band.label}):\n'
+            '• Under 13 & unknown: Child-safe contextual ads only; extra-try ads and any ad links sit behind a Parent Gate (max 2 extra tries/day).\n'
+            '• Ages 13–17: Contextual, non-personalised ads only (no behavioural monitoring).\n'
+            '• Ages 18+: Contextual by default; optional consent choices.\n'
+            '• KnowIQ? Plus removes all ads.\n\n'
             '4. Delete anytime: Tap "Reset All Data" to wipe everything.\n\n'
             '5. Scientific Honesty: ${BrandTokens.clinicalDisclaimer}',
             style: Theme.of(ctx).textTheme.bodyLarge,

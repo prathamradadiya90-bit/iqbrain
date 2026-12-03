@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KnowIQ? — 3D Cognitive, Logic, Acoustic &amp; IQ Mastery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-head: 'Outfit', 'Nunito', system-ui, sans-serif;
+      --font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      --bg: #DCFCE7;
+      --bg-grad: linear-gradient(150deg, #DCFCE7 0%, #99F6E4 48%, #FEF3C7 100%);
+      --surface: rgba(255, 255, 255, 0.92);
+      --subtle: #EDE8FA;
+      --border: rgba(30, 11, 92, 0.12);
+      --border-strong: rgba(92, 17, 237, 0.28);
+      --text: #150A46;
+      --muted: #524782;
+      --violet: #5C11ED;
+      --violet-lip: #3F09A8;
+      --violet-soft: #EDE4FF;
+      --lime: #CEF818;
+      --lime-lip: #96BA08;
+      --pale-lime: #EFFCA8;
+      --orchid: #B455FC;
+      --orange: #FF9F43;
+      --rose-bg: #FFE3EC;
+      --rose-ink: #7A1235;
+      --rose-lip: #4D0920;
+      --locked: #D9D2EE;
+      --hero-bg: linear-gradient(145deg, #240D73 0%, #150747 100%);
+      --hero-fg: #FEFBED;
+      --chapter-accent: #10B981;
+      --clay-shadow: 0 14px 30px rgba(18, 7, 54, 0.12), 0 4px 0 rgba(92, 17, 237, 0.12), inset 0 2px 0 rgba(255, 255, 255, 0.9);
+    }
+    body.dark {
+      --bg: #072318;
+      --bg-grad: linear-gradient(150deg, #072318 0%, #114B44 50%, #1B1046 100%);
+      --surface: rgba(22, 12, 68, 0.88);
+      --subtle: #28196E;
+      --border: rgba(255, 255, 255, 0.14);
+      --border-strong: rgba(142, 92, 255, 0.45);
+      --text: #F8FAFC;
+      --muted: #C7BFEB;
+      --violet: #8E5CFF;
+      --violet-lip: #5B33B8;
+      --violet-soft: #2A1970;
+      --pale-lime: #253512;
+      --rose-bg: #4A182B;
+      --rose-ink: #FFB3C9;
+      --locked: #3B2C78;
+      --hero-bg: linear-gradient(145deg, #321A88 0%, #19094E 100%);
+      --clay-shadow: 0 14px 32px rgba(0, 0, 0, 0.45), 0 4px 0 rgba(8, 3, 28, 0.72), inset 0 1.5px 0 rgba(255, 255, 255, 0.12);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      font-family: var(--font-body); font-size: 14.5px; line-height: 21px;
+      background: var(--bg); color: var(--text); overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.45s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease;
+    }
+    h1, h2, h3, h4, .brand-name, .btn-3d, .pill, .start-bubble {
+      font-family: var(--font-head);
+    }
+    h1 { font-size: 32px; line-height: 38px; font-weight: 800; letter-spacing: -0.4px; }
+    h2 { font-size: 24px; line-height: 30px; font-weight: 800; letter-spacing: -0.3px; }
+    h3 { font-size: 19px; line-height: 25px; font-weight: 700; }
+    .num-tab { font-variant-numeric: tabular-nums; }
+    .app-shell {
+      display: flex; height: 100vh; width: 100vw; overflow: hidden;
+      background: var(--bg-grad); transition: background 0.6s ease; position: relative;
+    }
+    .era-ambient { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+    .era-orb {
+      position: absolute; border-radius: 50%; filter: blur(62px); opacity: 0.38;
+      background: var(--chapter-accent); animation: eraDrift 14s ease-in-out infinite alternate;
+      transition: background 0.6s ease;
+    }
+    .era-orb.one { width: 360px; height: 360px; top: -90px; right: 4%; }
+    .era-orb.two { width: 290px; height: 290px; bottom: 6%; left: 2%; animation-delay: -6s; }
+    .era-scenery {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.92;
+      transition: opacity 0.4s ease;
+    }
+    @keyframes eraDrift {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(-24px, 26px) scale(1.09); }
+    }
+    .sidebar {
+      width: 256px; background: var(--surface); backdrop-filter: blur(16px);
+      border-right: 1.5px solid var(--border); padding: 22px 16px;
+      display: none; flex-direction: column; justify-content: space-between;
+      flex-shrink: 0; z-index: 5; box-shadow: 6px 0 28px rgba(18, 7, 54, 0.06);
+    }
+    @media (min-width: 960px) {
+      .sidebar { display: flex; }
+      .bottom-nav { display: none !important; }
+    }
+    .brand-row { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; }
+    .brand-row img { width: 42px; height: 42px; border-radius: 13px; box-shadow: 0 4px 12px rgba(92,17,237,0.28); }
+    .brand-name { font-size: 23px; font-weight: 900; letter-spacing: -0.4px; }
+    .side-nav { display: flex; flex-direction: column; gap: 6px; }
+    .side-btn {
+      display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+      border-radius: 15px; border: 2px solid transparent; background: transparent;
+      color: var(--muted); font-size: 15px; font-weight: 800; cursor: pointer;
+      text-align: left; transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease;
+    }
+    .side-btn:hover { background: var(--subtle); transform: translateX(3px); }
+    .side-btn.active {
+      background: var(--violet-soft); color: var(--violet);
+      border-color: rgba(92, 17, 237, 0.25); box-shadow: 0 3px 0 rgba(92, 17, 237, 0.16);
+    }
+    .main-area { flex: 1; display: flex; flex-direction: column; height: 100%; position: relative; overflow: hidden; z-index: 2; }
+    .scroll-pane {
+      flex: 1; overflow-y: auto; scroll-behavior: smooth;
+      overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
+      padding: 18px 18px 104px; display: flex; justify-content: center;
+    }
+    .content-col { width: 100%; max-width: 620px; animation: pageSlideIn 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes pageSlideIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .reveal {
+      opacity: 0; transform: translateY(14px);
+      transition: opacity 0.44s cubic-bezier(0.22, 1, 0.36, 1), transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.in { opacity: 1; transform: translateY(0); }
+    .shake { animation: softShake 0.38s ease; }
+    @keyframes softShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      45% { transform: translateX(7px); }
+      70% { transform: translateX(-5px); }
+    }
+    .btn-3d {
+      width: 100%; border: none; border-radius: 18px; padding: 15px 18px;
+      font-size: 15.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+      cursor: pointer; background: linear-gradient(180deg, #742BFF 0%, var(--violet) 100%);
+      color: #fff;
+      box-shadow: 0 5px 0 var(--violet-lip), 0 12px 24px rgba(92, 17, 237, 0.25), inset 0 2px 0 rgba(255,255,255,0.28);
+      transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.1s ease, filter 0.15s ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-3d:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn-3d:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--violet-lip); }
+    .btn-3d:disabled { opacity: 0.44; cursor: not-allowed; box-shadow: none; }
+    .btn-lime {
+      background: linear-gradient(180deg, #DCFF3C 0%, var(--lime) 100%);
+      color: #1E0B5C;
+      box-shadow: 0 5px 0 var(--lime-lip), 0 10px 22px rgba(150, 186, 8, 0.28), inset 0 2px 0 rgba(255,255,255,0.55);
+    }
+    .btn-lime:active:not(:disabled) { box-shadow: 0 1px 0 var(--lime-lip); }
+    .btn-rose {
+      background: linear-gradient(180deg, #981844 0%, #7A1235 100%);
+      color: #fff; box-shadow: 0 5px 0 var(--rose-lip);
+    }
+    .btn-outline {
+      width: 100%; border: 2px solid var(--border); border-bottom-width: 5px;
+      border-radius: 18px; padding: 13px 16px; background: var(--surface); color: var(--text);
+      font-size: 14.5px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 6px 14px rgba(18,7,54,0.06), inset 0 2px 0 rgba(255,255,255,0.7);
+      transition: transform 0.1s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+    .btn-outline:hover { border-color: var(--violet); }
+    .btn-outline:active { transform: translateY(3px); border-bottom-width: 2px; }
+    .card {
+      background: var(--surface); backdrop-filter: blur(14px);
+      border: 1.5px solid var(--border); border-radius: 24px; padding: 18px; margin-bottom: 14px;
+      box-shadow: var(--clay-shadow);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+    }
+    .hero-card {
+      background: var(--hero-bg); color: var(--hero-fg);
+      border-radius: 26px; padding: 20px; margin-bottom: 14px;
+      border: 1.5px solid rgba(255,255,255,0.14);
+      box-shadow: 0 16px 34px rgba(30, 11, 92, 0.30), 0 5px 0 #110538, inset 0 2px 0 rgba(255,255,255,0.18);
+      position: relative; overflow: hidden;
+    }
+    .showcase-3d {
+      display: inline-flex; align-items: center; gap: 14px; padding: 14px;
+      border-radius: 28px; background: var(--surface);
+      box-shadow: var(--clay-shadow); animation: floatBob 3.2s ease-in-out infinite;
+    }
+    .art-3d { width: 96px; height: 96px; border-radius: 22px; object-fit: cover; box-shadow: 0 10px 22px rgba(92,17,237,0.22); }
+    .status-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; padding: 2px 0 4px; }
+    .pill {
+      padding: 6px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 800;
+      display: inline-flex; align-items: center; gap: 5px;
+      border: 1.5px solid var(--border); background: var(--surface); color: var(--text);
+      cursor: pointer; white-space: nowrap;
+      box-shadow: 0 3px 0 rgba(92,17,237,0.10), inset 0 1.5px 0 rgba(255,255,255,0.8);
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .pill.xp-pill {
+      background: linear-gradient(135deg, #CEF818 0%, #FFB72B 100%);
+      color: #1E0B5C; border-color: #96BA08;
+      box-shadow: 0 3px 0 #96BA08, inset 0 1.5px 0 rgba(255,255,255,0.75);
+    }
+    .pill:active { transform: translateY(2px) scale(0.97); }
+    .h-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scroll-behavior: smooth; scrollbar-width: none; }
+    .h-scroll::-webkit-scrollbar { display: none; }
+    .lang-select {
+      width: 100%; padding: 13px 14px; border-radius: 16px;
+      border: 2px solid var(--border-strong); background: var(--surface);
+      color: var(--text); font-size: 15px; font-weight: 700; cursor: pointer; outline: none;
+      box-shadow: 0 3px 0 rgba(92,17,237,0.08), inset 0 1px 0 rgba(255,255,255,0.7);
+    }
+    .overview-box {
+      background: var(--violet-soft); border: 1.5px solid rgba(92, 17, 237, 0.22);
+      border-radius: 18px; padding: 13px 15px; font-size: 13.5px; line-height: 1.48;
+      font-weight: 600; margin: 12px 0 18px; text-align: left;
+    }
+    .unit-banner {
+      background: linear-gradient(135deg, var(--chapter-accent), #1E0B5C);
+      color: #fff; border-radius: 24px; padding: 16px 18px; margin-bottom: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      box-shadow: 0 12px 26px rgba(18, 7, 54, 0.22), 0 5px 0 rgba(18,7,54,0.28), inset 0 2px 0 rgba(255,255,255,0.26);
+      transition: background 0.45s ease;
+    }
+    .path-wrap { display: flex; flex-direction: column; align-items: center; padding: 10px 0 8px; }
+    .path-node-group { display: flex; flex-direction: column; align-items: center; position: relative; }
+    .start-bubble {
+      background: var(--surface); color: var(--violet); border: 2px solid var(--violet);
+      border-radius: 999px; padding: 5px 14px; font-size: 11.5px; font-weight: 900;
+      letter-spacing: 0.6px; margin-bottom: 10px; animation: floatBob 1.5s ease-in-out infinite;
+      box-shadow: 0 6px 16px rgba(92,17,237,0.22);
+    }
+    @keyframes floatBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    .open-world-path {
+      position: relative; width: 100%; padding: 14px 0 22px; background: transparent;
+    }
+    .path-svg-trail {
+      position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+      width: 320px; height: 100%; pointer-events: none; z-index: 0; overflow: visible;
+    }
+    .path-step-row {
+      position: relative; display: flex; flex-direction: column; align-items: center;
+      margin-bottom: 34px; z-index: 2;
+    }
+    .era-vignette-prop {
+      position: absolute; top: 8px; width: 76px; height: 76px; border-radius: 24px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: rgba(255, 255, 255, 0.24); backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(255, 255, 255, 0.42);
+      box-shadow: 0 12px 26px rgba(18, 7, 54, 0.14);
+      pointer-events: none; animation: floatBob 3.8s ease-in-out infinite;
+    }
+    body.dark .era-vignette-prop {
+      background: rgba(28, 16, 82, 0.55); border-color: rgba(255, 255, 255, 0.16);
+    }
+    .path-node {
+      width: 74px; height: 64px; border-radius: 999px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; font-weight: 900; cursor: pointer; border: 2.5px solid rgba(255,255,255,0.55);
+      transform: perspective(260px) rotateX(12deg);
+      box-shadow: 0 7px 0 var(--node-lip, rgba(0,0,0,0.28)), 0 15px 26px rgba(18,7,54,0.24), inset 0 3px 0 rgba(255,255,255,0.45);
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease;
+    }
+    .path-node.active-ring {
+      animation: nodePulse 2s ease-in-out infinite;
+    }
+    @keyframes nodePulse {
+      0%, 100% { filter: drop-shadow(0 0 0 rgba(206, 248, 24, 0)); }
+      50% { filter: drop-shadow(0 0 14px rgba(206, 248, 24, 0.65)); }
+    }
+    .path-node:hover { transform: perspective(260px) rotateX(8deg) translateY(-3px) scale(1.05); }
+    .path-node.mega { width: 84px; height: 72px; font-size: 30px; }
+    .path-node:active { transform: perspective(260px) rotateX(12deg) translateY(5px) scale(0.96); box-shadow: 0 2px 0 var(--node-lip, rgba(0,0,0,0.28)); }
+    .node-pill-label {
+      margin-top: 10px; padding: 4px 12px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border);
+      font-size: 12.5px; font-weight: 800; box-shadow: 0 4px 12px rgba(18,7,54,0.08);
+    }
+    .opt-tile {
+      width: 100%; text-align: left; padding: 14px 16px; margin-bottom: 10px;
+      border-radius: 18px; border: 2px solid var(--border); border-bottom-width: 5px;
+      background: var(--surface); color: var(--text); font-size: 16px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; gap: 12px;
+      box-shadow: 0 6px 14px rgba(18,7,54,0.05), inset 0 2px 0 rgba(255,255,255,0.75);
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .opt-tile:active { transform: translateY(3px); border-bottom-width: 2px; }
+    .opt-tile.selected { background: var(--violet-soft); border-color: var(--violet); color: var(--violet); }
+    .opt-badge {
+      width: 32px; height: 32px; border-radius: 10px; background: var(--violet-soft);
+      color: var(--violet); display: inline-flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 900; flex-shrink: 0;
+    }
+    .opt-tile.selected .opt-badge { background: var(--violet); color: #fff; }
+    .cube-3d {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 58px; height: 58px; border-radius: 16px;
+      background: linear-gradient(145deg, #8A4FFF, #5C11ED);
+      color: #CEF818; font-size: 28px; font-weight: 900;
+      box-shadow: 0 6px 0 #3F09A8, 0 12px 20px rgba(92,17,237,0.28), inset 0 2px 0 rgba(255,255,255,0.4);
+      transform: perspective(360px) rotateX(8deg) rotateY(-8deg);
+    }
+    /* Studio Sound Equalizer Bars */
+    .eq-deck {
+      display: flex; align-items: flex-end; justify-content: center; gap: 7px; height: 68px; margin: 10px 0 14px;
+    }
+    .eq-bar {
+      width: 10px; border-radius: 999px;
+      background: linear-gradient(180deg, var(--lime) 0%, #38BDF8 60%, var(--violet) 100%);
+      height: 18px; transition: height 0.18s ease;
+    }
+    .eq-playing .eq-bar { animation: eqBounce 0.55s ease-in-out infinite alternate; }
+    .eq-playing .eq-bar:nth-child(2n) { animation-delay: 0.14s; }
+    .eq-playing .eq-bar:nth-child(3n) { animation-delay: 0.28s; }
+    @keyframes eqBounce {
+      from { height: 14px; opacity: 0.7; }
+      to { height: 60px; opacity: 1; }
+    }
+    .kpi-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi-box {
+      padding: 12px 8px; border-radius: 16px; background: var(--subtle);
+      text-align: center; border: 1.5px solid var(--border);
+    }
+    .social-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 14px 0; }
+    @media (min-width: 520px) { .social-grid { grid-template-columns: repeat(5, 1fr); } }
+    .social-btn {
+      padding: 9px 6px; border-radius: 14px; border: 1.5px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 12px; font-weight: 800;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+      box-shadow: 0 3px 0 rgba(92,17,237,0.08); transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .social-btn:hover { transform: translateY(-2px); border-color: var(--violet); }
+    .feedback-overlay {
+      position: fixed; inset: 0; background: rgba(18, 7, 54, 0.42);
+      display: flex; align-items: flex-end; justify-content: center; z-index: 40;
+      animation: fadeOverlay 0.2s ease;
+    }
+    @keyframes fadeOverlay { from { opacity: 0; } to { opacity: 1; } }
+    .feedback-sheet {
+      width: 100%; max-width: 620px; border-radius: 28px 28px 0 0;
+      padding: 22px 22px 26px; animation: slideUpSheet 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes slideUpSheet { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface);
+      backdrop-filter: blur(10px); border-top: 1.5px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 6px 12px; z-index: 20;
+    }
+    .nav-btn {
+      border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 800;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .nav-btn.active { color: var(--violet); }
+    .splash-wrap {
+      position: fixed; inset: 0; background: linear-gradient(160deg, #7428FF, #420AB8);
+      color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 90; transition: opacity 0.4s ease;
+    }
+    #confettiCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
+    .lang-chip {
+      padding: 7px 12px; border-radius: 999px; border: 1.5px solid var(--border);
+      background: var(--surface); color: var(--text); font-weight: 800; font-size: 12.5px; cursor: pointer;
+      white-space: nowrap; box-shadow: 0 3px 0 rgba(92,17,237,0.08);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .lang-chip.active { background: var(--violet-soft); border-color: var(--violet); color: var(--violet); }
+    .progress-track { height: 11px; background: var(--subtle); border-radius: 999px; overflow: hidden; box-shadow: inset 0 2px 4px rgba(0,0,0,0.12); }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, var(--violet), var(--orchid), var(--lime));
+      border-radius: 999px; transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .input-box {
+      width: 100%; padding: 13px 14px; border-radius: 15px; border: 2px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 15.5px; font-weight: 700;
+    }
+    .input-box:focus { outline: none; border-color: var(--violet); }
+    details summary { cursor: pointer; font-weight: 800; padding: 12px 0; list-style: none; }
+    details p { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+  <div class="era-ambient">
+    <div class="era-orb one"></div>
+    <div class="era-orb two"></div>
+  </div>
+  <svg class="era-scenery" id="eraScenery" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice"></svg>
+
+  <div id="splash" class="splash-wrap">
+    <img src="../assets/images/knowiq_logo.png" alt="KnowIQ?" style="width:128px; height:128px; border-radius:30px; box-shadow:0 20px 44px rgba(0,0,0,0.35);" />
+    <h1 style="font-size:38px; font-weight:900; margin:16px 0 4px;">KnowIQ?</h1>
+    <p id="splashTag" style="font-size:16px; opacity:0.92; margin:0;">3D Brain Training • Logic, Patterns, Acoustic &amp; IQ</p>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" style="display:none;">
+      <div>
+        <div class="brand-row">
+          <img src="../assets/images/knowiq_logo.png" alt="KnowIQ?" />
+          <span class="brand-name">KnowIQ?</span>
+        </div>
+        <nav class="side-nav" id="sideNav"></nav>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="pill" onclick="startSoundTest()">🎧 Sound IQ Suite</button>
+        <button class="pill" onclick="openSubView('help')">💬 Ask a Question</button>
+        <button class="pill" onclick="toggleSound()" id="sideSoundBtn">🔊 Sound On</button>
+        <button class="pill" onclick="toggleTheme()" id="sideThemeBtn">🌙 Dark Mode</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <div class="scroll-pane" id="scrollPane">
+        <div class="content-col" id="appRoot"></div>
+      </div>
+      <nav class="bottom-nav" id="bottomNav" style="display:none;"></nav>
+    </div>
+  </div>
+
+  <script>
+    const LANGS = [
+      { code: 'en', name: 'English', native: 'English', group: 'World Top 10' },
+      { code: 'zh', name: 'Mandarin Chinese', native: '中文', group: 'World Top 10' },
+      { code: 'hi', name: 'Hindi', native: 'हिन्दी', group: 'World & India Top 10' },
+      { code: 'es', name: 'Spanish', native: 'Español', group: 'World Top 10' },
+      { code: 'ar', name: 'Arabic', native: 'العربية', group: 'World Top 10' },
+      { code: 'fr', name: 'French', native: 'Français', group: 'World Top 10' },
+      { code: 'bn', name: 'Bengali', native: 'বাংলা', group: 'World & India Top 10' },
+      { code: 'pt', name: 'Portuguese', native: 'Português', group: 'World Top 10' },
+      { code: 'id', name: 'Indonesian', native: 'Bahasa Indonesia', group: 'World Top 10' },
+      { code: 'ur', name: 'Urdu', native: 'اردو', group: 'World & India Top 10' },
+      { code: 'mr', name: 'Marathi', native: 'मराठी', group: 'India Top 10' },
+      { code: 'te', name: 'Telugu', native: 'తెలుగు', group: 'India Top 10' },
+      { code: 'ta', name: 'Tamil', native: 'தமிழ்', group: 'India Top 10' },
+      { code: 'gu', name: 'Gujarati', native: 'ગુજરાતી', group: 'India Top 10' },
+      { code: 'kn', name: 'Kannada', native: 'ಕನ್ನಡ', group: 'India Top 10' },
+      { code: 'or', name: 'Odia', native: 'ଓଡ଼ିଆ', group: 'India Top 10' },
+      { code: 'ml', name: 'Malayalam', native: 'മലയാളം', group: 'India Top 10' },
+    ];
+
+    const COUNTRIES = [
+      ['AF','Afghanistan'],['AL','Albania'],['DZ','Algeria'],['AD','Andorra'],['AO','Angola'],['AG','Antigua and Barbuda'],
+      ['AR','Argentina'],['AM','Armenia'],['AU','Australia'],['AT','Austria'],['AZ','Azerbaijan'],['BS','Bahamas'],
+      ['BH','Bahrain'],['BD','Bangladesh'],['BB','Barbados'],['BY','Belarus'],['BE','Belgium'],['BZ','Belize'],
+      ['BJ','Benin'],['BT','Bhutan'],['BO','Bolivia'],['BA','Bosnia and Herzegovina'],['BW','Botswana'],['BR','Brazil'],
+      ['BN','Brunei'],['BG','Bulgaria'],['BF','Burkina Faso'],['BI','Burundi'],['CV','Cabo Verde'],['KH','Cambodia'],
+      ['CM','Cameroon'],['CA','Canada'],['CF','Central African Republic'],['TD','Chad'],['CL','Chile'],['CN','China'],
+      ['CO','Colombia'],['KM','Comoros'],['CG','Congo'],['CD','Congo (Democratic Republic)'],['CR','Costa Rica'],['CI','Côte d\'Ivoire'],
+      ['HR','Croatia'],['CU','Cuba'],['CY','Cyprus'],['CZ','Czechia'],['DK','Denmark'],['DJ','Djibouti'],
+      ['DM','Dominica'],['DO','Dominican Republic'],['EC','Ecuador'],['EG','Egypt'],['SV','El Salvador'],['GQ','Equatorial Guinea'],
+      ['ER','Eritrea'],['EE','Estonia'],['SZ','Eswatini'],['ET','Ethiopia'],['FJ','Fiji'],['FI','Finland'],
+      ['FR','France'],['GA','Gabon'],['GM','Gambia'],['GE','Georgia'],['DE','Germany'],['GH','Ghana'],
+      ['GR','Greece'],['GD','Grenada'],['GT','Guatemala'],['GN','Guinea'],['GW','Guinea-Bissau'],['GY','Guyana'],
+      ['HT','Haiti'],['VA','Holy See (Vatican City)'],['HN','Honduras'],['HU','Hungary'],['IS','Iceland'],['IN','India'],
+      ['ID','Indonesia'],['IR','Iran'],['IQ','Iraq'],['IE','Ireland'],['IL','Israel'],['IT','Italy'],
+      ['JM','Jamaica'],['JP','Japan'],['JO','Jordan'],['KZ','Kazakhstan'],['KE','Kenya'],['KI','Kiribati'],
+      ['KP','Korea (North)'],['KR','Korea (South)'],['KW','Kuwait'],['KG','Kyrgyzstan'],['LA','Laos'],['LV','Latvia'],
+      ['LB','Lebanon'],['LS','Lesotho'],['LR','Liberia'],['LY','Libya'],['LI','Liechtenstein'],['LT','Lithuania'],
+      ['LU','Luxembourg'],['MG','Madagascar'],['MW','Malawi'],['MY','Malaysia'],['MV','Maldives'],['ML','Mali'],
+      ['MT','Malta'],['MH','Marshall Islands'],['MR','Mauritania'],['MU','Mauritius'],['MX','Mexico'],['FM','Micronesia'],
+      ['MD','Moldova'],['MC','Monaco'],['MN','Mongolia'],['ME','Montenegro'],['MA','Morocco'],['MZ','Mozambique'],
+      ['MM','Myanmar'],['NA','Namibia'],['NR','Nauru'],['NP','Nepal'],['NL','Netherlands'],['NZ','New Zealand'],
+      ['NI','Nicaragua'],['NE','Niger'],['NG','Nigeria'],['MK','North Macedonia'],['NO','Norway'],['OM','Oman'],
+      ['PK','Pakistan'],['PW','Palau'],['PS','Palestine, State of'],['PA','Panama'],['PG','Papua New Guinea'],['PY','Paraguay'],
+      ['PE','Peru'],['PH','Philippines'],['PL','Poland'],['PT','Portugal'],['QA','Qatar'],['RO','Romania'],
+      ['RU','Russia'],['RW','Rwanda'],['KN','Saint Kitts and Nevis'],['LC','Saint Lucia'],['VC','Saint Vincent and the Grenadines'],['WS','Samoa'],
+      ['SM','San Marino'],['ST','São Tomé and Príncipe'],['SA','Saudi Arabia'],['SN','Senegal'],['RS','Serbia'],['SC','Seychelles'],
+      ['SL','Sierra Leone'],['SG','Singapore'],['SK','Slovakia'],['SI','Slovenia'],['SB','Solomon Islands'],['SO','Somalia'],
+      ['ZA','South Africa'],['SS','South Sudan'],['ES','Spain'],['LK','Sri Lanka'],['SD','Sudan'],['SR','Suriname'],
+      ['SE','Sweden'],['CH','Switzerland'],['SY','Syria'],['TJ','Tajikistan'],['TZ','Tanzania'],['TH','Thailand'],
+      ['TL','Timor-Leste'],['TG','Togo'],['TO','Tonga'],['TT','Trinidad and Tobago'],['TN','Tunisia'],['TR','Turkey'],
+      ['TM','Turkmenistan'],['TV','Tuvalu'],['UG','Uganda'],['UA','Ukraine'],['AE','United Arab Emirates'],['GB','United Kingdom'],
+      ['US','United States'],['UY','Uruguay'],['UZ','Uzbekistan'],['VU','Vanuatu'],['VE','Venezuela'],['VN','Vietnam'],
+      ['YE','Yemen'],['ZM','Zambia'],['ZW','Zimbabwe']
+    ];
+    function flagEmoji(code) {
+      if (!code || code.length !== 2) return '🌍';
+      return String.fromCodePoint(code.charCodeAt(0) + 127397, code.charCodeAt(1) + 127397);
+    }
+
+    const OVERVIEWS = {
+      en: '10 atmospheric themed chapters • Multi-domain IQ calibration & Acoustic Sound Suite • Daily/Weekly/Monthly/Annual analytics • 5 hearts (-1 mistake, +1/5h & +1 per 5 tasks) • Max 3 tests/24h.',
+      hi: '10 थीम अध्याय • बहु-क्षेत्रीय IQ परीक्षण व साउंड IQ सूट • दैनिक/साप्ताहिक/मासिक/वार्षिक प्रगति • 5 हार्ट्स • 24 घंटे में अधिकतम 3 टेस्ट।',
+      gu: '10 થીમ પ્રકરણો • સંપૂર્ણ IQ માપન અને સાઉન્ડ ટેસ્ટ • દૈનિક/સાપ્તાહિક/માસિક/વાર્ષિક પ્રગતિ • 5 હાર્ટ.',
+      es: '10 capítulos temáticos • Calibración multi-dominio y Suite Acústica • Analítica Diaria/Semanal/Mensual/Anual • 5 corazones.',
+      fr: '10 chapitres immersifs • Calibration QI et Suite Sonore • Croissance Jour/Semaine/Mois/Année • 5 cœurs.',
+    };
+
+    const BASE_EN = {
+      tagline: 'Practise a little. Unlock real cognitive growth.',
+      welcomeTitle: 'Elevate Logic, Memory, Spatial & Sound IQ Every Day',
+      welcomeSub: 'Sculpted 3D puzzles calibrated to your mind across every core human intelligence pillar.',
+      getStarted: 'GET STARTED',
+      haveAccount: 'I ALREADY HAVE AN ACCOUNT',
+      cont: 'CONTINUE',
+      nav: ['Home', 'Growth', 'Friends', 'Me'],
+      check: 'CHECK',
+      great: 'Brilliant reasoning!',
+      miss: 'Almost! Study the pattern (-1 heart).',
+      winTitle: 'Challenge Complete!',
+      winNudge: 'Strong momentum! Advance to your next unit or share your score.',
+      closeMsg: 'You are sharpening your speed. Complete 5 tasks for +1 bonus heart!',
+      doneToday: 'BACK TO CHAPTER PATH',
+      growthTitle: 'Cognitive Growth Analytics',
+      friendsTitle: 'Friends & Competitions',
+      meTitle: 'Profile & Settings',
+      helpTitle: 'Ask a Question & Help Desk',
+      avatarTitle: '3D Male / Female Cartoon & Photo Studio',
+      readAloud: 'Read aloud',
+      hint: 'Hint',
+      skip: 'Skip',
+      fields: ['Verbal Reasoning', 'Fluid Patterns', 'Working Memory', 'Visual Speed', '3D Spatial', 'Quantitative', 'General Knowledge', 'Long-Term Recall', 'Auditory & Sound'],
+    };
+    const OVERRIDES = {
+      hi: { welcomeTitle: 'तर्क, मेमोरी, पैटर्न और साउंड IQ रोज़ बढ़ाएँ', getStarted: 'शुरू करें', haveAccount: 'मेरा पहले से खाता है', cont: 'आगे बढ़ें', nav: ['होम', 'प्रगति', 'मित्र', 'मैं'], check: 'जाँचें', growthTitle: 'आपकी बौद्धिक प्रगति', friendsTitle: 'मित्र और प्रतियोगिताएँ', meTitle: 'प्रोफ़ाइल और सेटिंग्स' },
+      gu: { welcomeTitle: 'તર્ક, મેમોરી, પેટર્ન અને સાઉન્ડ IQ રોજ વધારો', getStarted: 'શરૂ કરો', haveAccount: 'મારું પહેલેથી ખાતું છે', cont: 'આગળ વધો', nav: ['હોમ', 'પ્રગતિ', 'મિત્રો', 'હું'], check: 'તપાસો' },
+    };
+    function getT(code) { return { ...BASE_EN, ...(OVERRIDES[code] || {}) }; }
+
+    // 10 Rich Atmospheric Multi-Stop Color-Graded Chapters
+    const CHAPTERS = [
+      { idx: 1, title: 'Emerald Jungle', era: 'Mystical Canopy Era', cup: 'Canopy Logic Sprint', icon: '🌴', scene: 'jungle', accent: '#10B981', lightGrad: 'linear-gradient(150deg,#DCFCE7 0%,#99F6E4 48%,#FEF3C7 100%)', darkGrad: 'linear-gradient(150deg,#072318 0%,#114B44 52%,#1B1046 100%)', units: ['Fern Trailhouse','River Crossing','Vine Bridge Ratios','Canopy Lookouts','Waterfall Echoes','Amber Cavern Clues','Firefly Patterns','Banyan Memory Roots','Bamboo Maze Logic','Jungle Grand Prix'] },
+      { idx: 2, title: 'Ancient Citadel', era: 'Sun-Baked Sandstone Era', cup: 'Sandstone Logic Olympiad', icon: '🏛️', scene: 'ancient', accent: '#D97706', lightGrad: 'linear-gradient(150deg,#FFFBEB 0%,#FDE68A 48%,#FED7AA 100%)', darkGrad: 'linear-gradient(150deg,#241409 0%,#4C2A12 52%,#6B3D1A 100%)', units: ['Sundial Courtyard','Papyrus Scrolls','Mosaic Tiles','Abacus Market','Star Archway','Scribe Library','Pyramidal Geometry','Bronze Scales','Oracle Riddles','Ancient Olympiad'] },
+      { idx: 3, title: 'Bright Schoolhouse', era: 'Chalk & Twilight Era', cup: 'Chalkboard Speed Cup', icon: '🏫', scene: 'school', accent: '#2563EB', lightGrad: 'linear-gradient(150deg,#F8FAFC 0%,#E0E7FF 50%,#FFEDD5 100%)', darkGrad: 'linear-gradient(150deg,#131B3A 0%,#232E62 52%,#334155 100%)', units: ['Homeroom Warmups','Chalkboard Logic','Bell Tower Timers','Geometry Compasses','Science Bench','Spelling & Code','Library Study Desk','Relay Hall','Quiz Bowl Stage','Honors Assembly Cup'] },
+      { idx: 4, title: 'Grand College Quad', era: 'Amethyst Scholarship Era', cup: 'Campus Matrix Grand Prix', icon: '🎓', scene: 'college', accent: '#7C3AED', lightGrad: 'linear-gradient(150deg,#F5F3FF 0%,#DDD6FE 50%,#FCE7F3 100%)', darkGrad: 'linear-gradient(150deg,#190D36 0%,#2E1A5E 52%,#4A237A 100%)', units: ['Clocktower Quad','Calculus Hall','Logic Seminar','Archives Wing','Chess Society','Probability Studio','Statistics Commons','Debate Auditorium','Thesis Defense','Fellowship Cup'] },
+      { idx: 5, title: 'Pulse Med Center', era: 'Clinical Precision Era', cup: 'Diagnostic Precision Cup', icon: '🏥', scene: 'hospital', accent: '#0891B2', lightGrad: 'linear-gradient(150deg,#F0FDFA 0%,#CCFBF1 50%,#E0F2FE 100%)', darkGrad: 'linear-gradient(150deg,#062026 0%,#0E3C45 52%,#155E75 100%)', units: ['Triage Rapid Check','Vitals Waveforms','Pharmacy Precision','Scan Imaging Suite','Lab Microscopes','Pulse Telemetry','Memory Ward Rounds','Surgical Planning','Emergency Dispatch','Chief Resident Cup'] },
+      { idx: 6, title: 'Modern Metropolis', era: 'Golden Skyline Era', cup: 'Skyline Quickfire Duel', icon: '🏙️', scene: 'modern', accent: '#E11D48', lightGrad: 'linear-gradient(150deg,#FFF1F2 0%,#FFE4E6 50%,#F3E8FF 100%)', darkGrad: 'linear-gradient(150deg,#280D1C 0%,#4C1333 52%,#3B1B54 100%)', units: ['Metro Transit Grid','Trading Floor','Skybridge Blueprints','Newsroom Deadlines','Design Studio','Traffic AI','Solar Rooftops','Airport Control','Innovation Hub','Metropolis Masters Cup'] },
+      { idx: 7, title: 'Cyber & AI Lab', era: 'Neon Quantum Era', cup: 'Quantum Logic Hackathon', icon: '🤖', scene: 'cyber', accent: '#5C11ED', lightGrad: 'linear-gradient(150deg,#EEF2FF 0%,#CFFAFE 50%,#FAE8FF 100%)', darkGrad: 'linear-gradient(150deg,#09061C 0%,#1E1B4B 52%,#31105E 100%)', units: ['Binary Gateways','Tensor Pipelines','Cipher Vaults','Hologram Matrices','Signal Filters','Latency Routers','Vector Embeddings','Recursion Loops','Kernel Stress Test','AI Grand Hackathon'] },
+      { idx: 8, title: 'Deep Ocean Trench', era: 'Acoustic Turquoise Era', cup: 'Abyssal Memory Relay', icon: '🌊', scene: 'ocean', accent: '#0284C7', lightGrad: 'linear-gradient(150deg,#E0F2FE 0%,#BAE6FD 50%,#CCFBF1 100%)', darkGrad: 'linear-gradient(150deg,#031526 0%,#082F49 52%,#0F4C5C 100%)', units: ['Coral Lagoon','Tidal Currents','Submarine Sonar','Bioluminescent Reef','Kelp Corridor','Pressure Chamber','Trench Mapping','Pearl Sequence','Whale Song Codes','Mariana Depth Cup'] },
+      { idx: 9, title: 'Alpine Peak', era: 'Glacier Sapphire Era', cup: 'Summit Spatial Challenge', icon: '🏔️', scene: 'mountain', accent: '#4F46E5', lightGrad: 'linear-gradient(150deg,#F1F5F9 0%,#DBEAFE 50%,#E0E7FF 100%)', darkGrad: 'linear-gradient(150deg,#0F172A 0%,#1E293B 52%,#312E81 100%)', units: ['Basecamp Briefing','Pine Switchbacks','Glacier Vectors','Rope Bridge Span','Eagle Thermals','Echoing Ridge','Compass Whiteout','Summit Cairn','Aurora Overlook','Everest Mind Cup'] },
+      { idx: 10, title: 'Cosmic Observatory', era: 'Deep Nebula Era', cup: 'Galactic Genius Finale', icon: '🚀', scene: 'cosmic', accent: '#9333EA', lightGrad: 'linear-gradient(150deg,#F5F3FF 0%,#E9D5FF 50%,#FFE4E6 100%)', darkGrad: 'linear-gradient(150deg,#030712 0%,#3B0764 52%,#581C87 100%)', units: ['Launchpad Countdown','Lunar Orbit','Solar Flare Timing','Asteroid Slingshot','Saturn Ring Ratios','Pulsar Frequencies','Nebula Symmetries','Wormhole Paradox','Event Horizon Logic','Universal Genius Cup'] },
+    ];
+
+    // 8 Diverse Synthetic International Friend Profiles
+    const DEFAULT_FRIENDS = [
+      { id: 'f1', name: 'Aman Verma', cc: 'IN', xp: 540, streak: 14, lv: 4, ch: 'Ch.1 Emerald Jungle', cup: 'Canopy Logic Sprint', nudged: false },
+      { id: 'f2', name: 'Kenji Sato', cc: 'JP', xp: 690, streak: 19, lv: 5, ch: 'Ch.7 Cyber & AI Lab', cup: 'Quantum Logic Hackathon', nudged: false },
+      { id: 'f3', name: 'Priya Nair', cc: 'IN', xp: 485, streak: 11, lv: 4, ch: 'Ch.5 Pulse Med Center', cup: 'Diagnostic Precision Cup', nudged: false },
+      { id: 'f4', name: 'Sophia Chen', cc: 'US', xp: 615, streak: 16, lv: 4, ch: 'Ch.4 Grand College Quad', cup: 'Campus Matrix Grand Prix', nudged: false },
+      { id: 'f5', name: 'Min-Jun Park', cc: 'KR', xp: 780, streak: 22, lv: 5, ch: 'Ch.10 Cosmic Observatory', cup: 'Galactic Genius Finale', nudged: false },
+      { id: 'f6', name: 'Lucas Silva', cc: 'BR', xp: 340, streak: 7, lv: 3, ch: 'Ch.8 Deep Ocean Trench', cup: 'Abyssal Memory Relay', nudged: false },
+      { id: 'f7', name: 'Chloé Laurent', cc: 'FR', xp: 410, streak: 9, lv: 3, ch: 'Ch.2 Ancient Citadel', cup: 'Sandstone Logic Olympiad', nudged: false },
+      { id: 'f8', name: 'Omar Al-Mansoor', cc: 'AE', xp: 295, streak: 5, lv: 2, ch: 'Ch.6 Modern Metropolis', cup: 'Skyline Quickfire Duel', nudged: false },
+    ];
+
+    const STORE_KEY = 'knowiq_v6_runtime';
+    const defaultState = {
+      lang: 'en', country: 'IN', gender: 'Female', nickname: '', age: null,
+      iqLevel: 1, calibrated: false, onboarded: false, step: 'welcome',
+      dark: false, sound: true, streak: 1, xp: 0, sessions: 0,
+      hearts: 5, heartAnchorMs: null, testTimestamps: [],
+      activeChapter: 1, activeUnit: 1, growthTimeframe: 'Daily',
+      tab: 'home', subView: null,
+      fieldScores: [78, 86, 66, 74, 82, 84, 71, 63, 68],
+      fieldDeltas: [4, 7, 11, 5, 6, 3, 8, 12, 14],
+      friends: DEFAULT_FRIENDS,
+      questionsAsked: [],
+      avatar: { gender: 'female', bg: 0, skin: 1, hair: 0, hairStyle: 0, outfit: 0, glasses: true, exp: 0, usePhoto: false, cartoonDataUrl: '', matchedFromPhoto: false },
+    };
+
+    let state = loadState();
+    function loadState() {
+      try {
+        if (window.location.search.includes('reset=1')) localStorage.removeItem(STORE_KEY);
+        const raw = localStorage.getItem(STORE_KEY);
+        return raw ? { ...defaultState, ...JSON.parse(raw), avatar: { ...defaultState.avatar, ...(JSON.parse(raw).avatar || {}) } } : { ...defaultState };
+      } catch { return { ...defaultState }; }
+    }
+
+    function applyHeartAndCycleLogic() {
+      const now = Date.now();
+      state.testTimestamps = (state.testTimestamps || []).filter(ts => now - ts < 24 * 3600 * 1000);
+      if (state.hearts >= 5) { state.hearts = 5; state.heartAnchorMs = null; }
+      else if (state.heartAnchorMs) {
+        const fiveHours = 5 * 3600 * 1000;
+        const gained = Math.floor((now - state.heartAnchorMs) / fiveHours);
+        if (gained > 0) {
+          state.hearts = Math.min(5, state.hearts + gained);
+          state.heartAnchorMs = state.hearts >= 5 ? null : state.heartAnchorMs + gained * fiveHours;
+        }
+      }
+    }
+
+    function renderEraScenerySvg(ch) {
+      const svg = document.getElementById('eraScenery');
+      if (!svg) return;
+      const op = state.dark ? 0.22 : 0.14;
+      const c = ch.accent;
+      let inner = '';
+      if (ch.scene === 'jungle') {
+        inner = `<path d="M0 800 L0 640 Q280 540 580 680 Q900 760 1200 600 L1200 800 Z" fill="${c}" opacity="${op}"/><ellipse cx="180" cy="140" rx="140" ry="52" fill="${c}" opacity="${op}"/><ellipse cx="1020" cy="180" rx="170" ry="60" fill="${c}" opacity="${op}"/>`;
+      } else if (ch.scene === 'ancient') {
+        inner = `<circle cx="600" cy="190" r="90" fill="none" stroke="${c}" stroke-width="5" opacity="${op}"/><rect x="140" y="540" width="54" height="260" rx="6" fill="${c}" opacity="${op}"/><rect x="380" y="570" width="54" height="230" rx="6" fill="${c}" opacity="${op}"/><rect x="820" y="550" width="54" height="250" rx="6" fill="${c}" opacity="${op}"/><rect x="1020" y="520" width="54" height="280" rx="6" fill="${c}" opacity="${op}"/>`;
+      } else if (ch.scene === 'school' || ch.scene === 'college') {
+        inner = `<circle cx="1020" cy="520" r="140" fill="none" stroke="${c}" stroke-width="4" opacity="${op}"/><circle cx="1020" cy="520" r="95" fill="none" stroke="${c}" stroke-width="4" opacity="${op}"/>` + [140,260,380,500,620].map(y => `<line x1="0" y1="${y}" x2="1200" y2="${y}" stroke="${c}" stroke-width="2" opacity="${op*0.65}"/>`).join('');
+      } else if (ch.scene === 'hospital') {
+        inner = `<path d="M0 240 L260 240 L300 140 L345 320 L385 180 L420 240 L760 240 L800 130 L845 310 L885 200 L920 240 L1200 240" fill="none" stroke="${c}" stroke-width="6" opacity="${op*1.3}"/><circle cx="180" cy="660" r="110" fill="${c}" opacity="${op*0.7}"/>`;
+      } else if (ch.scene === 'modern') {
+        inner = `<rect x="80" y="560" width="110" height="240" fill="${c}" opacity="${op}"/><rect x="230" y="480" width="130" height="320" fill="${c}" opacity="${op}"/><rect x="840" y="500" width="120" height="300" fill="${c}" opacity="${op}"/><rect x="990" y="430" width="140" height="370" fill="${c}" opacity="${op}"/>`;
+      } else if (ch.scene === 'cyber') {
+        inner = [160,320,480,640,800,960].map(x => `<line x1="${x}" y1="0" x2="${x}" y2="800" stroke="${c}" stroke-width="2" opacity="${op}"/>`).join('') + [160,320,480,640].map(y => `<line x1="0" y1="${y}" x2="1200" y2="${y}" stroke="${c}" stroke-width="2" opacity="${op}"/>`).join('');
+      } else if (ch.scene === 'ocean') {
+        inner = `<path d="M0 620 Q300 540 600 620 T1200 620 L1200 800 L0 800 Z" fill="${c}" opacity="${op}"/><circle cx="220" cy="240" r="24" fill="${c}" opacity="${op}"/><circle cx="950" cy="360" r="34" fill="${c}" opacity="${op}"/>`;
+      } else if (ch.scene === 'mountain') {
+        inner = `<polygon points="0,800 0,660 280,450 560,690 880,410 1200,650 1200,800" fill="${c}" opacity="${op}"/>`;
+      } else {
+        inner = `<ellipse cx="940" cy="190" rx="210" ry="68" transform="rotate(-14 940 190)" fill="none" stroke="${c}" stroke-width="5" opacity="${op}"/><circle cx="940" cy="190" r="64" fill="${c}" opacity="${op}"/><circle cx="180" cy="170" r="6" fill="${c}" opacity="${op*1.8}"/><circle cx="380" cy="290" r="5" fill="${c}" opacity="${op*1.8}"/><circle cx="720" cy="110" r="7" fill="${c}" opacity="${op*1.8}"/>`;
+      }
+      svg.innerHTML = inner;
+    }
+
+    function applyEraVisuals() {
+      const ch = CHAPTERS[(state.activeChapter - 1) % CHAPTERS.length];
+      document.documentElement.style.setProperty('--chapter-accent', ch.accent);
+      document.documentElement.style.setProperty('--bg-grad', state.dark ? ch.darkGrad : ch.lightGrad);
+      renderEraScenerySvg(ch);
+    }
+
+    function saveState() {
+      applyHeartAndCycleLogic();
+      applyEraVisuals();
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
+      document.body.classList.toggle('dark', state.dark);
+    }
+
+    function getLangDisplay(code) {
+      const found = LANGS.find(l => l.code === code) || LANGS[0];
+      return found.code === 'en' ? 'English' : `${found.native} (${found.name})`;
+    }
+    function renderLangDropdown(idPrefix) {
+      return `<select class="lang-select" id="${idPrefix}LangSelect" onchange="setLang(this.value)">${LANGS.map(l => `<option value="${l.code}" ${state.lang===l.code?'selected':''}>${l.code==='en' ? 'English' : `${l.native} (${l.name})`}</option>`).join('')}</select>`;
+    }
+    const SCENE_PROPS = {
+      jungle: [['🦜','Canopy Guide'],['🌿','Emerald Vine'],['🧭','Trail Compass']],
+      ancient: [['🏺','Oracle Urn'],['☀️','Sundial Crest'],['⚖️','Bronze Scales']],
+      school: [['🌍','World Globe'],['📐','Geometry Trio'],['🔔','Homeroom Bell']],
+      college: [['🦉','Scholar Owl'],['📚','Thesis Stack'],['♟️','Grandmaster']],
+      hospital: [['🩺','Care Pulse'],['🧬','Neural Strand'],['🔬','Lab Optic']],
+      modern: [['🚝','Metro Express'],['🏙️','Skyline Beacon'],['💡','Design Spark']],
+      cyber: [['🤖','Neural Bot'],['⚡','Quantum Core'],['🛡️','Cipher Node']],
+      ocean: [['🐠','Reef Scout'],['🐚','Pearl Echo'],['🌊','Sonar Wave']],
+      mountain: [['🦅','Thermal Soar'],['⛺','Basecamp Tent'],['🏔️','Summit Flag']],
+      cosmic: [['🪐','Saturn Ring'],['🛰️','Deep Probe'],['✨','Nebula Star']],
+    };
+    function renderCountryDropdown(idPrefix) {
+      return `<select class="lang-select" id="${idPrefix}CountrySelect" onchange="sfxTap(); state.country=this.value; saveState();">${COUNTRIES.map(([code, name]) => `<option value="${code}" ${state.country===code?'selected':''}>${flagEmoji(code)} ${name}</option>`).join('')}</select>`;
+    }
+
+    // Studio Web Audio Harmonic Synthesizer (multi-oscillator chime + envelope)
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let actx = null;
+    function playHarmonicNote(freq, delaySec = 0, durSec = 0.24) {
+      if (!state.sound || !AudioCtx) return;
+      try {
+        if (!actx) actx = new AudioCtx();
+        const t0 = actx.currentTime + delaySec;
+        const osc1 = actx.createOscillator(), osc2 = actx.createOscillator(), g = actx.createGain();
+        osc1.type = 'sine'; osc1.frequency.setValueAtTime(freq, t0);
+        osc2.type = 'triangle'; osc2.frequency.setValueAtTime(freq * 1.5, t0);
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.exponentialRampToValueAtTime(0.11, t0 + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + durSec);
+        osc1.connect(g); osc2.connect(g); g.connect(actx.destination);
+        osc1.start(t0); osc2.start(t0);
+        osc1.stop(t0 + durSec); osc2.stop(t0 + durSec);
+      } catch {}
+    }
+    function playAcousticSequence(steps) {
+      const scale = [261.63, 329.63, 392.0, 523.25, 659.25];
+      const deck = document.getElementById('eqDeck');
+      if (deck) deck.classList.add('eq-playing');
+      steps.forEach((step, idx) => playHarmonicNote(scale[Math.max(0, Math.min(4, step - 1))], idx * 0.34, 0.28));
+      setTimeout(() => { if (deck) deck.classList.remove('eq-playing'); }, steps.length * 360 + 200);
+    }
+    function sfxTap() { playHarmonicNote(523.25, 0, 0.07); }
+    function sfxCorrect() { playHarmonicNote(587.33, 0, 0.14); playHarmonicNote(880, 0.1, 0.2); }
+    function sfxWrong() { playHarmonicNote(293.66, 0, 0.16); playHarmonicNote(220, 0.12, 0.22); }
+    function sfxWin() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playHarmonicNote(f, i * 0.09, 0.22)); }
+
+    // Studio-Grade Sound-Based Cognitive Test Suite
+    function buildSoundTestItems() {
+      return [
+        {
+          field: '🎧 Acoustic Pitch Contour', type: 'sound', tonesA: [1, 2, 4, 3],
+          prompt: 'Listen to the 4-tone harmonic progression. Which contour shape matches it?',
+          options: ['Low → Mid → Peak → High', 'Peak → High → Mid → Low', 'Low → Low → Peak → Low', 'High → Mid → Low → Peak'],
+          ans: 'Low → Mid → Peak → High',
+          hint: 'Listen to how the third chime rises highest before stepping down one note.',
+          exp: 'The chime moved 1 (Low) → 2 (Mid) → 4 (Peak) → 3 (High).'
+        },
+        {
+          field: '🎧 Acoustic Reverse Span', type: 'sound', tonesA: [1, 3, 4],
+          prompt: 'Hear the 3-tone chime and recall its REVERSE pitch order:',
+          options: ['Peak · High · Low (4 · 3 · 1)', 'Low · High · Peak (1 · 3 · 4)', 'High · Low · Peak (3 · 1 · 4)', 'Low · Peak · High (1 · 4 · 3)'],
+          ans: 'Peak · High · Low (4 · 3 · 1)',
+          hint: 'Remember the final chime first and work backwards.',
+          exp: 'Forward sequence was 1 → 3 → 4, so its reverse is 4 → 3 → 1.'
+        },
+        {
+          field: '🎧 Motif Pitch Discrimination', type: 'sound', tonesA: [2, 3, 2], tonesB: [2, 3, 4],
+          prompt: 'Play Motif A and Motif B. How does Motif B resolve compared to Motif A?',
+          options: ['Higher final pitch (+2 steps)', 'Identical final pitch', 'Lower final pitch (-1 step)', 'Single flat tone'],
+          ans: 'Higher final pitch (+2 steps)',
+          hint: 'Focus strictly on the 3rd note of both motifs.',
+          exp: 'Motif A returned down to 2, while Motif B climbed brightly to 4.'
+        },
+        {
+          field: '🎧 Acoustic Cadence Logic', type: 'sound', tonesA: [1, 2, 1, 3, 1],
+          prompt: 'Follow the alternating pulse pattern. Which tone completes the cadence?',
+          options: ['Peak Tone (4) — alternating climb', 'Low Tone (1) — flat anchor', 'Drop Tone (0) — rest', 'Same Echo (2)'],
+          ans: 'Peak Tone (4) — alternating climb',
+          hint: 'Every odd beat stays at 1 while the upper chimes step 2 → 3 → ...',
+          exp: 'The upper melody climbs 2 → 3 → 4 between low anchor beats.'
+        },
+        {
+          field: '🎧 Acoustic Symmetry Recognition', type: 'sound', tonesA: [4, 2, 2, 4],
+          prompt: 'Which structural pattern describes this 4-chime echo?',
+          options: ['Mirror Palindrome (High-Low-Low-High)', 'Strictly Rising Scale', 'Strictly Falling Scale', 'Triple Repeat'],
+          ans: 'Mirror Palindrome (High-Low-Low-High)',
+          hint: 'Compare the first half (4 → 2) with the second half (2 → 4).',
+          exp: '4 → 2 reflects symmetrically back across 2 → 4.'
+        }
+      ];
+    }
+
+    function buildCalibrationQuiz() {
+      const seqMem = ['K', '7', 'M', '3'];
+      const grid = ['★','▲','★','●','■','★','▲','★','●','■','★','●'];
+      return [
+        { field: '🧩 Fluid Patterns (Matrix)', type: 'matrix', domainIdx: 1, prompt: 'Which symbol group completes the 3×3 Raven Matrix?', matrix: ['▲','▲▲','▲▲▲','■','■■','■■■','●','●●','?'], options: ['●●●','▲▲▲','●●','■■■'], ans: '●●●', hint: 'Each row keeps one shape and counts 1 → 2 → 3.', exp: 'Row 3 uses ● so column 3 completes with ●●●.' },
+        { field: '⚖️ Analytical Logic (Syllogism)', type: 'logic', domainIdx: 8, prompt: 'All Kips are Zoms. No Zoms are Bels. Which statement MUST be true?', options: ['No Kips are Bels','All Bels are Kips','Some Kips are Bels','All Zoms are Kips'], ans: 'No Kips are Bels', hint: 'Visualize Kips strictly inside Zoms, outside Bels.', exp: 'Because Kips sit inside Zoms and Zoms cannot touch Bels, no Kip is a Bel.' },
+        { field: '🧊 Visual-Spatial (3D Rotation)', type: 'rotate', domainIdx: 4, prompt: 'Rotate the 3D Prism ▲ 90° clockwise. Which direction does it point?', prism: '▲', options: ['▶ Right','▼ Down','◀ Left','▲ Up'], ans: '▶ Right', hint: '12 o’clock turns 90° clockwise to 3 o’clock.', exp: '90° clockwise puts the top tip at 3 o’clock (▶ Right).' },
+        { field: '💬 Verbal Reasoning (Analogy)', type: 'verbal', domainIdx: 0, prompt: 'Telescope is to Stars as Microscope is to ____?', options: ['Cells','Planets','Oceans','Mountains'], ans: 'Cells', hint: 'Telescope magnifies huge distant objects; microscope magnifies tiny life.', exp: 'Telescopes reveal stars; microscopes reveal cells.' },
+        { field: '🧠 Working Memory (Reverse Span)', type: 'memory', domainIdx: 2, tokens: seqMem, prompt: 'Memorize the flashed tokens and tap their REVERSE order:', options: ['3 M 7 K','K 7 M 3','M 3 K 7','3 7 M K'], ans: '3 M 7 K', hint: 'Start from the last symbol flashed.', exp: 'K 7 M 3 reversed is 3 M 7 K.', flashing: true },
+        { field: '⚡ Processing Speed (Scan)', type: 'hunt', domainIdx: 3, target: '★', grid, prompt: 'Tap every ★ in the visual grid:', ansCount: 5, hint: 'Scan row by row.', exp: 'There are 5 stars (★).' },
+        { field: '🎧 Auditory Processing (Sound)', type: 'sound', domainIdx: 8, tonesA: [1, 2, 4, 3], prompt: 'Tap Play to hear the acoustic chime. Which pitch contour matches it?', options: ['Low → Mid → Peak → High','Peak → High → Mid → Low','Low → Low → Peak → Low','Flat Tone'], ans: 'Low → Mid → Peak → High', hint: 'Listen for the rising climb into the 3rd peak note.', exp: 'Tones progressed 1 → 2 → 4 → 3.' }
+      ];
+    }
+
+    function buildChapterTaskItems(chIdx, unitIdx, taskIdx, isMega) {
+      const t = getT(state.lang);
+      const rand = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+      const tier = Math.max(1, Math.min(3, Math.ceil((chIdx + state.iqLevel) / 3)));
+      const items = [];
+      for (let q = 0; q < 10; q++) {
+        if (q === 6) {
+          items.push({ field: '🎧 Auditory & Sound', type: 'sound', domainIdx: 8, tonesA: [1, 3, 4], prompt: 'Listen carefully and pick the REVERSE pitch order:', options: ['Peak · High · Low (4 · 3 · 1)','Low · High · Peak (1 · 3 · 4)','High · Low · Peak (3 · 1 · 4)','Low · Peak · High (1 · 4 · 3)'], ans: 'Peak · High · Low (4 · 3 · 1)', hint: 'Replay Sequence and start from the final chime.', exp: '1 → 3 → 4 reversed is 4 → 3 → 1.' });
+        } else if (q === 4) {
+          items.push({ field: t.fields[0], type: 'verbal', domainIdx: 0, prompt: 'Compass : Direction :: Scale : ?', options: ['Weight','Color','Sound','Height'], ans: 'Weight', hint: 'Match the tool to what it measures.', exp: 'Compasses show direction; scales measure weight.' });
+        } else if (isMega && q >= 7) {
+          const a = rand(11, 22), b = rand(3, 7), c = rand(4, 9), d = rand(2, 5), e = rand(9, 25);
+          const ans = a * b - c * d + e;
+          const opts = [...new Set([ans, ans + 6, ans - 4, ans + 12])].slice(0, 4).sort((x,y)=>x-y);
+          items.push({ field: `🔥 ${CHAPTERS[chIdx-1].cup}`, type: 'complex', domainIdx: 5, prompt: `Compute: (${a} × ${b}) − (${c} × ${d}) + ${e} = ?`, sub: `(${a} × ${b}) − (${c} × ${d}) + ${e}`, options: opts.map(String), ans: String(ans), hint: 'Multiply brackets before subtracting and adding.', exp: `${a*b} − ${c*d} + ${e} = ${ans}.` });
+        } else if (q % 5 === 2) {
+          items.push({ field: t.fields[1], type: 'matrix', domainIdx: 1, prompt: 'Complete the 3×3 matrix:', matrix: ['▲','▲▲','▲▲▲','■','■■','■■■','●','●●','?'], options: ['●●●','▲▲▲','●●','■■■'], ans: '●●●', hint: 'Count 1, 2, 3 across each row.', exp: 'Row 3 finishes with ●●●.' });
+        } else if (q % 5 === 3) {
+          const seq = ['R', '4', 'V', '9'].slice(0, 3 + (tier >= 2 ? 1 : 0));
+          items.push({ field: t.fields[2], type: 'memory', domainIdx: 2, tokens: seq, prompt: 'Recall in REVERSE order:', options: [seq.slice().reverse().join(' '), seq.join(' '), [seq[1],seq[0],seq[2]].join(' '), [seq[seq.length-1],seq[0],seq[1]].join(' ')], ans: seq.slice().reverse().join(' '), hint: 'Reverse from the final token.', exp: `Reversed: ${seq.slice().reverse().join(' ')}.`, flashing: true });
+        } else {
+          const isMult = q % 2 === 1;
+          const x = isMult ? rand(6 + tier * 2, 14 + tier * 3) : rand(14 * tier, 40 * tier);
+          const y = isMult ? rand(4, 9 + tier) : rand(8 * tier, 20 * tier);
+          const ans = isMult ? x * y : x + y;
+          const opts = [...new Set([ans, ans + 5, ans - 3, ans + (isMult ? x : 10)])].slice(0, 4).sort((m,n)=>m-n);
+          items.push({ field: t.fields[5], type: 'arithmetic', domainIdx: 5, prompt: isMult ? `${x} × ${y} = ?` : `${x} + ${y} = ?`, sub: isMult ? `${x} × ${y} = ?` : `${x} + ${y} = ?`, options: opts.map(String), ans: String(ans), hint: isMult ? `Split ${x} into tens & ones.` : 'Add tens first.', exp: isMult ? `${x} × ${y} = ${ans}.` : `${x} + ${y} = ${ans}.` });
+        }
+      }
+      return items;
+    }
+
+    function renderAvatarSvg(size = 60) {
+      const av = state.avatar || defaultState.avatar;
+      if (av.usePhoto && av.cartoonDataUrl) {
+        return `<img src="${av.cartoonDataUrl}" alt="Cartoon Portrait" style="width:${size}px; height:${size}px; border-radius:50%; object-fit:cover; border:2.5px solid var(--violet);" />`;
+      }
+      const bgs = ['#EFEAFE', '#BCEFD7', '#FFF0ED', '#FEF1DF', '#E5EEFF'];
+      const skins = ['#FAD7C0', '#F1C29B', '#D69A6A', '#A76D45', '#75472B'];
+      const hairs = ['#282042', '#6B3E26', '#D19A45', '#9C3D28', '#7B8296'];
+      const outfits = ['#5C11ED', '#128C63', '#FF6B57', '#4E8DF5', '#2A2A42'];
+      const bg = bgs[av.bg % bgs.length], sk = skins[av.skin % skins.length], hr = hairs[av.hair % hairs.length], of = outfits[av.outfit % outfits.length];
+      const isFem = av.gender !== 'male', hs = av.hairStyle % 4;
+      let backHair = '';
+      if (isFem) {
+        if (hs === 0) backHair = `<rect x="13" y="18" width="38" height="30" rx="17" fill="${hr}" opacity="0.88" />`;
+        else if (hs === 1) backHair = `<ellipse cx="46" cy="18" rx="7.5" ry="11" fill="${hr}" opacity="0.9" />`;
+        else if (hs === 2) backHair = `<rect x="15" y="15" width="34" height="26" rx="15" fill="${hr}" opacity="0.9" />`;
+        else backHair = `<circle cx="17" cy="16" r="7.5" fill="${hr}" /><circle cx="47" cy="16" r="7.5" fill="${hr}" />`;
+      }
+      let frontHair = isFem
+        ? ((hs===0||hs===2) ? `<path d="M17 29 C17 14 26 11 32 12 C39 11 47 15 47 29 Q37 19 32 22 Q26 19 17 29 Z" fill="${hr}" />` : `<path d="M18 26 A14 14 0 0 1 46 26 Z" fill="${hr}" />`)
+        : (hs===0 ? `<path d="M18 28 C17 12 29 8 42 12 C48 15 47 23 46 28 Q35 19 18 28 Z" fill="${hr}" />` : (hs===1 ? `<polygon points="18,26 22,12 28,17 33,9 39,16 44,12 46,26 32,20" fill="${hr}" />` : `<path d="M18 27 A14 14 0 0 1 46 27 Z" fill="${hr}" />`));
+      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="border-radius:50%; border:2px solid var(--border); flex-shrink:0;"><rect width="64" height="64" rx="32" fill="${bg}" />${backHair}<rect x="27" y="40" width="10" height="10" rx="4" fill="${sk}" /><path d="M9 64 Q15 44 32 44 Q49 44 55 64 Z" fill="${of}" /><circle cx="32" cy="30" r="14" fill="${sk}" />${frontHair}<circle cx="26.8" cy="29.5" r="2.6" fill="#171725" /><circle cx="27.5" cy="28.6" r="0.9" fill="#fff" /><circle cx="37.2" cy="29.5" r="2.6" fill="#171725" /><circle cx="38" cy="28.6" r="0.9" fill="#fff" />${av.glasses ? `<rect x="21.5" y="25.8" width="9.5" height="7.5" rx="3.5" fill="none" stroke="#171725" stroke-width="1.7"/><rect x="33" y="25.8" width="9.5" height="7.5" rx="3.5" fill="none" stroke="#171725" stroke-width="1.7"/><line x1="31" y1="29.5" x2="33" y2="29.5" stroke="#171725" stroke-width="1.7"/>` : ''}<path d="M27.5 36.2 Q32 40 36.5 36.2" fill="none" stroke="#171725" stroke-width="2" stroke-linecap="round"/></svg>`;
+    }
+
+    function handlePhotoUpload(input) {
+      const file = input.files && input.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const cv = document.createElement('canvas'), sz = 192; cv.width = sz; cv.height = sz;
+          const ctx = cv.getContext('2d'), minSide = Math.min(img.width, img.height);
+          ctx.drawImage(img, (img.width - minSide)/2, (img.height - minSide)/2, minSide, minSide, 0, 0, sz, sz);
+          const data = ctx.getImageData(0, 0, sz, sz), d = data.data;
+          for (let i = 0; i < d.length; i += 4) { d[i]=Math.min(255,Math.round(d[i]/38)*38+10); d[i+1]=Math.min(255,Math.round(d[i+1]/38)*38+8); d[i+2]=Math.min(255,Math.round(d[i+2]/38)*38+12); }
+          ctx.putImageData(data, 0, 0);
+          state.avatar.cartoonDataUrl = cv.toDataURL('image/png');
+          state.avatar.usePhoto = true; state.avatar.matchedFromPhoto = true;
+          sfxCorrect(); render();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function launchConfetti() {
+      const cv = document.getElementById('confettiCanvas'), ctx = cv.getContext('2d');
+      cv.width = window.innerWidth; cv.height = window.innerHeight;
+      const colors = ['#CEF818', '#5C11ED', '#B455FC', '#FF9F43', '#FFFFFF'];
+      const parts = Array.from({ length: 75 }, () => ({ x: Math.random() * cv.width, y: -20 - Math.random() * 140, vx: (Math.random() - 0.5) * 4, vy: 3 + Math.random() * 4.5, sz: 6 + Math.random() * 6, c: colors[Math.floor(Math.random() * colors.length)], r: Math.random() * 6 }));
+      let frames = 0;
+      (function tick() {
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.r += 0.1; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.sz/2, -p.sz/2, p.sz, p.sz*0.6); ctx.restore(); });
+        if (++frames < 100) requestAnimationFrame(tick); else ctx.clearRect(0, 0, cv.width, cv.height);
+      })();
+    }
+
+    let session = null;
+    function testsRemaining24h() { return Math.max(0, 3 - (state.testTimestamps || []).filter(ts => Date.now() - ts < 24 * 3600 * 1000).length); }
+    function nextHeartText() {
+      if (state.hearts >= 5 || !state.heartAnchorMs) return 'Full (5/5 ♥)';
+      const msLeft = Math.max(0, 5 * 3600 * 1000 - ((Date.now() - state.heartAnchorMs) % (5 * 3600 * 1000)));
+      return `+1 ♥ in ${Math.floor(msLeft/3600000)}h ${Math.floor((msLeft%3600000)/60000)}m`;
+    }
+
+    function startCalibrationQuiz() {
+      sfxTap();
+      session = { isCalibration: true, title: 'Multi-Domain IQ Calibration', items: buildCalibrationQuiz(), idx: 0, correct: 0, combo: 0, selected: null, huntPicked: new Set(), showHint: false, feedback: null, done: false, outOfHearts: false };
+      triggerItemMedia(); render();
+    }
+
+    function startSoundTest() {
+      sfxTap();
+      session = { isSoundSuite: true, title: 'Acoustic & Sound IQ Suite', items: buildSoundTestItems(), idx: 0, correct: 0, combo: 0, selected: null, huntPicked: new Set(), showHint: false, feedback: null, done: false, outOfHearts: false };
+      triggerItemMedia(); render();
+    }
+
+    function startSession(chIdx, unitIdx, taskIdx, isMega, title) {
+      applyHeartAndCycleLogic();
+      if (testsRemaining24h() <= 0) { alert('24h limit reached (3/3 tests completed).'); return; }
+      if (state.hearts <= 0) { alert('0 Hearts left! Wait for 5h regeneration or refill below.'); return; }
+      sfxTap();
+      session = { isCalibration: false, chIdx, unitIdx, taskIdx, isMega, title, items: buildChapterTaskItems(chIdx, unitIdx, taskIdx, isMega), idx: 0, correct: 0, combo: 0, selected: null, huntPicked: new Set(), showHint: false, feedback: null, done: false, outOfHearts: false };
+      triggerItemMedia(); render();
+    }
+
+    function triggerItemMedia() {
+      if (!session) return;
+      const q = session.items[session.idx];
+      if (q && q.type === 'memory') {
+        q.flashing = true; q.flashIdx = 0;
+        const timer = setInterval(() => {
+          if (!session || session.items[session.idx] !== q) { clearInterval(timer); return; }
+          if (q.flashIdx < q.tokens.length - 1) { q.flashIdx++; render(); }
+          else { clearInterval(timer); q.flashing = false; render(); }
+        }, 620);
+      } else if (q && q.type === 'sound') {
+        setTimeout(() => playAcousticSequence(q.tonesA), 180);
+      }
+    }
+
+    function refillOneHeartViaAd() {
+      if ((state.age ?? 24) < 13 && prompt('Parent Gate: What is 7 + 5?') !== '12') return;
+      if (state.hearts < 5) { state.hearts++; if (state.hearts >= 5) state.heartAnchorMs = null; if (session && session.outOfHearts) session.outOfHearts = false; sfxCorrect(); render(); }
+    }
+
+    function shareToSocial(platform) {
+      sfxTap();
+      const ch = CHAPTERS[(state.activeChapter - 1) % CHAPTERS.length];
+      const msg = `I cleared "${ch.title} — ${ch.cup}" (Level ${state.iqLevel}, ${state.xp} XP, ${state.streak}d streak) on KnowIQ?! #KnowIQ #${platform}`;
+      try { navigator.clipboard.writeText(msg); } catch {}
+      const el = document.getElementById('socialToast');
+      if (el) el.textContent = `✓ Caption copied for ${platform}! Ready to post.`;
+    }
+
+    function openSubView(sv) { sfxTap(); state.subView = sv; render(); }
+    function closeSubView() { sfxTap(); state.subView = null; render(); }
+    function speakPrompt(text) { try { if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(text)); } } catch {} }
+    function toggleSound() { state.sound = !state.sound; saveState(); render(); }
+    function toggleTheme() { state.dark = !state.dark; saveState(); render(); }
+    function setLang(code) { sfxTap(); state.lang = code; saveState(); render(); }
+    function setGrowthTf(tf) { sfxTap(); state.growthTimeframe = tf; saveState(); render(); }
+    function levelTitle(lvl) { return ['Foundation Explorer', 'Pattern Finder', 'Analytical Thinker', 'Strategic Mind', 'Cognitive Prodigy'][Math.max(0, Math.min(4, lvl - 1))]; }
+
+    function setupScrollReveal() {
+      const root = document.getElementById('scrollPane'), els = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('in')); return; }
+      const io = new IntersectionObserver((entries) => { entries.forEach(en => { if (en.isIntersecting) en.target.classList.add('in'); }); }, { root, threshold: 0.06 });
+      els.forEach(e => io.observe(e));
+    }
+
+    function render() {
+      saveState();
+      const t = getT(state.lang);
+      const ch = CHAPTERS[(state.activeChapter - 1) % CHAPTERS.length];
+      document.getElementById('splashTag').textContent = t.tagline;
+      const root = document.getElementById('appRoot'), bottomNav = document.getElementById('bottomNav'), sidebar = document.getElementById('sidebar');
+      const showShell = state.onboarded && !session;
+      bottomNav.style.display = showShell ? '' : 'none';
+      sidebar.style.display = showShell ? '' : 'none';
+
+      if (showShell) {
+        const tabs = [{ id: 'home', icon: '🏠', label: t.nav[0] }, { id: 'growth', icon: '📈', label: t.nav[1] }, { id: 'friends', icon: '🏆', label: t.nav[2] }, { id: 'me', icon: '👤', label: t.nav[3] }];
+        bottomNav.innerHTML = tabs.map(tb => `<button class="nav-btn ${state.tab===tb.id && !state.subView?'active':''}" onclick="sfxTap(); state.subView=null; state.tab='${tb.id}'; render();"><span style="font-size:20px;">${tb.icon}</span><span>${tb.label}</span></button>`).join('');
+        document.getElementById('sideNav').innerHTML = tabs.map(tb => `<button class="side-btn ${state.tab===tb.id && !state.subView?'active':''}" onclick="sfxTap(); state.subView=null; state.tab='${tb.id}'; render();"><span>${tb.icon}</span><span>${tb.label}</span></button>`).join('');
+        document.getElementById('sideSoundBtn').textContent = state.sound ? '🔊 Sound On' : '🔇 Muted';
+        document.getElementById('sideThemeBtn').textContent = state.dark ? '☀️ White Mode' : '🌙 Dark Mode';
+      }
+
+      // Active Session
+      if (session) {
+        if (session.outOfHearts) {
+          root.innerHTML = `<div class="card" style="text-align:center; margin-top:24px;"><div style="font-size:52px; margin-bottom:10px;">💔</div><h2>Out of Hearts!</h2><p style="color:var(--muted);">Progress paused safely. Hearts regenerate every 5 hours (${nextHeartText()}) or +1 per 5 tasks.</p><button class="btn-3d btn-lime" onclick="refillOneHeartViaAd()">❤️ Refill +1 Heart</button><div style="height:10px;"></div><button class="btn-outline" onclick="session=null; render();">Return to ${ch.title}</button></div>`;
+          return;
+        }
+        if (session.done) {
+          if (session.isCalibration) {
+            root.innerHTML = `<div style="text-align:center; padding-top:14px;"><div class="showcase-3d" style="margin-bottom:14px;"><img src="../assets/images/trophy_3d_cup.png" alt="3D IQ Trophy" class="art-3d" /></div><h1>Calibration Complete!</h1><p style="color:var(--muted);">Assessed across Fluid Matrix, Logic, 3D Spatial, Verbal, Memory, Speed &amp; Sound</p><div class="card"><div style="font-size:12px; font-weight:900; color:var(--violet);">STARTING IQ LEVEL</div><div style="font-size:28px; font-weight:900; margin:6px 0;">Level ${state.iqLevel} · ${levelTitle(state.iqLevel)}</div><div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:10px;"><span class="pill xp-pill num-tab">⚡ ${state.xp} XP</span><span class="pill num-tab">🔥 ${state.streak}d Streak</span><span class="pill num-tab" style="color:#E11D48;">❤️ ${state.hearts}/5</span></div></div><button class="btn-3d btn-lime" onclick="sfxWin(); state.onboarded=true; state.calibrated=true; session=null; render();">ENTER KNOWIQ? DASHBOARD</button></div>`;
+            return;
+          }
+          const socialApps = [{n:'WhatsApp',ic:'💬'},{n:'Instagram',ic:'📸'},{n:'Facebook',ic:'👍'},{n:'LinkedIn',ic:'💼'},{n:'X',ic:'𝕏'},{n:'YouTube',ic:'▶️'},{n:'Telegram',ic:'✈️'},{n:'Threads',ic:'🧵'},{n:'Reddit',ic:'👽'},{n:'Discord',ic:'🎮'}];
+          root.innerHTML = `<div style="text-align:center; padding-top:14px;"><img src="../assets/images/trophy_3d_cup.png" alt="3D Trophy" class="art-3d" /><h1 style="margin:12px 0 6px;">${session.title || t.winTitle}</h1><div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin:12px 0;"><span class="pill xp-pill num-tab">⚡ ${state.xp} XP</span><span class="pill num-tab">🔥 ${state.streak}d</span><span class="pill num-tab" style="color:#E11D48;">❤️ ${state.hearts}/5</span></div><p style="color:var(--muted);">${t.winNudge}</p><div class="card"><div style="font-weight:900; font-size:14px;">Share directly to social media:</div><div class="social-grid">${socialApps.map(s => `<button class="social-btn" onclick="shareToSocial('${s.n}')"><span style="font-size:18px;">${s.ic}</span><span>${s.n}</span></button>`).join('')}</div><div id="socialToast" style="font-size:12.5px; color:var(--violet); font-weight:800; min-height:18px;"></div></div><button class="btn-3d btn-lime" onclick="session=null; render();">${t.doneToday}</button></div>`;
+          return;
+        }
+
+        const q = session.items[session.idx];
+        const pct = ((session.idx + 1) / session.items.length) * 100;
+        const canCheck = q.type === 'hunt' ? session.huntPicked.size > 0 : (q.type === 'memory' ? !q.flashing && session.selected !== null : session.selected !== null);
+
+        root.innerHTML = `
+          <div>
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+              <button onclick="sfxTap(); session=null; render();" style="border:none; background:transparent; font-size:21px; cursor:pointer; color:var(--text);">✕</button>
+              <div class="progress-track" style="flex:1;"><div class="progress-fill" style="width:${pct}%"></div></div>
+              <span class="pill num-tab" style="color:#E11D48;">❤️ ${state.hearts}/5</span>
+              <button class="pill" onclick="openSubView('help')">💬</button>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+              <span class="pill">${q.field}</span>
+              <button class="pill" onclick="speakPrompt('${q.prompt.replace(/'/g, '')}')">🔊 ${t.readAloud}</button>
+              ${session.combo >= 2 ? `<span class="pill xp-pill">⚡ ${session.combo} streak!</span>` : ''}
+            </div>
+            <h2 style="font-size:21px; margin:0 0 12px;">${q.prompt}</h2>
+            ${q.type === 'sound' ? `
+              <div class="hero-card" style="text-align:center;">
+                <div class="eq-deck" id="eqDeck">${Array.from({length:9}).map(()=>`<div class="eq-bar"></div>`).join('')}</div>
+                <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+                  <button class="pill xp-pill" style="padding:10px 18px;" onclick="playAcousticSequence(${JSON.stringify(q.tonesA)})">▶ ${q.tonesB ? 'Play Motif A' : 'Play Sequence'}</button>
+                  ${q.tonesB ? `<button class="pill" style="padding:10px 18px;" onclick="playAcousticSequence(${JSON.stringify(q.tonesB)})">🔊 Play Motif B</button>` : ''}
+                </div>
+              </div>` : ''}
+            ${q.prism ? `<div class="card" style="text-align:center;"><div class="cube-3d">${q.prism}</div><div style="font-size:12px; color:var(--muted); margin-top:8px; font-weight:800;">Rotate 90° Clockwise ↻</div></div>` : ''}
+            ${q.sub ? `<div class="card" style="text-align:center; font-size:22px; font-weight:900; color:var(--violet);">${q.sub}</div>` : ''}
+            ${q.matrix ? `<div class="card" style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; max-width:340px; margin:0 auto 14px;">${q.matrix.map(c => `<div style="padding:14px 6px; text-align:center; border-radius:14px; font-size:18px; font-weight:900; background:${c==='?'?'var(--pale-lime)':'var(--subtle)'}; color:#1E0B5C;">${c}</div>`).join('')}</div>` : ''}
+            ${q.type === 'memory' ? `<div class="card" style="text-align:center;">${q.flashing ? `<div class="cube-3d" style="width:82px; height:82px; font-size:38px;">${q.tokens[q.flashIdx]}</div>` : `<button class="pill" onclick="triggerItemMedia()">↻ Replay sequence</button>`}</div>` : ''}
+            ${q.type === 'hunt' ? `<div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px;">${q.grid.map((g, gi) => `<button class="opt-tile ${session.huntPicked.has(gi)?'selected':''}" style="justify-content:center; margin:0; font-size:24px; background:${session.huntPicked.has(gi)?'var(--lime)':'var(--surface)'};" onclick="sfxTap(); session.huntPicked.has(${gi}) ? session.huntPicked.delete(${gi}) : session.huntPicked.add(${gi}); render();">${g}</button>`).join('')}</div>` : ''}
+            ${q.options && !(q.type==='memory' && q.flashing) ? q.options.map((o, oi) => `<button class="opt-tile ${session.selected===o?'selected':''}" onclick="sfxTap(); session.selected='${o.replace(/'/g,"\\'")}'; render();"><span class="opt-badge">${String.fromCharCode(65+oi)}</span><span>${o}</span></button>`).join('') : ''}
+            ${session.showHint ? `<div class="card" style="background:var(--violet-soft);">💡 ${q.hint}</div>` : ''}
+            <div style="display:flex; justify-content:space-between; margin:6px 0 10px;">
+              <button style="border:none; background:transparent; color:var(--muted); font-weight:700; cursor:pointer;" onclick="if(session.idx < session.items.length-1){ const s=session.items.splice(session.idx,1)[0]; session.items.push(s); session.selected=null; render(); }">${t.skip}</button>
+              <button style="border:none; background:transparent; color:var(--violet); font-weight:800; cursor:pointer;" onclick="session.showHint=!session.showHint; render();">💡 ${t.hint}</button>
+            </div>
+            <button class="btn-3d" ${!canCheck ? 'disabled' : ''} onclick="submitAnswer()">${t.check}</button>
+          </div>
+          ${session.feedback ? `<div class="feedback-overlay"><div class="feedback-sheet ${session.feedback==='wrong'?'shake':''}" style="background:${session.feedback==='correct'?'var(--pale-lime)':'var(--rose-bg)'}; color:${session.feedback==='correct'?'#1E0B5C':'var(--rose-ink)'};"><div style="font-size:20px; font-weight:900; margin-bottom:6px;">${session.feedback==='correct' ? '✓ ' + t.great : '💔 ' + t.miss}</div><p style="font-size:15px; margin:0 0 18px;">${q.exp}</p><button class="btn-3d ${session.feedback==='correct'?'btn-lime':'btn-rose'}" onclick="nextQuestion()">${t.cont}</button></div></div>` : ''}`;
+        return;
+      }
+
+      // Onboarding Flow
+      if (!state.onboarded) {
+        if (state.step === 'welcome') {
+          root.innerHTML = `<div style="text-align:center; padding-top:16px;"><div class="showcase-3d" style="margin-bottom:14px;"><img src="../assets/images/knowiq_logo.png" alt="KnowIQ? Logo" class="art-3d" /><img src="../assets/images/hero_3d_iq.png" alt="KnowIQ? 3D Cubes" class="art-3d" /></div><h1 style="color:var(--violet); margin:8px 0;">KnowIQ?</h1><h2 style="margin:0 0 8px;">${t.welcomeTitle}</h2><p style="color:var(--muted); margin:0 0 18px;">${t.welcomeSub}</p><div class="overview-box"><div style="color:var(--violet); font-size:12px; font-weight:900; margin-bottom:4px;">✨ MULTI-DOMAIN COGNITIVE TRAINING</div>${OVERVIEWS[state.lang] || OVERVIEWS.en}</div><button class="btn-3d" onclick="sfxTap(); state.step='identity'; render();">${t.getStarted}</button><div style="height:10px;"></div><button class="btn-outline" onclick="sfxTap(); state.nickname=state.nickname||'Explorer'; state.age=24; state.iqLevel=2; state.xp=65; state.onboarded=true; render();">${t.haveAccount}</button></div>`;
+        } else if (state.step === 'identity') {
+          const genders = [{ id: 'Female', ic: '👩', sub: '3D Female Cartoon' }, { id: 'Male', ic: '👨', sub: '3D Male Cartoon' }, { id: 'Other', ic: '✨', sub: 'Custom Look' }];
+          root.innerHTML = `<div class="progress-track" style="margin-bottom:18px;"><div class="progress-fill" style="width:33%"></div></div><h2>Welcome! What is your name?</h2><p style="color:var(--muted);">Enter your name and gender to personalize your 3D KnowIQ? character.</p><div class="card"><label style="font-size:13px; font-weight:800; display:block; margin-bottom:6px;">Your Name</label><input id="onbName" class="input-box" value="${state.nickname}" placeholder="e.g. Aarav / Priya" oninput="state.nickname=this.value;" /></div><div style="font-weight:800; margin:12px 0 8px;">Gender</div>${genders.map(g => `<button class="opt-tile ${state.gender===g.id?'selected':''}" onclick="sfxTap(); state.gender='${g.id}'; state.avatar.gender='${g.id==='Male'?'male':'female'}'; render();"><span class="opt-badge" style="font-size:18px;">${g.ic}</span><span><strong>${g.id}</strong><div style="font-size:12px; color:var(--muted);">${g.sub}</div></span></button>`).join('')}<div style="height:10px;"></div><button class="btn-3d" onclick="sfxTap(); if(!state.nickname.trim()) state.nickname='Explorer'; state.step='setup'; render();">${t.cont}</button>`;
+        } else if (state.step === 'setup') {
+          const modes = [[5,'Little 3–6'],[8,'Junior 7–9'],[11,'Explorer 10–12'],[15,'Teen 13–17'],[28,'Adult 18–49'],[58,'50+ Comfort']];
+          root.innerHTML = `<div class="progress-track" style="margin-bottom:18px;"><div class="progress-fill" style="width:66%"></div></div><h2>Age, Language &amp; Country</h2><p style="color:var(--muted);">Personalize your age, language, and country.</p><div class="card" style="text-align:center;"><div style="background:var(--subtle); border-radius:16px; padding:12px; margin-bottom:12px;"><div class="num-tab" style="font-size:38px; font-weight:900; color:${state.age?'var(--violet)':'var(--muted)'};">${state.age ?? '--'}</div></div><div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">${modes.map(([a,lbl]) => `<button class="lang-chip ${state.age===a?'active':''}" onclick="sfxTap(); state.age=${a}; render();">${lbl}</button>`).join('')}</div></div><div class="card"><label style="font-size:13px; font-weight:800; display:block; margin-bottom:6px;">Language = ${getLangDisplay(state.lang)}</label>${renderLangDropdown('setup')}<div style="height:12px;"></div><label style="font-size:13px; font-weight:800; display:block; margin-bottom:6px;">Country (${COUNTRIES.length} Countries)</label>${renderCountryDropdown('setup')}</div><button class="btn-3d" ${!state.age?'disabled':''} onclick="sfxTap(); state.step='calibrate'; render();">${t.cont}</button>`;
+        } else {
+          root.innerHTML = `<div class="progress-track" style="margin-bottom:18px;"><div class="progress-fill" style="width:92%"></div></div><div style="text-align:center;"><div class="showcase-3d" style="margin-bottom:14px;"><img src="../assets/images/trophy_3d_cup.png" alt="3D Calibration" class="art-3d" /></div><h2>Find Your Starting IQ Level</h2><p style="color:var(--muted);">Calibrates across <strong>Patterns, Logic, 3D Spatial, Verbal, Memory, Speed &amp; Sound</strong> — never math-only.</p></div><div class="card" style="display:flex; flex-wrap:wrap; gap:7px; justify-content:center;">${t.fields.map(fn => `<span class="pill" style="cursor:default;">✨ ${fn}</span>`).join('')}</div><button class="btn-3d btn-lime" onclick="startCalibrationQuiz()">FIND MY IQ LEVEL</button><div style="height:10px;"></div><button class="btn-outline" onclick="sfxTap(); state.iqLevel=1; state.xp=40; state.onboarded=true; render();">Enter Dashboard Directly</button>`;
+        }
+        return;
+      }
+
+      // Avatar Studio
+      if (state.subView === 'avatar') {
+        const av = state.avatar, styles = av.gender === 'male' ? ['Quiff','Spiky','Part','Curly'] : ['Wavy','Ponytail','Bob','Twin Buns'];
+        root.innerHTML = `<div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;"><button class="pill" onclick="closeSubView()">← Back</button><h2 style="margin:0;">${t.avatarTitle}</h2></div><div class="card" style="text-align:center;"><div style="display:flex; justify-content:center; margin-bottom:12px;">${renderAvatarSvg(104)}</div><input class="input-box" style="margin-bottom:12px; text-align:center;" value="${state.nickname || 'Explorer'}" onchange="state.nickname=this.value; saveState();" /><div style="display:flex; gap:8px; justify-content:center; margin-bottom:12px;"><button class="lang-chip ${av.gender==='female'?'active':''}" onclick="sfxTap(); state.avatar.usePhoto=false; state.avatar.gender='female'; render();">👩 Female Cartoon</button><button class="lang-chip ${av.gender==='male'?'active':''}" onclick="sfxTap(); state.avatar.usePhoto=false; state.avatar.gender='male'; render();">👨 Male Cartoon</button></div><div style="display:flex; flex-wrap:wrap; gap:7px; justify-content:center; margin-bottom:12px;">${styles.map((st, idx) => `<button class="lang-chip ${av.hairStyle===idx && !av.usePhoto?'active':''}" onclick="sfxTap(); state.avatar.usePhoto=false; state.avatar.hairStyle=${idx}; render();">${st}</button>`).join('')}</div><div style="display:flex; flex-wrap:wrap; gap:7px; justify-content:center; margin-bottom:14px;"><button class="lang-chip" onclick="sfxTap(); state.avatar.usePhoto=false; state.avatar.glasses=!state.avatar.glasses; render();">👓 Glasses: ${av.glasses?'On':'Off'}</button><button class="lang-chip" onclick="sfxTap(); state.avatar.usePhoto=false; state.avatar.hair=(state.avatar.hair+1)%5; render();">💇 Hair Color</button><button class="lang-chip" onclick="sfxTap(); state.avatar.usePhoto=false; state.avatar.skin=(state.avatar.skin+1)%5; render();">🎨 Skin Tone</button><button class="lang-chip" onclick="sfxTap(); state.avatar.usePhoto=false; state.avatar.outfit=(state.avatar.outfit+1)%5; render();">👕 Outfit</button></div><label class="btn-outline" style="width:auto; display:inline-block; padding:10px 16px; cursor:pointer;">📸 Upload Photo → Auto Cartoon<input type="file" accept="image/*" style="display:none;" onchange="handlePhotoUpload(this)" /></label></div><button class="btn-3d" onclick="closeSubView()">Save Look</button>`;
+        return;
+      }
+
+      if (state.subView === 'help') {
+        root.innerHTML = `<div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;"><button class="pill" onclick="closeSubView()">← Back</button><h2 style="margin:0;">${t.helpTitle}</h2></div><div class="card"><div style="font-weight:900; margin-bottom:8px;">💬 Ask Any Question About Chapters, Sound Suite or IQ</div><textarea id="helpMsg" rows="3" class="input-box" placeholder="Ask any question..."></textarea><div style="height:10px;"></div><button class="btn-3d" onclick="const v=document.getElementById('helpMsg').value.trim(); if(v){ state.questionsAsked.unshift({q:v, a:'Saved! Every task adapts across all 9 domains including the Sound IQ Suite.'}); document.getElementById('helpMsg').value=''; sfxCorrect(); render(); }">Ask Question</button>${(state.questionsAsked||[]).map(item => `<div style="margin-top:12px; padding:10px; border-radius:12px; background:var(--violet-soft);"><strong>Q: ${item.q}</strong><div style="font-size:13px; color:var(--muted); margin-top:4px;">${item.a}</div></div>`).join('')}</div>`;
+        return;
+      }
+
+      // Main 4 Tabs
+      if (state.tab === 'home') {
+        const left24h = testsRemaining24h();
+        const unitName = ch.units[(state.activeUnit - 1) % 10];
+        const nextTaskNo = ((state.sessions % 10) + 1);
+        const props = SCENE_PROPS[ch.scene] || SCENE_PROPS.jungle;
+
+        // Smooth mathematical sine-wave stepping stone coordinates + continuous SVG Bezier trail
+        const stepOffsets = Array.from({length: 10}, (_, i) => Math.round(Math.sin(i * 0.88) * 62));
+        const stepY = 128;
+        let trailSegments = '';
+        for (let i = 0; i < 9; i++) {
+          const x1 = 160 + stepOffsets[i], y1 = 56 + i * stepY;
+          const x2 = 160 + stepOffsets[i + 1], y2 = 56 + (i + 1) * stepY;
+          const midY = (y1 + y2) / 2;
+          const doneSeg = state.sessions >= ((state.activeChapter - 1) * 100 + (state.activeUnit - 1) * 10 + i + 1);
+          trailSegments += `<path d="M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}" fill="none" stroke="${doneSeg ? 'var(--lime)' : ch.accent}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${doneSeg ? 'none' : '12 10'}" opacity="${doneSeg ? '0.92' : '0.35'}" />`;
+        }
+
+        let pathHtml = `<div class="open-world-path"><svg class="path-svg-trail" viewBox="0 0 320 ${10 * stepY}">${trailSegments}</svg>`;
+        for (let tIdx = 1; tIdx <= 10; tIdx++) {
+          const i = tIdx - 1;
+          const globalTask = (state.activeChapter - 1) * 100 + (state.activeUnit - 1) * 10 + tIdx;
+          const isMega = tIdx === 5 || tIdx === 10;
+          const done = state.sessions >= globalTask;
+          const curr = !done && (state.sessions + 1 === globalTask || (state.sessions < 10 && i === state.sessions));
+          const bg = done ? 'linear-gradient(180deg,#DCFF3C,#CEF818)' : (curr ? `linear-gradient(180deg,${ch.accent},${ch.accent})` : (isMega ? 'linear-gradient(180deg,#FFB72B,#FF9F43)' : 'var(--surface)'));
+          const lip = done ? '#96BA08' : (curr ? '#1E0B5C' : (isMega ? '#C26100' : 'var(--border-strong)'));
+          const fg = (done || isMega) ? '#1E0B5C' : (curr ? '#fff' : 'var(--text)');
+          const compName = isMega ? `${ch.cup} · Unit ${state.activeUnit}` : `${unitName} · Stage ${tIdx}`;
+
+          // Alternate floating themed vignette props at i=1, 4, 7 opposite the node curve
+          let propHtml = '';
+          if (i === 1 || i === 4 || i === 7) {
+            const pIdx = i === 1 ? 0 : (i === 4 ? 1 : 2);
+            const [pIcon, pTitle] = props[pIdx];
+            const onLeft = stepOffsets[i] >= 0;
+            propHtml = `
+              <div class="era-vignette-prop" style="${onLeft ? 'left: 14px;' : 'right: 14px;'} animation-delay: -${pIdx * 1.1}s;">
+                <span style="font-size:28px; line-height:1;">${pIcon}</span>
+                <span style="font-size:10px; font-weight:800; margin-top:3px;">${pTitle}</span>
+              </div>`;
+          }
+
+          pathHtml += `
+            <div class="path-step-row" style="min-height:${stepY - 34}px;">
+              ${propHtml}
+              <div class="path-node-group" style="transform:translateX(${stepOffsets[i]}px);">
+                ${curr ? `<div class="start-bubble">START ${tIdx} · UNIT ${state.activeUnit}</div>` : ''}
+                <button class="path-node ${isMega?'mega':''} ${curr?'active-ring':''}" style="background:${bg}; color:${fg}; --node-lip:${lip};" onclick="startSession(${state.activeChapter}, ${state.activeUnit}, ${tIdx}, ${isMega}, '${compName.replace(/'/g,'')}')">${isMega ? '🏆' : (done ? '✓' : (curr ? '★' : tIdx))}</button>
+                <div class="node-pill-label">Start ${tIdx} · Unit ${state.activeUnit}</div>
+              </div>
+            </div>`;
+        }
+        pathHtml += `</div>`;
+
+        root.innerHTML = `
+          <div class="status-strip reveal">
+            <span class="pill" style="padding:3px 10px 3px 4px;" onclick="openSubView('avatar')">${renderAvatarSvg(26)} <span>${flagEmoji(state.country)} ${state.nickname || 'Explorer'}</span></span>
+            <span class="pill xp-pill num-tab">⚡ ${state.xp} XP</span>
+            <span class="pill num-tab">🔥 ${state.streak}d</span>
+            <span class="pill num-tab" style="color:#E11D48;">❤️ ${state.hearts}/5</span>
+            <span class="pill num-tab">🛡️ Lv.${state.iqLevel} · ${left24h}/3</span>
+            <button class="pill" onclick="toggleTheme()">${state.dark ? '☀️ White' : '🌙 Dark'}</button>
+            <button class="pill" onclick="openSubView('help')">💬 Ask</button>
+          </div>
+          <div class="h-scroll reveal">
+            ${CHAPTERS.map(c => `<button class="lang-chip ${c.idx===state.activeChapter?'active':''}" onclick="sfxTap(); state.activeChapter=${c.idx}; state.activeUnit=1; render();">${c.icon} Chapter ${c.idx}: ${c.title}</button>`).join('')}
+          </div>
+          <div class="unit-banner reveal">
+            <div>
+              <div style="font-size:11.5px; font-weight:900; opacity:0.9;">CHAPTER ${ch.idx}: ${ch.title.toUpperCase()}</div>
+              <div style="font-size:20px; font-weight:900;">Unit ${state.activeUnit}: ${unitName}</div>
+              <div style="font-size:12.5px; opacity:0.92;">${ch.era} · ${ch.cup}</div>
+            </div>
+            <span style="font-size:34px;">${ch.icon}</span>
+          </div>
+          <div class="hero-card reveal">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+              <div style="flex:1;">
+                <div style="font-size:12.5px; font-weight:800; color:var(--lime);">${ch.title} · Start ${nextTaskNo} with Unit ${state.activeUnit}</div>
+                <div style="font-size:22px; font-weight:900; margin:4px 0;">${unitName}</div>
+                <div style="font-size:13px; opacity:0.88; margin-bottom:14px;">Sharpen Logic, Memory, Speed &amp; Spatial · ${nextHeartText()}</div>
+              </div>
+              <img src="../assets/images/hero_3d_iq.png" alt="3D IQ" style="width:76px; height:76px; border-radius:18px; box-shadow:0 8px 18px rgba(0,0,0,0.35); flex-shrink:0;" />
+            </div>
+            <button class="btn-3d btn-lime" onclick="startSession(${state.activeChapter}, ${state.activeUnit}, ${nextTaskNo}, false, '${ch.cup}')">${left24h > 0 && state.hearts > 0 ? `START ${nextTaskNo} · UNIT ${state.activeUnit}` : (state.hearts <= 0 ? 'REFILL HEARTS BELOW' : '24H LIMIT REACHED')}</button>
+          </div>
+          <div class="card reveal" style="display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer;" onclick="startSoundTest()">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="cube-3d" style="width:48px; height:48px; font-size:22px;">🎧</div>
+              <div>
+                <div style="font-weight:900; font-size:16px;">Acoustic &amp; Sound IQ Suite</div>
+                <div style="font-size:12.5px; color:var(--muted);">Harmonic pitch contour, cadence &amp; echo discrimination</div>
+              </div>
+            </div>
+            <span class="pill xp-pill">Play ▶</span>
+          </div>
+          <div class="h-scroll reveal">
+            ${ch.units.map((u, ui) => `<button class="lang-chip ${ui+1===state.activeUnit?'active':''}" onclick="sfxTap(); state.activeUnit=${ui+1}; render();">Unit ${ui+1}: ${u}</button>`).join('')}
+          </div>
+          <div class="reveal">${pathHtml}</div>
+          <div class="card reveal">
+            <div style="display:flex; justify-content:space-between; font-weight:800; margin-bottom:6px;">
+              <span>❤️ Hearts &amp; 24h Tests</span><span class="num-tab" style="color:var(--violet);">${left24h}/3 tests available</span>
+            </div>
+            <div style="font-size:13.5px; color:var(--muted); margin-bottom:10px;">
+              ${'❤️'.repeat(state.hearts)}${'🤍'.repeat(5 - state.hearts)} · ⚡ ${state.xp} XP · 🔥 ${state.streak}d · ${nextHeartText()}
+            </div>
+            ${state.hearts < 5 ? `<button class="btn-outline" onclick="refillOneHeartViaAd()">❤️ Refill +1 Heart</button>` : ''}
+          </div>`;
+      } else if (state.tab === 'growth') {
+        const tf = state.growthTimeframe || 'Daily';
+        const metricsByTf = {
+          Daily: { tasks: Math.max(1, state.testTimestamps.length), xp: Math.max(45, state.xp), gain: '+3.8%', curve: [68, 70, 72, 74, 75, 78] },
+          Weekly: { tasks: 7 + state.sessions, xp: 320 + state.xp, gain: '+9.4%', curve: [62, 66, 69, 73, 76, 82] },
+          Monthly: { tasks: 28 + state.sessions, xp: 1420 + state.xp, gain: '+18.6%', curve: [55, 61, 67, 72, 78, 85] },
+          Annual: { tasks: 294 + state.sessions, xp: 14800 + state.xp, gain: '+42.0%', curve: [44, 52, 60, 70, 79, 88] },
+        };
+        const m = metricsByTf[tf];
+        const rankedPerf = t.fields.map((name, i) => ({ name, score: state.fieldScores[i], delta: state.fieldDeltas[i] })).sort((a,b) => b.score - a.score);
+        const top3Perf = rankedPerf.slice(0, 3);
+        const top3Imp = [...rankedPerf].sort((a,b) => b.delta - a.delta).slice(0, 3);
+        const pts = m.curve.map((v, idx) => `${20 + idx * 52},${110 - v}`).join(' ');
+
+        root.innerHTML = `
+          <h1 style="margin:0 0 12px;">${t.growthTitle}</h1>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            ${['Daily','Weekly','Monthly','Annual'].map(tab => `<button class="lang-chip ${tf===tab?'active':''}" onclick="setGrowthTf('${tab}')">${tab} Growth</button>`).join('')}
+          </div>
+          <div class="card reveal">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <strong>${tf} Performance Curve</strong>
+              <span class="pill xp-pill num-tab">${m.gain} Gain</span>
+            </div>
+            <div class="kpi-grid-3">
+              <div class="kpi-box"><div style="font-size:11.5px; color:var(--muted);">${tf} Tasks</div><div class="num-tab" style="font-size:20px; font-weight:900; color:var(--violet);">${m.tasks}</div></div>
+              <div class="kpi-box"><div style="font-size:11.5px; color:var(--muted);">${tf} XP</div><div class="num-tab" style="font-size:20px; font-weight:900; color:var(--orange);">+${m.xp}</div></div>
+              <div class="kpi-box"><div style="font-size:11.5px; color:var(--muted);">Level Index</div><div class="num-tab" style="font-size:20px; font-weight:900; color:#10B981;">Lv.${state.iqLevel}</div></div>
+            </div>
+            <svg viewBox="0 0 300 100" style="width:100%; height:95px; overflow:visible;">
+              <polyline fill="none" stroke="var(--violet)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />
+              ${m.curve.map((v, idx) => `<circle cx="${20 + idx * 52}" cy="${110 - v}" r="5" fill="var(--lime)" stroke="var(--violet)" stroke-width="2.5" />`).join('')}
+            </svg>
+          </div>
+          <div class="card reveal">
+            <h3 style="margin:0 0 10px; color:#10B981;">🏆 Top 3 Performing Fields</h3>
+            ${top3Perf.map((f, i) => `
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:${i<2?'1px solid var(--border)':'none'};">
+                <span><strong>${['🥇','🥈','🥉'][i]} ${f.name}</strong></span>
+                <span class="pill num-tab" style="color:#10B981;">${f.score}% Mastery</span>
+              </div>`).join('')}
+          </div>
+          <div class="card reveal">
+            <h3 style="margin:0 0 10px; color:var(--violet);">🚀 Top 3 Improving Fields</h3>
+            ${top3Imp.map((f, i) => `
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:${i<2?'1px solid var(--border)':'none'};">
+                <span><strong>⚡ ${f.name}</strong></span>
+                <span class="pill xp-pill num-tab">+${f.delta}% momentum</span>
+              </div>`).join('')}
+          </div>
+          <div class="card reveal">
+            <div style="font-weight:900; margin-bottom:12px;">All 9 Cognitive Pillars</div>
+            ${t.fields.map((fn, i) => `<div style="margin-bottom:10px;"><div style="display:flex; justify-content:space-between; font-size:13.5px; font-weight:800; margin-bottom:4px;"><span>${fn}</span><span class="num-tab" style="color:var(--violet);">${state.fieldScores[i]}%</span></div><div class="progress-track" style="height:8px;"><div class="progress-fill" style="width:${state.fieldScores[i]}%"></div></div></div>`).join('')}
+          </div>`;
+      } else if (state.tab === 'friends') {
+        const friends = state.friends || DEFAULT_FRIENDS;
+        root.innerHTML = `
+          <h1 style="margin:0 0 14px;">${t.friendsTitle}</h1>
+          <div class="hero-card reveal">
+            <div style="font-weight:800;">Global &amp; Synthetic Arena (${friends.length} Rivals)</div>
+            <div style="font-size:22px; font-weight:900; color:var(--lime); margin:6px 0;">${ch.cup}</div>
+            <div style="font-size:13px; opacity:0.86;">You: ${flagEmoji(state.country)} ${state.nickname || 'Explorer'} · Level ${state.iqLevel} · ${state.xp} XP · ${state.streak}d streak</div>
+          </div>
+          <div class="card reveal">
+            ${friends.map((fr, idx) => `
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:${idx<friends.length-1?'1px solid var(--border)':'none'};">
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <div class="opt-badge">${fr.name[0]}</div>
+                  <div>
+                    <strong>${flagEmoji(fr.cc)} ${fr.name}</strong> <span style="font-size:12px; color:var(--violet); font-weight:800;">Lv.${fr.lv}</span>
+                    <div style="font-size:12px; color:var(--muted);">${fr.ch} · 🔥 ${fr.streak}d · ⚡ ${fr.xp} XP</div>
+                  </div>
+                </div>
+                <button class="pill" onclick="sfxTap(); state.friends[${idx}].nudged=!state.friends[${idx}].nudged; render();">${fr.nudged ? '✓ Challenged' : 'Challenge'}</button>
+              </div>`).join('')}
+          </div>`;
+      } else {
+        const cObj = COUNTRIES.find(c => c[0] === state.country) || ['IN', 'India'];
+        root.innerHTML = `
+          <h1 style="margin:0 0 14px;">${t.meTitle}</h1>
+          <div class="card reveal" style="display:flex; align-items:center; gap:14px;">
+            ${renderAvatarSvg(64)}
+            <div style="flex:1;">
+              <div style="font-size:19px; font-weight:900;">${state.nickname || 'Explorer'}</div>
+              <div style="font-size:13px; color:var(--muted);">${flagEmoji(state.country)} ${cObj[1]} · ${state.gender} · Age ${state.age ?? 24}</div>
+              <div class="num-tab" style="font-size:13.5px; font-weight:800; color:var(--violet); margin-top:3px;">Lv.${state.iqLevel} · ⚡ ${state.xp} XP · 🔥 ${state.streak}d · ❤️ ${state.hearts}/5</div>
+            </div>
+            <button class="pill" onclick="openSubView('avatar')">Edit 3D Look</button>
+          </div>
+          <div class="card reveal">
+            <div style="font-weight:800; margin-bottom:8px;">Language = ${getLangDisplay(state.lang)}</div>
+            ${renderLangDropdown('me')}
+            <div style="height:12px;"></div>
+            <div style="font-weight:800; margin-bottom:8px;">Country = ${cObj[1]}</div>
+            ${renderCountryDropdown('me')}
+          </div>
+          <div class="card reveal" style="display:flex; flex-direction:column; gap:10px;">
+            <button class="btn-outline" onclick="startSoundTest()">🎧 Open Sound Cognitive Suite</button>
+            <button class="btn-outline" onclick="startCalibrationQuiz()">🎯 Re-run Multi-Domain IQ Calibration</button>
+            <button class="btn-outline" onclick="openSubView('avatar')">🎨 ${t.avatarTitle}</button>
+            <button class="btn-outline" onclick="openSubView('help')">💬 ${t.helpTitle}</button>
+            <button class="btn-outline" onclick="toggleTheme()">${state.dark ? '☀️ Switch to White Mode' : '🌙 Switch to Dark Mode'}</button>
+            <button class="btn-outline" onclick="toggleSound()">${state.sound ? '🔊 Sound On' : '🔇 Sound Off'}</button>
+            <button class="btn-outline" style="color:var(--rose-ink);" onclick="localStorage.removeItem(STORE_KEY); state={...defaultState}; render();">↺ Reset App Data</button>
+          </div>`;
+      }
+      setTimeout(setupScrollReveal, 20);
+    }
+
+    function submitAnswer() {
+      const q = session.items[session.idx];
+      const ok = q.type === 'hunt'
+        ? (session.huntPicked.size === q.ansCount && [...session.huntPicked].every(i => q.grid[i] === q.target))
+        : (session.selected === q.ans);
+      if (ok) {
+        sfxCorrect(); session.correct++; session.combo++; session.feedback = 'correct';
+        if (q.domainIdx !== undefined) {
+          state.fieldScores[q.domainIdx] = Math.min(99, state.fieldScores[q.domainIdx] + 3);
+          state.fieldDeltas[q.domainIdx] = Math.min(24, state.fieldDeltas[q.domainIdx] + 2);
+        }
+      } else {
+        sfxWrong(); session.combo = 0; session.feedback = 'wrong';
+        if (!session.isCalibration) {
+          state.hearts = Math.max(0, state.hearts - 1);
+          if (state.hearts < 5 && !state.heartAnchorMs) state.heartAnchorMs = Date.now();
+        }
+      }
+      render();
+    }
+
+    function nextQuestion() {
+      sfxTap();
+      session.feedback = null; session.selected = null; session.huntPicked = new Set(); session.showHint = false;
+      if (!session.isCalibration && state.hearts <= 0) { session.outOfHearts = true; render(); return; }
+      if (session.idx < session.items.length - 1) {
+        session.idx++; triggerItemMedia();
+      } else {
+        session.done = true;
+        if (session.isCalibration) {
+          const ratio = session.correct / session.items.length;
+          state.iqLevel = Math.max(1, Math.min(5, 1 + Math.round(ratio * 4)));
+          state.xp += 35 + session.correct * 10; state.hearts = 5;
+          sfxWin(); launchConfetti();
+        } else if (session.isSoundSuite) {
+          state.xp += 30 + session.correct * 8;
+          state.fieldScores[8] = Math.min(99, state.fieldScores[8] + session.correct * 2);
+          sfxWin(); launchConfetti();
+        } else {
+          state.sessions++; state.xp += 25 + session.correct * 5;
+          state.testTimestamps.push(Date.now());
+          if (state.sessions % 5 === 0 && state.hearts < 5) { state.hearts = Math.min(5, state.hearts + 1); if (state.hearts >= 5) state.heartAnchorMs = null; }
+          if (session.correct / session.items.length >= 0.7) { sfxWin(); launchConfetti(); }
+        }
+      }
+      render();
+    }
+
+    saveState();
+    render();
+    setTimeout(() => { const sp = document.getElementById('splash'); if (sp) { sp.style.opacity = '0'; setTimeout(() => { sp.style.display = 'none'; }, 400); } }, 650);
+  </script>
+</body>
+</html>

@@ -1,8 +1,68 @@
 import 'dart:async';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../constants/brand_tokens.dart';
 import '../constants/motion_tokens.dart';
 import '../theme/app_theme.dart';
+
+/// Soft, natural bouncing scroll physics across touch, mouse, and trackpad.
+class KnowBouncingScrollBehavior extends MaterialScrollBehavior {
+  const KnowBouncingScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => const {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.stylus,
+        PointerDeviceKind.trackpad,
+      };
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+}
+
+/// Gentle continuous vertical float animation for active Duolingo-style START badges & nodes.
+class KnowFloatingPulse extends StatefulWidget {
+  final Widget child;
+  final double distance;
+
+  const KnowFloatingPulse({
+    super.key,
+    required this.child,
+    this.distance = 4.0,
+  });
+
+  @override
+  State<KnowFloatingPulse> createState() => _KnowFloatingPulseState();
+}
+
+class _KnowFloatingPulseState extends State<KnowFloatingPulse>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (KnowMotionTokens.isReduced(context)) return widget.child;
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (_, child) {
+        final dy = -widget.distance * Curves.easeInOut.transform(_ctrl.value);
+        return Transform.translate(offset: Offset(0, dy), child: child);
+      },
+      child: widget.child,
+    );
+  }
+}
 
 /// Smoothly counts an integer value toward [value] using GPU-friendly interpolation.
 class KnowAnimatedCounter extends StatelessWidget {
@@ -185,6 +245,7 @@ class _CheckmarkPainter extends CustomPainter {
 class KnowEntrance extends StatefulWidget {
   final Widget child;
   final Duration delay;
+  final int? delayMs;
   final Duration duration;
   final double offsetY;
 
@@ -192,6 +253,7 @@ class KnowEntrance extends StatefulWidget {
     super.key,
     required this.child,
     this.delay = Duration.zero,
+    this.delayMs,
     this.duration = KnowMotionTokens.card,
     this.offsetY = 8.0,
   });
@@ -207,12 +269,15 @@ class _KnowEntranceState extends State<KnowEntrance> {
   @override
   void initState() {
     super.initState();
-    if (widget.delay == Duration.zero) {
+    final effectiveDelay = widget.delayMs != null
+        ? Duration(milliseconds: widget.delayMs!)
+        : widget.delay;
+    if (effectiveDelay == Duration.zero) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) setState(() => _visible = true);
       });
     } else {
-      _timer = Timer(widget.delay, () {
+      _timer = Timer(effectiveDelay, () {
         if (mounted) setState(() => _visible = true);
       });
     }

@@ -117,7 +117,10 @@ class _StoryDialogState extends State<_StoryDialog> {
               key: card,
               child: Container(
                 padding: const EdgeInsets.all(22),
-                color: const Color(0xff452b65),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E0B5C),
+                  borderRadius: BorderRadius.circular(18),
+                ),
                 child: DefaultTextStyle(
                   style: const TextStyle(color: Colors.white, fontSize: 16),
                   child: Column(
@@ -125,11 +128,16 @@ class _StoryDialogState extends State<_StoryDialog> {
                     children: [
                       Row(
                         children: [
+                          const KnowLogo(
+                            size: 42,
+                            variant: KnowLogoVariant.iconOnly,
+                          ),
+                          const SizedBox(width: 10),
                           KnowAvatar(
                             config: state.avatarConfig,
                             displayName: state.userName ?? 'Explorer',
                             photoBase64: state.activePhotoBase64,
-                            size: 48,
+                            size: 40,
                           ),
                           const Spacer(),
                           const Text(
@@ -138,21 +146,26 @@ class _StoryDialogState extends State<_StoryDialog> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 18),
                       Text(widget.activity),
                       const SizedBox(height: 8),
                       Text(
                         widget.result,
                         style: const TextStyle(
-                          color: Color(0xffffdc9a),
+                          color: Color(0xFFCEF818),
                           fontSize: 29,
                           height: 1.1,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 18),
                       Text(
                         '${state.totalXp} points   •   ${state.streakDays}-day streak',
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'No answers, name or age shown',
+                        style: TextStyle(color: Color(0xFFC5B9EC), fontSize: 12),
                       ),
                     ],
                   ),
@@ -161,13 +174,52 @@ class _StoryDialogState extends State<_StoryDialog> {
             ),
             const SizedBox(height: 14),
             const Text(
-              'Choose an installed app, or save the card for WhatsApp, Instagram, Facebook, LinkedIn or X.',
+              'Share directly to your favorite social network:',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final net in const [
+                  (name: 'WhatsApp', icon: Icons.chat_rounded),
+                  (name: 'Instagram', icon: Icons.camera_alt_outlined),
+                  (name: 'Facebook', icon: Icons.thumb_up_alt_outlined),
+                  (name: 'LinkedIn', icon: Icons.work_outline_rounded),
+                  (name: 'X', icon: Icons.alternate_email_rounded),
+                  (name: 'YouTube', icon: Icons.play_circle_outline_rounded),
+                  (name: 'Telegram', icon: Icons.send_rounded),
+                  (name: 'Threads', icon: Icons.forum_outlined),
+                  (name: 'Reddit', icon: Icons.reddit_rounded),
+                  (name: 'Discord', icon: Icons.headset_mic_outlined),
+                ])
+                  ActionChip(
+                    avatar: Icon(net.icon, size: 16),
+                    label: Text(net.name),
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            try {
+                              await Clipboard.setData(
+                                ClipboardData(
+                                  text: '$caption #KnowIQ #${net.name}',
+                                ),
+                              );
+                            } catch (_) {}
+                            status =
+                                'Caption copied for ${net.name} — choose ${net.name} in the share sheet.';
+                            if (mounted) setState(() {});
+                            await export(false);
+                          },
+                  ),
+              ],
             ),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: busy ? null : () => export(false),
               icon: const Icon(Icons.ios_share),
-              label: const Text('Share image'),
+              label: const Text('Share achievement card'),
             ),
             Wrap(
               spacing: 4,

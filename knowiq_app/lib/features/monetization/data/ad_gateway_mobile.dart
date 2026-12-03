@@ -20,6 +20,9 @@ class AdMobGateway implements AdGateway {
   bool _sdkInitialized = false;
   bool _allowBanner = false;
   bool _allowRewarded = false;
+  bool _contextualOnly = true;
+
+  AdRequest get _adRequest => AdRequest(nonPersonalizedAds: _contextualOnly);
 
   static const String _prodAndroidRewarded =
       String.fromEnvironment('ADMOB_ANDROID_REWARDED');
@@ -57,38 +60,27 @@ class AdMobGateway implements AdGateway {
     AgeBand band, {
     required bool isPremium,
   }) async {
-    _allowBanner = !isPremium && !band.isMinor;
-    _allowRewarded = !isPremium && !band.isMinor && !band.isChildOrUnknown;
-
-    if (band.isChildOrUnknown) {
-      _disposeBanner();
-      _disposeRewarded();
-      await MobileAds.instance.updateRequestConfiguration(
-        RequestConfiguration(
-          ageRestrictedTreatment: AgeRestrictedTreatment.child,
-          maxAdContentRating: MaxAdContentRating.g,
-        ),
-      );
-      return;
-    }
-
     if (isPremium) {
+      _allowBanner = false;
+      _allowRewarded = false;
       _disposeBanner();
       _disposeRewarded();
       return;
     }
 
-    if (!_allowRewarded) {
-      _disposeRewarded();
-    }
+    // Section 15.2: Child-safe contextual ads for all non-Plus age groups.
+    _allowBanner = true;
+    _allowRewarded = true;
+    _contextualOnly = true; // Contextual by default for all ages; strict for <18
 
     await MobileAds.instance.updateRequestConfiguration(
       RequestConfiguration(
-        ageRestrictedTreatment: band.isMinor
-            ? AgeRestrictedTreatment.teen
-            : AgeRestrictedTreatment.unspecified,
-        maxAdContentRating:
-            band.isMinor ? MaxAdContentRating.pg : MaxAdContentRating.t,
+        ageRestrictedTreatment: band.isChildOrUnknown
+            ? AgeRestrictedTreatment.child
+            : band.isMinor
+                ? AgeRestrictedTreatment.teen
+                : AgeRestrictedTreatment.unspecified,
+        maxAdContentRating: MaxAdContentRating.g,
       ),
     );
 
@@ -101,16 +93,16 @@ class AdMobGateway implements AdGateway {
       params,
       () async {
         try {
-          if (await ConsentInformation.instance.isConsentFormAvailable()) {
+          if (!band.isChildOrUnknown &&
+              await ConsentInformation.instance.isConsentFormAvailable()) {
             await _loadAndShowConsentFormIfRequired();
           }
-          if (await ConsentInformation.instance.canRequestAds() &&
-              !_sdkInitialized) {
+          final allowed = band.isChildOrUnknown ||
+              await ConsentInformation.instance.canRequestAds();
+          if (allowed && !_sdkInitialized) {
             await MobileAds.instance.initialize();
             _sdkInitialized = true;
-            if (!band.isMinor) {
-              _preloadRewarded();
-            }
+            _preloadRewarded();
           }
         } finally {
           if (!completer.isCompleted) completer.complete();
@@ -140,7 +132,7 @@ class AdMobGateway implements AdGateway {
     if (!_sdkInitialized) return;
     RewardedAd.load(
       adUnitId: _rewardedUnitId,
-      request: const AdRequest(),
+      request: _adRequest,
       rewardedAdLoadCallback: RewardedAdLoadCallback(
         onAdLoaded: (ad) => _cachedRewarded = ad,
         onAdFailedToLoad: (_) => _cachedRewarded = null,
@@ -155,7 +147,7 @@ class AdMobGateway implements AdGateway {
       final ad = BannerAd(
         adUnitId: _bannerUnitId,
         size: AdSize.banner,
-        request: const AdRequest(),
+        request: _adRequest,
         listener: BannerAdListener(
           onAdLoaded: (_) {
             _bannerLoaded = true;
