@@ -731,8 +731,14 @@ class _AiBrainCoachScreenState extends ConsumerState<AiBrainCoachScreen> {
       final lower = prompt.toLowerCase();
       String reply;
       if (item != null && (lower.contains('why') || lower.contains('mistake') || lower.contains('explain'))) {
+        final correctLabel = item.options
+            .firstWhere(
+              (o) => o.id == item.correctId,
+              orElse: () => QuestionOption(id: item.correctId, label: item.correctId),
+            )
+            .label;
         reply =
-            'Step-by-step solution: ${item.explanation}\n\nCorrect choice: ${item.correctOption.label}';
+            'Step-by-step solution: ${item.explanation}\n\nCorrect choice: $correctLabel';
       } else if (item != null && (lower.contains('simpler') || lower.contains('hint'))) {
         reply = 'Hint for this puzzle: ${item.hint}';
       } else if (lower.contains('simpler')) {
