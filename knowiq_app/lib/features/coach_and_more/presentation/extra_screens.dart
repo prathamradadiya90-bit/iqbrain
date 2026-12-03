@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/seeded_rng.dart';
 import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
+import '../../../core/widgets/know_motion.dart';
 import '../../../core/widgets/quo_companion.dart';
 import '../../app_state/app_controller.dart';
 import '../../cognitive_engine/domain/cognitive_field.dart';
@@ -89,6 +90,13 @@ class NotificationsCenterScreen extends ConsumerWidget {
               const SizedBox(height: 20),
               const KnowSectionHeader(label: 'Inbox'),
               const SizedBox(height: 10),
+              if (state.dynamicNotifications.isEmpty)
+                const KnowEmptyState(
+                  icon: Icons.notifications_none_rounded,
+                  title: 'All caught up',
+                  subtitle:
+                      'Your gentle reminders and streak updates will appear here.',
+                ),
               for (final item in state.dynamicNotifications) ...[
                 KnowSurfaceCard(
                   color: item.unread ? c.primarySoft : c.surface,

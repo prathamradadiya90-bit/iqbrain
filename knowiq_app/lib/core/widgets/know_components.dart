@@ -2,7 +2,9 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../constants/brand_tokens.dart';
+import '../constants/motion_tokens.dart';
 import '../theme/app_theme.dart';
+import 'know_motion.dart';
 
 /// Responsive screen-class helper supporting 320px compact mobile through 1920px+ desktop.
 abstract final class KnowLayout {
@@ -54,9 +56,9 @@ class _KnowInteractiveSurfaceState extends State<KnowInteractiveSurface> {
   @override
   Widget build(BuildContext context) {
     final c = context.kc;
-    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final reduceMotion = KnowMotionTokens.isReduced(context);
     final interactive = widget.onTap != null;
-    final scale = (_pressed && interactive && !reduceMotion) ? 0.985 : 1.0;
+    final scale = (_pressed && interactive && !reduceMotion) ? 0.97 : 1.0;
 
     final effectiveBg = _hovered && interactive
         ? (widget.hoverColor ?? c.surfaceSubtle)
@@ -64,8 +66,8 @@ class _KnowInteractiveSurfaceState extends State<KnowInteractiveSurface> {
 
     Widget content = AnimatedScale(
       scale: scale,
-      duration: const Duration(milliseconds: 110),
-      curve: Curves.easeOutCubic,
+      duration: KnowMotionTokens.duration(context, KnowMotionTokens.button),
+      curve: KnowMotionTokens.easeOut,
       child: Material(
         color: effectiveBg,
         elevation: 0,
@@ -190,11 +192,13 @@ class KnowSectionHeader extends StatelessWidget {
   }
 }
 
-/// Primary action button with crisp architectural form, focus ring, and loading state.
+/// Primary action button with crisp architectural form, focus ring, loading, and success state.
 class KnowPrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final bool isLoading;
+  final bool isSuccess;
+  final String? successLabel;
   final IconData? icon;
 
   const KnowPrimaryButton({
@@ -202,62 +206,101 @@ class KnowPrimaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.isLoading = false,
+    this.isSuccess = false,
+    this.successLabel,
     this.icon,
   });
 
   @override
   Widget build(BuildContext context) {
     final c = context.kc;
-    final enabled = onPressed != null && !isLoading;
+    final enabled = onPressed != null && !isLoading && !isSuccess;
     final onPrimary = Theme.of(context).colorScheme.onPrimary;
-    final lipColor = Color.lerp(c.primary, Colors.black, 0.25)!;
+    final baseColor = isSuccess ? c.emerald : c.primary;
+    final lipColor = Color.lerp(baseColor, Colors.black, 0.25)!;
+
+    Widget inner;
+    if (isLoading) {
+      inner = SizedBox(
+        key: const ValueKey('btn_loading'),
+        width: 20,
+        height: 20,
+        child: CircularProgressIndicator(
+          strokeWidth: 2.2,
+          color: onPrimary,
+        ),
+      );
+    } else if (isSuccess) {
+      inner = Row(
+        key: const ValueKey('btn_success'),
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          KnowAnimatedCheckmark(size: 20, color: onPrimary, strokeWidth: 2.4),
+          if (successLabel != null) ...[
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                successLabel!,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: onPrimary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ],
+      );
+    } else {
+      inner = Row(
+        key: ValueKey('btn_idle_$label'),
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 20, color: onPrimary),
+            const SizedBox(width: 8),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: onPrimary,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
 
     return Container(
       decoration: BoxDecoration(
-        color: enabled ? lipColor : Colors.transparent,
+        color: (enabled || isSuccess) ? lipColor : Colors.transparent,
         borderRadius: BorderRadius.circular(BrandTokens.radiusMd + 2),
       ),
-      padding: EdgeInsets.only(bottom: enabled ? 3.5 : 0),
+      padding: EdgeInsets.only(bottom: (enabled || isSuccess) ? 3.5 : 0),
       child: KnowInteractiveSurface(
         onTap: enabled ? onPressed : null,
-        color: enabled ? c.primary : c.primary.withValues(alpha: 0.42),
-        hoverColor: Color.lerp(c.primary, Colors.white, 0.08),
+        color: (enabled || isSuccess)
+            ? baseColor
+            : baseColor.withValues(alpha: 0.42),
+        hoverColor: Color.lerp(baseColor, Colors.white, 0.08),
         border: Border.all(color: Colors.transparent),
         borderRadius: BorderRadius.circular(BrandTokens.radiusMd + 2),
         child: SizedBox(
           width: double.infinity,
           height: 52,
           child: Center(
-            child: isLoading
-                ? SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      color: onPrimary,
-                    ),
-                  )
-                : Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (icon != null) ...[
-                        Icon(icon, size: 20, color: onPrimary),
-                        const SizedBox(width: 8),
-                      ],
-                      Flexible(
-                        child: Text(
-                          label,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: onPrimary,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+            child: AnimatedSwitcher(
+              duration:
+                  KnowMotionTokens.duration(context, KnowMotionTokens.instant),
+              child: inner,
+            ),
           ),
         ),
       ),
@@ -520,18 +563,19 @@ Future<T?> showKnowDialog<T>({
   required WidgetBuilder builder,
   bool barrierDismissible = true,
 }) {
-  final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+  final reduceMotion = KnowMotionTokens.isReduced(context);
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.black54,
     transitionDuration:
-        reduceMotion ? Duration.zero : const Duration(milliseconds: 190),
+        reduceMotion ? Duration.zero : KnowMotionTokens.modal,
     pageBuilder: (ctx, _, _) => builder(ctx),
     transitionBuilder: (_, anim, _, child) {
       if (reduceMotion) return child;
-      final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
+      final curved =
+          CurvedAnimation(parent: anim, curve: KnowMotionTokens.easeOut);
       return FadeTransition(
         opacity: curved,
         child: ScaleTransition(

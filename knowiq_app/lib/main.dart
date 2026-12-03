@@ -41,6 +41,15 @@ class KnowIQApp extends ConsumerWidget {
         ageTier: state.ageTier,
       ),
       themeMode: state.darkMode ? ThemeMode.dark : ThemeMode.light,
+      builder: (ctx, child) {
+        final mq = MediaQuery.of(ctx);
+        return MediaQuery(
+          data: mq.copyWith(
+            disableAnimations: state.reducedMotion || mq.disableAnimations,
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       home: _RootRouter(state: state),
     );
   }

@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/sound_fx_service.dart';
 import '../../../core/widgets/confetti_burst.dart';
 import '../../../core/widgets/know_components.dart';
+import '../../../core/widgets/know_motion.dart';
 import '../../../core/widgets/quo_companion.dart';
 import '../../app_state/app_controller.dart';
 import '../../coach_and_more/presentation/extra_screens.dart';
@@ -402,15 +403,11 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                   icon: const Icon(Icons.close_rounded),
                                 ),
                               Expanded(
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: LinearProgressIndicator(
-                                    value: progress,
-                                    minHeight: 8,
-                                    backgroundColor: c.primarySoft,
-                                    valueColor:
-                                        AlwaysStoppedAnimation(c.primary),
-                                  ),
+                                child: KnowAnimatedProgressBar(
+                                  value: progress,
+                                  height: 8,
+                                  backgroundColor: c.primarySoft,
+                                  color: c.primary,
                                 ),
                               ),
                               const SizedBox(width: 10),
@@ -1054,13 +1051,19 @@ class _FeedbackSheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(
-                  isCorrect
-                      ? Icons.check_circle_rounded
-                      : Icons.lightbulb_circle_rounded,
-                  color: isCorrect ? c.emerald : c.primary,
-                  size: 28,
-                ),
+                if (isCorrect)
+                  KnowAnimatedCheckmark(
+                    size: 28,
+                    color: c.emerald,
+                    showRing: true,
+                    strokeWidth: 2.6,
+                  )
+                else
+                  Icon(
+                    Icons.lightbulb_circle_rounded,
+                    color: c.primary,
+                    size: 28,
+                  ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -1127,10 +1130,24 @@ class _SessionSummaryScreen extends ConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      QuoMascot(
-                        mood: QuoMood.celebrate,
-                        size: 76,
-                        accessory: state.selectedQuoAccessory,
+                      KnowEntrance(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            QuoMascot(
+                              mood: QuoMood.celebrate,
+                              size: 76,
+                              accessory: state.selectedQuoAccessory,
+                            ),
+                            const SizedBox(height: 10),
+                            KnowAnimatedCheckmark(
+                              size: 32,
+                              color: c.emerald,
+                              showRing: true,
+                              strokeWidth: 2.6,
+                            ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 12),
                       if (state.recentTierUps.isNotEmpty) ...[

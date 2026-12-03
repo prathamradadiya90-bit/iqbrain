@@ -6,6 +6,7 @@ import '../../../core/constants/brand_tokens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
+import '../../../core/widgets/know_motion.dart';
 import '../../../core/widgets/quo_companion.dart';
 import '../../app_state/app_controller.dart';
 import '../../growth/presentation/success_story.dart';
@@ -108,15 +109,12 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
                             ),
                           ),
                           const SizedBox(height: 10),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(999),
-                            child: LinearProgressIndicator(
-                              value: state.levelProgress,
-                              minHeight: 8,
-                              backgroundColor:
-                                  Colors.white.withValues(alpha: 0.2),
-                              color: c.secondary,
-                            ),
+                          KnowAnimatedProgressBar(
+                            value: state.levelProgress,
+                            height: 8,
+                            backgroundColor:
+                                Colors.white.withValues(alpha: 0.2),
+                            color: c.secondary,
                           ),
                         ],
                       ),
@@ -213,12 +211,17 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
                           dense: true,
-                          leading: Icon(
-                            q.done
-                                ? Icons.check_circle_rounded
-                                : Icons.radio_button_unchecked_rounded,
-                            color: q.done ? c.emerald : c.textSecondary,
-                          ),
+                          leading: q.done
+                              ? KnowAnimatedCheckmark(
+                                  size: 22,
+                                  color: c.emerald,
+                                  showRing: true,
+                                  strokeWidth: 2.2,
+                                )
+                              : Icon(
+                                  Icons.radio_button_unchecked_rounded,
+                                  color: c.textSecondary,
+                                ),
                           title: Text(
                             q.title,
                             style: theme.textTheme.bodyLarge?.copyWith(

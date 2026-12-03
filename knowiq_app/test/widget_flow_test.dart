@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:knowiq_app/core/widgets/know_components.dart';
+import 'package:knowiq_app/core/widgets/know_motion.dart';
 import 'package:knowiq_app/features/app_state/app_controller.dart';
 import 'package:knowiq_app/features/monetization/data/ad_consent_service.dart';
 import 'package:knowiq_app/features/session/presentation/question_canvas_screen.dart';
@@ -351,5 +353,41 @@ void main() {
     await tester.tap(find.text('Resume (2/10)'));
     await tester.pumpAndSettle();
     expect(find.text('2/10'), findsOneWidget);
+  });
+
+  testWidgets('Motion components & Reduced Motion render cleanly',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: Scaffold(
+            body: Column(
+              children: [
+                KnowAnimatedCounter(value: 42, suffix: ' XP'),
+                KnowAnimatedProgressBar(value: 0.5),
+                KnowAnimatedCheckmark(showRing: true),
+                KnowEmptyState(
+                  icon: Icons.inbox_rounded,
+                  title: 'All caught up',
+                  subtitle: 'Nothing pending right now.',
+                ),
+                KnowPrimaryButton(
+                  label: 'Save',
+                  isSuccess: true,
+                  successLabel: 'Saved!',
+                  onPressed: null,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('42 XP'), findsOneWidget);
+    expect(find.text('All caught up'), findsOneWidget);
+    expect(find.text('Saved!'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

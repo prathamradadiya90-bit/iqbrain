@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/seeded_rng.dart';
 import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
+import '../../../core/widgets/know_motion.dart';
 import '../../../core/widgets/quo_companion.dart';
 import '../../app_state/app_controller.dart';
 import '../../coach_and_more/presentation/extra_screens.dart';
@@ -39,7 +40,7 @@ class HomeScreen extends ConsumerWidget {
       final paused = state.pausedWorkout;
       if (paused != null && paused.items.isNotEmpty) {
         Navigator.of(context).push(
-          MaterialPageRoute(
+          KnowPageRoute(
             builder: (_) => QuestionCanvasScreen(
               items: paused.items,
               isBaseline: false,
@@ -150,7 +151,7 @@ class HomeScreen extends ConsumerWidget {
             IconButton(
               tooltip: 'Notifications',
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
+                KnowPageRoute(
                   builder: (_) => const NotificationsCenterScreen(),
                 ),
               ),
@@ -288,15 +289,11 @@ class HomeScreen extends ConsumerWidget {
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: (state.goalProgressCount / state.dailyGoal)
-                        .clamp(0.0, 1.0),
-                    minHeight: 7,
-                    backgroundColor: c.surfaceSubtle,
-                    color: c.emerald,
-                  ),
+                KnowAnimatedProgressBar(
+                  value: (state.goalProgressCount / state.dailyGoal)
+                      .clamp(0.0, 1.0),
+                  height: 7,
+                  color: c.emerald,
                 ),
               ],
             ),
@@ -347,7 +344,7 @@ class HomeScreen extends ConsumerWidget {
       onTap: () {
         final items = ref.read(itemRepositoryProvider).buildDailyMystery(now);
         Navigator.of(context).push(
-          MaterialPageRoute(
+          KnowPageRoute(
             builder: (_) => QuestionCanvasScreen(
               items: items,
               isBaseline: false,
