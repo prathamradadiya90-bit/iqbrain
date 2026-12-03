@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/brand_tokens.dart';
 import '../../../core/theme/app_theme.dart';
@@ -9,6 +8,7 @@ import '../../app_state/app_controller.dart';
 import '../../cognitive_engine/domain/cognitive_field.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
 import '../../session/presentation/question_canvas_screen.dart';
+import 'success_story.dart';
 
 /// Clean, easy-to-read Progress screen without technical jargon.
 class GrowthScreen extends ConsumerStatefulWidget {
@@ -40,7 +40,6 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
     final cutoff = switch (_timeframe) {
       'Week' => now.subtract(const Duration(days: 7)),
       'Month' => now.subtract(const Duration(days: 30)),
-      '3M' => now.subtract(const Duration(days: 90)),
       _ => null,
     };
     final visibleTrends = cutoff == null
@@ -240,10 +239,11 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                       if (canShare)
                         IconButton.filledTonal(
                           tooltip: 'Share streak',
-                          onPressed: () => _openShareCard(
+                          onPressed: () => showSuccessStory(
                             context,
-                            state.streakDays,
-                            state.mysteryOutcomes,
+                            state,
+                            result: '${state.streakDays}-day streak',
+                            activity: 'Consistency Milestone',
                           ),
                           icon: const Icon(Icons.ios_share_rounded),
                         ),
@@ -304,122 +304,6 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
             ),
           );
         },
-      ),
-    );
-  }
-
-  void _openShareCard(
-    BuildContext context,
-    int streakDays,
-    List<bool> mysteryOutcomes,
-  ) {
-    final c = context.kc;
-    final grid = mysteryOutcomes.isNotEmpty
-        ? mysteryOutcomes
-        : const [true, true, false, true, true, true, true, true];
-    showKnowDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('$streakDays-day streak!',
-                    style: Theme.of(ctx).textTheme.headlineMedium),
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: c.heroBackground,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        'KnowIQ?',
-                        style: TextStyle(
-                          color: c.heroForeground,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '$streakDays',
-                        style: TextStyle(
-                          color: c.amber,
-                          fontSize: 44,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        'days of brain puzzles',
-                        style: TextStyle(
-                          color: c.heroForeground,
-                          fontSize: 15,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        alignment: WrapAlignment.center,
-                        children: grid
-                            .map(
-                              (ok) => Container(
-                                width: 20,
-                                height: 20,
-                                decoration: BoxDecoration(
-                                  color: ok ? c.emerald : c.amber,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                              ),
-                            )
-                            .toList(),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () => Navigator.of(ctx).pop(),
-                      child: const Text(BrandTokens.neutralDismissLabel),
-                    ),
-                    FilledButton.icon(
-                      onPressed: () async {
-                        final squares =
-                            grid.map((ok) => ok ? '🟩' : '🟨').join();
-                        final shareSummary =
-                            'KnowIQ? • $streakDays-day streak • $squares';
-                        await Clipboard.setData(
-                          ClipboardData(text: shareSummary),
-                        );
-                        if (ctx.mounted) Navigator.of(ctx).pop();
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Copied to clipboard!'),
-                            ),
-                          );
-                        }
-                      },
-                      icon: const Icon(Icons.copy_rounded, size: 18),
-                      label: const Text('Copy'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

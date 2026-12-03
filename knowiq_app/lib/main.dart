@@ -79,9 +79,6 @@ class _RootRouter extends StatelessWidget {
     if (!state.hasCompletedOnboarding) {
       return const AgeGateScreen();
     }
-    if (!state.hasCompletedBaseline) {
-      return const BaselineIntroAndResultScreen();
-    }
     return const MainTabShell();
   }
 }

@@ -320,6 +320,9 @@ void main() {
       expect(restored.mistakesQueue.length, 1);
       expect(restored.mistakesQueue.first.item.itemId, missedSpatial.itemId);
       expect(restored.sessionsCompletedToday, 1);
+      expect(restored.dailyQuests.length, 3);
+      expect(restored.dynamicNotifications.any((n) => n.id == 'dyn_retry'), isTrue);
+      expect(restored.recommendedField, isA<CognitiveField>());
 
       // Resolve mistake item -> queue clears
       c2

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/widgets/know_brand_widgets.dart';
+import '../../core/widgets/quo_companion.dart';
 import '../cognitive_engine/domain/cognitive_field.dart';
 import '../cognitive_engine/domain/irt_engine.dart';
 import '../cognitive_engine/domain/question_item.dart';
@@ -112,6 +113,8 @@ class AchievementBadge {
   final String subtitle;
   final bool unlocked;
   final String category;
+  final double progress;
+  final String progressLabel;
 
   const AchievementBadge({
     required this.id,
@@ -119,6 +122,8 @@ class AchievementBadge {
     required this.subtitle,
     required this.unlocked,
     this.category = 'Milestone',
+    this.progress = 0.0,
+    this.progressLabel = '',
   });
 }
 
@@ -202,6 +207,8 @@ class AppState {
   final String photoBase64;
   final String cartoonPhotoBase64;
   final bool preferCartoonPhoto;
+  final QuoAccessory selectedQuoAccessory;
+  final List<String> recentTierUps;
 
   const AppState({
     this.isHydrated = false,
@@ -227,6 +234,8 @@ class AppState {
     this.photoBase64 = '',
     this.cartoonPhotoBase64 = '',
     this.preferCartoonPhoto = true,
+    this.selectedQuoAccessory = QuoAccessory.none,
+    this.recentTierUps = const [],
     this.interests = const ['Logic & Puzzles', 'Pattern Recognition', 'Memory Boost'],
     this.learningPreference = 'Mixed Challenges',
     this.remindersEnabled = true,
@@ -303,6 +312,7 @@ class AppState {
 
   List<AchievementBadge> get achievements {
     final explored = exploredSkillCount;
+    final totalFields = CognitiveField.values.length;
     return [
       AchievementBadge(
         id: 'first_session',
@@ -310,6 +320,8 @@ class AppState {
         subtitle: 'Finish your first brain workout',
         unlocked: sessionsCompleted >= 1,
         category: 'Starter',
+        progress: sessionsCompleted >= 1 ? 1.0 : 0.0,
+        progressLabel: '${sessionsCompleted.clamp(0, 1)} / 1',
       ),
       AchievementBadge(
         id: 'mystery_solver',
@@ -317,6 +329,8 @@ class AppState {
         subtitle: 'Finish a Daily Mystery',
         unlocked: dailyMysteryCompleted,
         category: 'Curiosity',
+        progress: dailyMysteryCompleted ? 1.0 : 0.0,
+        progressLabel: dailyMysteryCompleted ? '1 / 1' : '0 / 1',
       ),
       AchievementBadge(
         id: 'streak_7',
@@ -324,13 +338,17 @@ class AppState {
         subtitle: 'Practice 7 days in a row',
         unlocked: streakDays >= 7,
         category: 'Consistency',
+        progress: (streakDays / 7).clamp(0.0, 1.0),
+        progressLabel: '${streakDays.clamp(0, 7)} / 7 days',
       ),
       AchievementBadge(
         id: 'all_12',
         title: 'All Skills Explorer',
-        subtitle: 'Try all cognitive skills ($explored of ${CognitiveField.values.length})',
-        unlocked: explored >= CognitiveField.values.length,
+        subtitle: 'Try all cognitive skills ($explored of $totalFields)',
+        unlocked: explored >= totalFields,
         category: 'Mastery',
+        progress: (explored / totalFields).clamp(0.0, 1.0),
+        progressLabel: '$explored / $totalFields',
       ),
       AchievementBadge(
         id: 'xp_100',
@@ -338,6 +356,8 @@ class AppState {
         subtitle: 'Earn 100 practice points',
         unlocked: totalXp >= 100,
         category: 'Growth',
+        progress: (totalXp / 100).clamp(0.0, 1.0),
+        progressLabel: '${totalXp.clamp(0, 100)} / 100 XP',
       ),
       AchievementBadge(
         id: 'xp_500',
@@ -345,8 +365,76 @@ class AppState {
         subtitle: 'Reach 400+ XP with steady practice',
         unlocked: totalXp >= 400,
         category: 'Growth',
+        progress: (totalXp / 400).clamp(0.0, 1.0),
+        progressLabel: '${totalXp.clamp(0, 400)} / 400 XP',
       ),
     ];
+  }
+
+  List<({String title, bool done, int bonusXp})> get dailyQuests => [
+        (
+          title: dailyGoal == 1
+              ? 'Finish 1 daily workout'
+              : 'Finish $dailyGoal workouts today',
+          done: goalProgressCount >= dailyGoal,
+          bonusXp: 25,
+        ),
+        (
+          title: 'Solve today\'s 4-riddle Daily Mystery',
+          done: dailyMysteryCompleted,
+          bonusXp: 15,
+        ),
+        (
+          title: mistakesQueue.isNotEmpty
+              ? 'Clear your retry queue (${mistakesQueue.length} waiting)'
+              : 'Keep your retry queue at zero',
+          done: sessionsCompleted > 0 && mistakesQueue.isEmpty,
+          bonusXp: 10,
+        ),
+      ];
+
+  CognitiveField get recommendedField {
+    final matching = CognitiveField.values.where((f) {
+      final text = '${f.title} ${f.shortName}'.toLowerCase();
+      return interests.any((tag) =>
+          text.contains(tag.split(' ').first.toLowerCase()));
+    }).toList();
+    final pool = matching.isNotEmpty ? matching : CognitiveField.values;
+    pool.sort((a, b) => (fieldEstimates[a]?.attemptCount ?? 0)
+        .compareTo(fieldEstimates[b]?.attemptCount ?? 0));
+    return pool.first;
+  }
+
+  List<AppNotificationItem> get dynamicNotifications {
+    final items = <AppNotificationItem>[
+      if (pausedWorkout != null)
+        AppNotificationItem(
+          id: 'dyn_paused',
+          title: 'Workout Paused',
+          body:
+              '${pausedWorkout!.title} saved at puzzle ${pausedWorkout!.questionIndex + 1}/${pausedWorkout!.items.length}.',
+          timeLabel: 'In progress',
+          unread: false,
+        ),
+      if (mistakesQueue.isNotEmpty)
+        AppNotificationItem(
+          id: 'dyn_retry',
+          title: '${mistakesQueue.length} Puzzles Ready to Retry',
+          body: 'A quick review turns missed puzzles into lasting mastery.',
+          timeLabel: 'Ready',
+          unread: false,
+        ),
+      if (!dailyMysteryCompleted)
+        AppNotificationItem(
+          id: 'dyn_mystery',
+          title: 'Daily Mystery Unlocked',
+          body: '4 free bonus riddles are waiting on Home today.',
+          timeLabel: 'Today',
+          unread: false,
+        ),
+      for (final n in notifications) n,
+    ];
+    return items;
   }
 
   IrtEstimate get overallEstimate {
@@ -402,6 +490,8 @@ class AppState {
     String? photoBase64,
     String? cartoonPhotoBase64,
     bool? preferCartoonPhoto,
+    QuoAccessory? selectedQuoAccessory,
+    List<String>? recentTierUps,
     List<String>? interests,
     String? learningPreference,
     bool? remindersEnabled,
@@ -460,6 +550,8 @@ class AppState {
       photoBase64: photoBase64 ?? this.photoBase64,
       cartoonPhotoBase64: cartoonPhotoBase64 ?? this.cartoonPhotoBase64,
       preferCartoonPhoto: preferCartoonPhoto ?? this.preferCartoonPhoto,
+      selectedQuoAccessory: selectedQuoAccessory ?? this.selectedQuoAccessory,
+      recentTierUps: recentTierUps ?? this.recentTierUps,
       interests: interests ?? this.interests,
       learningPreference: learningPreference ?? this.learningPreference,
       remindersEnabled: remindersEnabled ?? this.remindersEnabled,
@@ -713,6 +805,10 @@ class AppController extends Notifier<AppState> {
         photoBase64: map['photoBase64'] as String? ?? '',
         cartoonPhotoBase64: map['cartoonPhotoBase64'] as String? ?? '',
         preferCartoonPhoto: map['preferCartoonPhoto'] as bool? ?? true,
+        selectedQuoAccessory: QuoAccessory.values.firstWhere(
+          (a) => a.name == map['selectedQuoAccessory'],
+          orElse: () => QuoAccessory.none,
+        ),
         interests: savedInterests,
         learningPreference:
             map['learningPreference'] as String? ?? 'Mixed Challenges',
@@ -786,6 +882,7 @@ class AppController extends Notifier<AppState> {
         'photoBase64': state.photoBase64,
         'cartoonPhotoBase64': state.cartoonPhotoBase64,
         'preferCartoonPhoto': state.preferCartoonPhoto,
+        'selectedQuoAccessory': state.selectedQuoAccessory.name,
         'pausedQuestionIndex': state.pausedQuestionIndex,
         'pausedSessionTitle': state.pausedSessionTitle,
         if (state.pausedWorkout != null)
@@ -924,6 +1021,12 @@ class AppController extends Notifier<AppState> {
 
   void updateAvatarConfig(KnowAvatarConfig config) {
     state = state.copyWith(avatarConfig: config);
+    _persist();
+  }
+
+  void setQuoAccessory(QuoAccessory accessory) {
+    if (state.totalXp < accessory.requiredXp) return;
+    state = state.copyWith(selectedQuoAccessory: accessory);
     _persist();
   }
 
@@ -1172,6 +1275,7 @@ class AppController extends Notifier<AppState> {
 
     var correctTotal = 0;
     var itemTotal = 0;
+    final tierUps = <String>[];
 
     for (final entry in resultsByField.entries) {
       final field = entry.key;
@@ -1213,11 +1317,16 @@ class AppController extends Notifier<AppState> {
             break;
           }
         }
-        nextTiers[field] = IrtEngine.nextAdaptiveTier(
-          currentTier: nextTiers[field] ?? 2,
+        final prevTier = nextTiers[field] ?? 2;
+        final updatedTier = IrtEngine.nextAdaptiveTier(
+          currentTier: prevTier,
           recentWindow: trimmed,
           consecutiveWrong: consWrong,
         );
+        nextTiers[field] = updatedTier;
+        if (updatedTier > prevTier) {
+          tierUps.add('${field.shortName} Tier $updatedTier');
+        }
       }
     }
 
@@ -1273,7 +1382,7 @@ class AppController extends Notifier<AppState> {
     final newStreak = earnedToday ? rolled.streakDays + 1 : rolled.streakDays;
     final earnedFreeze = earnedToday &&
         newStreak > 0 &&
-        newStreak % 7 == 0 &&
+        (newStreak % 3 == 0 || newStreak % 7 == 0) &&
         rolled.streakFreezes < 2;
 
     final earnedXp = earnedPractice ? (25 + correctTotal * 5 + 10) : 0;
@@ -1326,6 +1435,7 @@ class AppController extends Notifier<AppState> {
       tryEconomy: economy,
       fieldEstimates: nextEstimates,
       fieldTiers: nextTiers,
+      recentTierUps: tierUps,
       recentWindows: nextWindows,
       exposureHistory: nextExposures,
       mistakesQueue: updatedMistakes,

@@ -84,7 +84,11 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
                 ),
                 child: Row(
                   children: [
-                    const QuoMascot(mood: QuoMood.celebrate, size: 64),
+                    QuoMascot(
+                      mood: QuoMood.celebrate,
+                      size: 64,
+                      accessory: state.selectedQuoAccessory,
+                    ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -197,6 +201,79 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
                 ),
               ),
               const SizedBox(height: 20),
+              const KnowSectionHeader(label: "Today's Mini-Quests"),
+              const SizedBox(height: 10),
+              KnowSurfaceCard(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < state.dailyQuests.length; i++) ...[
+                      Builder(builder: (_) {
+                        final q = state.dailyQuests[i];
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          leading: Icon(
+                            q.done
+                                ? Icons.check_circle_rounded
+                                : Icons.radio_button_unchecked_rounded,
+                            color: q.done ? c.emerald : c.textSecondary,
+                          ),
+                          title: Text(
+                            q.title,
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              decoration: q.done
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                            ),
+                          ),
+                          trailing: Chip(
+                            label: Text('+${q.bonusXp} XP'),
+                            backgroundColor:
+                                q.done ? c.emeraldSoft : c.surfaceSubtle,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        );
+                      }),
+                      if (i < state.dailyQuests.length - 1)
+                        const Divider(height: 1),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              const KnowSectionHeader(label: 'Quo Gear (Unlocked by XP)'),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: QuoAccessory.values.map((acc) {
+                  final unlocked = state.totalXp >= acc.requiredXp;
+                  final equipped = state.selectedQuoAccessory == acc;
+                  return ChoiceChip(
+                    avatar: Icon(
+                      unlocked
+                          ? (equipped
+                              ? Icons.check_circle_rounded
+                              : Icons.auto_awesome_rounded)
+                          : Icons.lock_outline_rounded,
+                      size: 16,
+                    ),
+                    label: Text(
+                      unlocked
+                          ? acc.label
+                          : '${acc.label} (${acc.requiredXp} XP)',
+                    ),
+                    selected: equipped,
+                    onSelected: unlocked
+                        ? (_) => ref
+                            .read(appControllerProvider.notifier)
+                            .setQuoAccessory(acc)
+                        : null,
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 20),
               const KnowSectionHeader(label: 'Achievement Badges'),
               const SizedBox(height: 10),
               LayoutBuilder(
@@ -275,6 +352,18 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
                                   overflow: TextOverflow.ellipsis,
                                   style: theme.textTheme.bodyMedium,
                                 ),
+                                if (!b.unlocked && b.progressLabel.isNotEmpty) ...[
+                                  const SizedBox(height: 6),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(999),
+                                    child: LinearProgressIndicator(
+                                      value: b.progress,
+                                      minHeight: 5,
+                                      backgroundColor: c.surfaceSubtle,
+                                      color: c.primary,
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ],

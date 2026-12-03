@@ -9,6 +9,7 @@ import '../../../core/widgets/quo_companion.dart';
 import '../../app_state/app_controller.dart';
 import '../../coach_and_more/presentation/extra_screens.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
+import '../../onboarding/presentation/age_gate_screen.dart';
 import '../../session/presentation/question_canvas_screen.dart';
 
 /// KnowIQ? Home Dashboard — clear 2-second hierarchy, Quo insights, personal identity, and calm focus.
@@ -202,13 +203,29 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                '~1–3 min',
-                style: TextStyle(
-                  color: c.heroForeground.withValues(alpha: 0.85),
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (hasPaused)
+                    TextButton(
+                      onPressed: () => ref
+                          .read(appControllerProvider.notifier)
+                          .clearPausedWorkout(),
+                      style: TextButton.styleFrom(
+                        foregroundColor: c.heroForeground.withValues(alpha: 0.85),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      child: const Text('Start fresh'),
+                    ),
+                  Text(
+                    '~1–3 min',
+                    style: TextStyle(
+                      color: c.heroForeground.withValues(alpha: 0.85),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -380,10 +397,10 @@ class HomeScreen extends ConsumerWidget {
       ),
     );
 
-    final reviewCard = KnowSurfaceCard(
-      onTap: state.mistakesQueue.isEmpty
-          ? null
-          : () {
+    final reviewCard = state.mistakesQueue.isEmpty
+        ? null
+        : KnowSurfaceCard(
+            onTap: () {
               final items =
                   state.mistakesQueue.take(5).map((m) => m.item).toList();
               Navigator.of(context).push(
@@ -399,40 +416,69 @@ class HomeScreen extends ConsumerWidget {
                 ),
               );
             },
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: c.primarySoft,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(Icons.replay_rounded, color: c.primary),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.all(16),
+            child: Row(
               children: [
-                Text('Practice Missed Puzzles',
-                    style: theme.textTheme.titleMedium),
-                const SizedBox(height: 2),
-                Text(
-                  state.mistakesQueue.isEmpty
-                      ? 'All caught up'
-                      : '${state.mistakesQueue.length} puzzles ready to retry',
-                  style: theme.textTheme.bodyMedium,
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: c.primarySoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(Icons.replay_rounded, color: c.primary),
                 ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Practice Missed Puzzles',
+                          style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${state.mistakesQueue.length} puzzles ready to retry',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: c.textSecondary),
               ],
             ),
-          ),
-          if (state.mistakesQueue.isNotEmpty)
-            Icon(Icons.chevron_right_rounded, color: c.textSecondary),
-        ],
-      ),
-    );
+          );
+
+    final baselineCard = state.hasCompletedBaseline
+        ? null
+        : KnowSurfaceCard(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const BaselineIntroAndResultScreen(),
+              ),
+            ),
+            color: c.surfaceSubtle,
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Icon(Icons.explore_outlined, color: c.primary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Quick Skill Check (Optional)',
+                          style: theme.textTheme.titleMedium),
+                      Text(
+                        'Map your 12 starting strengths anytime',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: c.textSecondary),
+              ],
+            ),
+          );
 
     final coachCard = KnowSurfaceCard(
       onTap: () => Navigator.of(context).push(
@@ -441,7 +487,11 @@ class HomeScreen extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
-          const QuoMascot(mood: QuoMood.explaining, size: 42),
+          QuoMascot(
+            mood: QuoMood.explaining,
+            size: 42,
+            accessory: state.selectedQuoAccessory,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -536,8 +586,14 @@ class HomeScreen extends ConsumerWidget {
                               dailyGoalAndXpRow,
                               const SizedBox(height: 12),
                               dailyMysteryCard,
-                              const SizedBox(height: 12),
-                              reviewCard,
+                              if (reviewCard != null) ...[
+                                const SizedBox(height: 12),
+                                reviewCard,
+                              ],
+                              if (baselineCard != null) ...[
+                                const SizedBox(height: 12),
+                                baselineCard,
+                              ],
                               const SizedBox(height: 12),
                               coachCard,
                             ],
@@ -551,8 +607,14 @@ class HomeScreen extends ConsumerWidget {
                     dailyGoalAndXpRow,
                     const SizedBox(height: 12),
                     dailyMysteryCard,
-                    const SizedBox(height: 12),
-                    reviewCard,
+                    if (reviewCard != null) ...[
+                      const SizedBox(height: 12),
+                      reviewCard,
+                    ],
+                    if (baselineCard != null) ...[
+                      const SizedBox(height: 12),
+                      baselineCard,
+                    ],
                     const SizedBox(height: 12),
                     coachCard,
                   ],
@@ -561,6 +623,7 @@ class HomeScreen extends ConsumerWidget {
                     mood: state.goalProgressCount >= state.dailyGoal
                         ? QuoMood.celebrate
                         : QuoMood.curious,
+                    accessory: state.selectedQuoAccessory,
                     message: state.goalProgressCount >= state.dailyGoal
                         ? 'Daily goal reached! Your next challenge is ready whenever you are.'
                         : 'Today features ${todayFields[0].title} and ${todayFields[1].title} in a calm 1–3 minute session.',

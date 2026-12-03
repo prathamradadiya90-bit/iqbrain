@@ -269,6 +269,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
               total: _activeItems.length,
               correct: _correctCount,
               outcomes: _outcomeHistory,
+              missedItems: List<QuestionItem>.from(_missedItems),
             ),
           ),
         );
@@ -670,40 +671,15 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          SizedBox(
-                            width: double.infinity,
-                            child: Wrap(
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 8,
-                              children: [
-                                TextButton.icon(
-                                  onPressed: () {
-                                    SoundFxService.playAnswerFeedback(
-                                      isCorrect: true,
-                                      soundEnabled: state.soundEnabled,
-                                    );
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        duration: const Duration(seconds: 2),
-                                        content: Text(_current.prompt),
-                                      ),
-                                    );
-                                  },
-                                  icon: const Icon(Icons.volume_up_rounded,
-                                      size: 20),
-                                  label: const Text('Read'),
-                                ),
-                                TextButton.icon(
-                                  onPressed: () =>
-                                      setState(() => _showHint = !_showHint),
-                                  icon: const Icon(
-                                      Icons.tips_and_updates_outlined,
-                                      size: 18),
-                                  label:
-                                      Text(_showHint ? 'Hide hint' : 'Hint'),
-                                ),
-                              ],
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              onPressed: () =>
+                                  setState(() => _showHint = !_showHint),
+                              icon: const Icon(
+                                  Icons.tips_and_updates_outlined,
+                                  size: 18),
+                              label: Text(_showHint ? 'Hide hint' : 'Hint'),
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -1115,12 +1091,14 @@ class _SessionSummaryScreen extends ConsumerWidget {
   final int total;
   final int correct;
   final List<bool> outcomes;
+  final List<QuestionItem> missedItems;
 
   const _SessionSummaryScreen({
     required this.title,
     required this.total,
     required this.correct,
     required this.outcomes,
+    this.missedItems = const [],
   });
 
   @override
@@ -1149,11 +1127,30 @@ class _SessionSummaryScreen extends ConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const QuoMascot(
+                      QuoMascot(
                         mood: QuoMood.celebrate,
                         size: 76,
+                        accessory: state.selectedQuoAccessory,
                       ),
                       const SizedBox(height: 12),
+                      if (state.recentTierUps.isNotEmpty) ...[
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          alignment: WrapAlignment.center,
+                          children: state.recentTierUps
+                              .map(
+                                (u) => Chip(
+                                  avatar: Icon(Icons.trending_up_rounded,
+                                      size: 16, color: c.emerald),
+                                  backgroundColor: c.emeraldSoft,
+                                  label: Text('Level Up: $u'),
+                                ),
+                              )
+                              .toList(),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                       Text(
                         pct >= 60 ? 'Great job!' : 'Nice thinking!',
                         style: Theme.of(context).textTheme.headlineMedium,
@@ -1196,13 +1193,43 @@ class _SessionSummaryScreen extends ConsumerWidget {
                             MaterialPageRoute(
                               builder: (_) => AiBrainCoachScreen(
                                 initialTopic: title,
+                                focusItem: missedItems.isNotEmpty
+                                    ? missedItems.first
+                                    : null,
                               ),
                             ),
                           );
                         },
                         icon: const Icon(Icons.psychology_alt_outlined),
-                        label: const Text('Review with AI Brain Coach'),
+                        label: Text(missedItems.isNotEmpty
+                            ? 'Explain Missed Puzzle with Coach'
+                            : 'Review with AI Brain Coach'),
                       ),
+                      if (!state.dailyMysteryCompleted &&
+                          title != 'Daily Mystery') ...[
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            final mysteryItems = ref
+                                .read(itemRepositoryProvider)
+                                .buildDailyMystery(DateTime.now());
+                            Navigator.of(context).pushReplacement(
+                              MaterialPageRoute(
+                                builder: (_) => QuestionCanvasScreen(
+                                  items: mysteryItems,
+                                  isBaseline: false,
+                                  countsAsTry: false,
+                                  isDailyMystery: true,
+                                  sessionTitle: 'Daily Mystery',
+                                  untimed: !state.effectiveTimedMode,
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.extension_rounded),
+                          label: const Text('Play Daily Mystery (4 riddles)'),
+                        ),
+                      ],
                       if (AdPolicyGuard.canAccessSocialFeatures(state.ageBand)) ...[
                         const SizedBox(height: 10),
                         OutlinedButton.icon(

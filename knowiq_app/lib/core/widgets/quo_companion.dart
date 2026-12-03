@@ -16,15 +16,29 @@ enum QuoMood {
   resting,
 }
 
+enum QuoAccessory {
+  none('Classic Quo', 0),
+  gradCap('Scholar Cap', 50),
+  headphones('Focus Phones', 150),
+  scarf('Cozy Scarf', 300),
+  crown('Thinker Crown', 500);
+
+  final String label;
+  final int requiredXp;
+  const QuoAccessory(this.label, this.requiredXp);
+}
+
 /// Original vector KnowIQ? mascot ("Quo") supporting all 8+ emotional expressions.
 class QuoMascot extends StatelessWidget {
   final QuoMood mood;
   final double size;
+  final QuoAccessory accessory;
 
   const QuoMascot({
     super.key,
     required this.mood,
     this.size = 64,
+    this.accessory = QuoAccessory.none,
   });
 
   @override
@@ -36,6 +50,7 @@ class QuoMascot extends StatelessWidget {
       child: CustomPaint(
         painter: _QuoPainter(
           mood: mood,
+          accessory: accessory,
           primary: c.primary,
           lime: c.secondary,
           coral: c.coral,
@@ -51,6 +66,7 @@ class QuoMascot extends StatelessWidget {
 
 class _QuoPainter extends CustomPainter {
   final QuoMood mood;
+  final QuoAccessory accessory;
   final Color primary;
   final Color lime;
   final Color coral;
@@ -61,6 +77,7 @@ class _QuoPainter extends CustomPainter {
 
   _QuoPainter({
     required this.mood,
+    required this.accessory,
     required this.primary,
     required this.lime,
     required this.coral,
@@ -243,12 +260,95 @@ class _QuoPainter extends CustomPainter {
         );
     }
 
+    // Optional XP-unlocked accessory
+    switch (accessory) {
+      case QuoAccessory.none:
+        break;
+      case QuoAccessory.gradCap:
+        final cap = Path()
+          ..moveTo(40, 6)
+          ..lineTo(60, 14)
+          ..lineTo(40, 21)
+          ..lineTo(20, 14)
+          ..close();
+        canvas.drawPath(cap, Paint()..color = ink);
+        canvas.drawLine(
+          const Offset(56, 15),
+          const Offset(56, 25),
+          Paint()
+            ..color = yellow
+            ..strokeWidth = 2.2
+            ..strokeCap = StrokeCap.round,
+        );
+      case QuoAccessory.headphones:
+        final band = Paint()
+          ..color = ink
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.2;
+        canvas.drawArc(
+          const Rect.fromLTWH(13, 12, 54, 42),
+          math.pi,
+          math.pi,
+          false,
+          band,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(10, 29, 7, 16),
+            const Radius.circular(4),
+          ),
+          Paint()..color = coral,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(63, 29, 7, 16),
+            const Radius.circular(4),
+          ),
+          Paint()..color = coral,
+        );
+      case QuoAccessory.scarf:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(18, 56, 44, 9),
+            const Radius.circular(4.5),
+          ),
+          Paint()..color = coral,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(46, 58, 10, 14),
+            const Radius.circular(3.5),
+          ),
+          Paint()..color = coral,
+        );
+      case QuoAccessory.crown:
+        final crown = Path()
+          ..moveTo(26, 17)
+          ..lineTo(29, 7)
+          ..lineTo(35, 13)
+          ..lineTo(40, 5)
+          ..lineTo(45, 13)
+          ..lineTo(51, 7)
+          ..lineTo(54, 17)
+          ..close();
+        canvas.drawPath(crown, Paint()..color = yellow);
+        canvas.drawPath(
+          crown,
+          Paint()
+            ..color = ink
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6,
+        );
+    }
+
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _QuoPainter oldDelegate) =>
-      oldDelegate.mood != mood || oldDelegate.primary != primary;
+      oldDelegate.mood != mood ||
+      oldDelegate.accessory != accessory ||
+      oldDelegate.primary != primary;
 }
 
 /// Friendly KnowIQ? companion callout banner pairing QuoMascot with concise message.
@@ -256,12 +356,14 @@ class QuoCompanion extends StatelessWidget {
   final QuoMood mood;
   final String message;
   final double size;
+  final QuoAccessory accessory;
 
   const QuoCompanion({
     super.key,
     required this.mood,
     required this.message,
     this.size = 44,
+    this.accessory = QuoAccessory.none,
   });
 
   @override
@@ -293,7 +395,7 @@ class QuoCompanion extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          QuoMascot(mood: mood, size: size),
+          QuoMascot(mood: mood, size: size, accessory: accessory),
           const SizedBox(width: 12),
           Expanded(
             child: Text(

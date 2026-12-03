@@ -12,6 +12,7 @@ import '../../../core/widgets/know_components.dart';
 import '../../../core/widgets/quo_companion.dart';
 import '../../app_state/app_controller.dart';
 import '../../cognitive_engine/domain/cognitive_field.dart';
+import '../../cognitive_engine/domain/question_item.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
 import '../../profile/presentation/cartoon_photo.dart';
 import '../../session/presentation/question_canvas_screen.dart';
@@ -43,7 +44,7 @@ class NotificationsCenterScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              const KnowSectionHeader(label: 'Gentle Reminder Settings'),
+              const KnowSectionHeader(label: 'In-App Practice Schedule'),
               const SizedBox(height: 10),
               KnowSurfaceCard(
                 padding: EdgeInsets.zero,
@@ -52,7 +53,7 @@ class NotificationsCenterScreen extends ConsumerWidget {
                     SwitchListTile(
                       title: const Text('Daily Practice Reminder'),
                       subtitle: Text(
-                        '${state.reminderHour}:00 · Encouraging, zero-guilt nudges',
+                        '${state.reminderHour}:00 · Gentle in-app target schedule',
                       ),
                       value: state.remindersEnabled,
                       onChanged: (v) => ctrl.updateReminderSettings(enabled: v),
@@ -77,7 +78,7 @@ class NotificationsCenterScreen extends ConsumerWidget {
                     const Divider(),
                     SwitchListTile(
                       title: const Text('Quiet Hours (10 PM – 7 AM)'),
-                      subtitle: const Text('Never send alerts at night'),
+                      subtitle: const Text('Never show nudges at night'),
                       value: state.quietHoursEnabled,
                       onChanged: (v) =>
                           ctrl.updateReminderSettings(quietHours: v),
@@ -88,7 +89,7 @@ class NotificationsCenterScreen extends ConsumerWidget {
               const SizedBox(height: 20),
               const KnowSectionHeader(label: 'Inbox'),
               const SizedBox(height: 10),
-              for (final item in state.notifications) ...[
+              for (final item in state.dynamicNotifications) ...[
                 KnowSurfaceCard(
                   color: item.unread ? c.primarySoft : c.surface,
                   padding: const EdgeInsets.all(14),
@@ -682,10 +683,11 @@ class PremiumPlansScreen extends ConsumerWidget {
   }
 }
 
-/// Optional AI Brain Coach for interactive puzzle explanations & practice suggestions.
+/// Context-aware AI Brain Coach for step-by-step puzzle explanations & practice.
 class AiBrainCoachScreen extends ConsumerStatefulWidget {
   final String? initialTopic;
-  const AiBrainCoachScreen({super.key, this.initialTopic});
+  final QuestionItem? focusItem;
+  const AiBrainCoachScreen({super.key, this.initialTopic, this.focusItem});
 
   @override
   ConsumerState<AiBrainCoachScreen> createState() => _AiBrainCoachScreenState();
@@ -698,12 +700,21 @@ class _AiBrainCoachScreenState extends ConsumerState<AiBrainCoachScreen> {
   @override
   void initState() {
     super.initState();
-    final topic = widget.initialTopic ?? 'Spatial & Pattern Thinking';
-    _messages.add((
-      isUser: false,
-      text:
-          'Hi! I am your AI Brain Coach. Want a clearer breakdown, a simpler example, or a gentle practice set for $topic?',
-    ));
+    final item = widget.focusItem;
+    if (item != null) {
+      _messages.add((
+        isUser: false,
+        text:
+            'Let\'s break down this ${item.field.shortName} puzzle together:\n\n"${item.prompt}"\n\nTap a chip below for the hint or full step-by-step solution!',
+      ));
+    } else {
+      final topic = widget.initialTopic ?? 'Spatial & Pattern Thinking';
+      _messages.add((
+        isUser: false,
+        text:
+            'Hi! I am your AI Brain Coach. Want a simpler breakdown or a quick practice round for $topic?',
+      ));
+    }
   }
 
   @override
@@ -714,19 +725,26 @@ class _AiBrainCoachScreenState extends ConsumerState<AiBrainCoachScreen> {
 
   void _sendPrompt(String prompt) {
     if (prompt.trim().isEmpty) return;
+    final item = widget.focusItem;
     setState(() {
       _messages.add((isUser: true, text: prompt.trim()));
       final lower = prompt.toLowerCase();
       String reply;
-      if (lower.contains('simpler')) {
+      if (item != null && (lower.contains('why') || lower.contains('mistake') || lower.contains('explain'))) {
+        reply =
+            'Step-by-step solution: ${item.explanation}\n\nCorrect choice: ${item.correctOption.label}';
+      } else if (item != null && (lower.contains('simpler') || lower.contains('hint'))) {
+        reply = 'Hint for this puzzle: ${item.hint}';
+      } else if (lower.contains('simpler')) {
         reply =
             'Simpler example: Look at 2 → 4 → 6 → ?. Each step adds +2. Breaking patterns into step-by-step differences works on numbers, shapes, and analogies.';
       } else if (lower.contains('why') || lower.contains('mistake')) {
         reply =
-            'When an answer misses, check one rule at a time: first shape count, then rotation direction (clockwise vs counter-clockwise).';
+            'When an answer misses, check one rule at a time: first count/quantity, then direction or spacing.';
       } else {
-        reply =
-            'Great curiosity! Try spotting the smallest repeating change first, then test it on the final item before tapping Check.';
+        reply = item != null
+            ? 'For "${item.prompt}", start with the clue: ${item.hint}'
+            : 'Great curiosity! Try spotting the smallest repeating change first, then test it on the final item before tapping Check.';
       }
       _messages.add((isUser: false, text: reply));
     });
@@ -753,7 +771,11 @@ class _AiBrainCoachScreenState extends ConsumerState<AiBrainCoachScreen> {
                   padding: const EdgeInsets.all(12),
                   child: Row(
                     children: [
-                      const QuoMascot(mood: QuoMood.explaining, size: 40),
+                      QuoMascot(
+                        mood: QuoMood.explaining,
+                        size: 40,
+                        accessory: state.selectedQuoAccessory,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -866,69 +888,6 @@ class _AiBrainCoachScreenState extends ConsumerState<AiBrainCoachScreen> {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Interactive System States Gallery (Loading, Empty, Error, Offline, Success, Confirm, Permission, Interrupted).
-class SystemStatesGalleryScreen extends StatelessWidget {
-  const SystemStatesGalleryScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.kc;
-    final states = [
-      ('Loading State', 'Preparing your daily puzzles...', Icons.hourglass_top_rounded, c.primary),
-      ('Empty State', 'Finish your first 2-minute workout to unlock charts.', Icons.inbox_rounded, c.mutedBlue),
-      ('Error State', 'Something paused. Tap Try Again to reload safely.', Icons.error_outline_rounded, c.danger),
-      ('Offline State', 'Cached puzzles work offline; progress syncs later.', Icons.wifi_off_rounded, c.amber),
-      ('Success State', 'Preferences saved cleanly across KnowIQ?.', Icons.check_circle_outline_rounded, c.emerald),
-      ('Confirmation Dialog', 'Double-checks destructive resets with neutral Cancel.', Icons.help_outline_rounded, c.coral),
-      ('Permission Denied', 'Camera off — switch to a custom Cartoon Avatar anytime.', Icons.no_photography_outlined, c.textSecondary),
-      ('Session Interrupted', 'Saved at puzzle #3 so you can pick up right where you left off.', Icons.pause_circle_outline_rounded, c.primary),
-    ];
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('System States Gallery')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: ListView.separated(
-            padding: const EdgeInsets.all(20),
-            itemCount: states.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (_, i) {
-              final (title, desc, icon, col) = states[i];
-              return KnowSurfaceCard(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: col.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(icon, color: col),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(title, style: Theme.of(context).textTheme.titleMedium),
-                          const SizedBox(height: 2),
-                          Text(desc, style: Theme.of(context).textTheme.bodyMedium),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
           ),
         ),
       ),

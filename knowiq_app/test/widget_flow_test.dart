@@ -24,29 +24,26 @@ Future<void> _pumpAppAtSize(WidgetTester tester, Size size) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _completeAgeGate(WidgetTester tester, String ageLabel) async {
+  await tester.ensureVisible(find.text(ageLabel));
+  await tester.tap(find.text(ageLabel));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text('Continue'));
+  await tester.tap(find.text('Continue'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  testWidgets('320px Compact Mobile: Neutral Age Gate -> Skip -> 4-Tab Shell',
+  testWidgets('320px Compact Mobile: Neutral Age Gate -> 5-Tab Shell',
       (tester) async {
     await _pumpAppAtSize(tester, const Size(320, 640));
 
-    // 1. Neutral Age Screen starts empty '--'
+    // 1. Neutral Age Screen starts empty '--' and lands straight on Home
     expect(find.text('How old are you?'), findsOneWidget);
     expect(find.text('--'), findsOneWidget);
+    await _completeAgeGate(tester, '25');
 
-    await tester.ensureVisible(find.text('25'));
-    await tester.tap(find.text('25'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Continue'));
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-
-    // 2. Quick Skill Check intro -> Skip
-    expect(find.text('Quick Skill Check'), findsOneWidget);
-    await tester.ensureVisible(find.text('Skip and play now'));
-    await tester.tap(find.text('Skip and play now'));
-    await tester.pumpAndSettle();
-
-    // 3. Compact mobile uses 5-tab bottom NavigationBar
+    // 2. Compact mobile uses 5-tab bottom NavigationBar
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.text("Today's Puzzles"), findsOneWidget);
 
@@ -135,12 +132,7 @@ void main() {
 
   testWidgets('768px Tablet uses NavigationRail cleanly', (tester) async {
     await _pumpAppAtSize(tester, const Size(768, 1024));
-    await tester.tap(find.text('25'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Skip and play now'));
-    await tester.pumpAndSettle();
+    await _completeAgeGate(tester, '25');
 
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
@@ -150,12 +142,7 @@ void main() {
   testWidgets('1920px Desktop uses Sidebar, Dark Mode toggle, and Search',
       (tester) async {
     await _pumpAppAtSize(tester, const Size(1920, 1080));
-    await tester.tap(find.text('25'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Skip and play now'));
-    await tester.pumpAndSettle();
+    await _completeAgeGate(tester, '25');
 
     // Persistent sidebar renders with Dark/Light mode toggle (starts Light)
     expect(find.text('Dark mode'), findsOneWidget);
@@ -174,17 +161,7 @@ void main() {
   testWidgets('390px Mobile: Under-13 profile hides social and shows zero-ad mode',
       (tester) async {
     await _pumpAppAtSize(tester, const Size(390, 844));
-
-    await tester.ensureVisible(find.text('8'));
-    await tester.tap(find.text('8'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Continue'));
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-
-    await tester.ensureVisible(find.text('Skip and play now'));
-    await tester.tap(find.text('Skip and play now'));
-    await tester.pumpAndSettle();
+    await _completeAgeGate(tester, '8');
 
     await tester.tap(find.text('Skills'));
     await tester.pumpAndSettle();
@@ -199,16 +176,7 @@ void main() {
       '390px Mobile: Daily Goal customization & Gentle Pacing Spatial Rotation',
       (tester) async {
     await _pumpAppAtSize(tester, const Size(390, 844));
-
-    await tester.ensureVisible(find.text('25'));
-    await tester.tap(find.text('25'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Continue'));
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Skip and play now'));
-    await tester.tap(find.text('Skip and play now'));
-    await tester.pumpAndSettle();
+    await _completeAgeGate(tester, '25');
 
     await tester.scrollUntilVisible(
       find.text('Today: 0 of 1 game'),
@@ -285,15 +253,7 @@ void main() {
       'Profile opens Identity Editor, Notifications, and gated Family Controls',
       (tester) async {
     await _pumpAppAtSize(tester, const Size(430, 932));
-    await tester.ensureVisible(find.text('25'));
-    await tester.tap(find.text('25'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Continue'));
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Skip and play now'));
-    await tester.tap(find.text('Skip and play now'));
-    await tester.pumpAndSettle();
+    await _completeAgeGate(tester, '25');
 
     // Open Notifications Center from Home and mark read
     await tester.ensureVisible(find.byTooltip('Notifications'));
@@ -330,21 +290,14 @@ void main() {
       (tester) async {
     await _pumpAppAtSize(tester, const Size(320, 640));
     // Age 65 auto-enables large comfortMode + untimed pacing
-    await tester.ensureVisible(find.text('65'));
-    await tester.tap(find.text('65'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Continue'));
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Skip and play now'));
-    await tester.tap(find.text('Skip and play now'));
-    await tester.pumpAndSettle();
+    await _completeAgeGate(tester, '65');
 
     expect(tester.takeException(), isNull);
 
-    // Rewards badges grid in comfortMode on 320px width
+    // Rewards mini-quests, Quo Gear & badges grid in comfortMode on 320px width
     await tester.tap(find.text('Rewards'));
     await tester.pumpAndSettle();
+    expect(find.text("Today's Mini-Quests"), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Achievement Badges'),
       200,
@@ -369,15 +322,7 @@ void main() {
   testWidgets('Pausing mid-workout saves full snapshot and resumes losslessly',
       (tester) async {
     await _pumpAppAtSize(tester, const Size(430, 932));
-    await tester.ensureVisible(find.text('25'));
-    await tester.tap(find.text('25'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Continue'));
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Skip and play now'));
-    await tester.tap(find.text('Skip and play now'));
-    await tester.pumpAndSettle();
+    await _completeAgeGate(tester, '25');
 
     // Start Daily Workout (10 items) and answer Q1, then pause on Q2
     await tester.ensureVisible(find.text('Play Now'));
