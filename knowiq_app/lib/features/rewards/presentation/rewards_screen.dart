@@ -7,7 +7,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
 import '../../../core/widgets/know_motion.dart';
-import '../../../core/widgets/quo_companion.dart';
 import '../../app_state/app_controller.dart';
 import '../../growth/presentation/success_story.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
@@ -85,10 +84,9 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
                 ),
                 child: Row(
                   children: [
-                    QuoMascot(
-                      mood: QuoMood.celebrate,
-                      size: 64,
-                      accessory: state.selectedQuoAccessory,
+                    const KnowLogo(
+                      size: 56,
+                      variant: KnowLogoVariant.iconOnly,
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -245,36 +243,29 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-              const KnowSectionHeader(label: 'Quo Gear (Unlocked by XP)'),
+              const KnowSectionHeader(label: 'Streak Forgiveness & Pause'),
               const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: QuoAccessory.values.map((acc) {
-                  final unlocked = state.totalXp >= acc.requiredXp;
-                  final equipped = state.selectedQuoAccessory == acc;
-                  return ChoiceChip(
-                    avatar: Icon(
-                      unlocked
-                          ? (equipped
-                              ? Icons.check_circle_rounded
-                              : Icons.auto_awesome_rounded)
-                          : Icons.lock_outline_rounded,
-                      size: 16,
-                    ),
-                    label: Text(
-                      unlocked
-                          ? acc.label
-                          : '${acc.label} (${acc.requiredXp} XP)',
-                    ),
-                    selected: equipped,
-                    onSelected: unlocked
-                        ? (_) => ref
-                            .read(appControllerProvider.notifier)
-                            .setQuoAccessory(acc)
-                        : null,
-                  );
-                }).toList(),
+              KnowSurfaceCard(
+                padding: const EdgeInsets.all(14),
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: Icon(
+                    state.isStreakPaused
+                        ? Icons.pause_circle_filled_rounded
+                        : Icons.beach_access_rounded,
+                    color: state.isStreakPaused ? c.amber : c.primary,
+                  ),
+                  title: const Text('Holiday / Illness Pause (up to 14 days)'),
+                  subtitle: Text(
+                    state.isStreakPaused
+                        ? 'Streak safely paused — your progress is waiting whenever you return.'
+                        : 'Take a break anytime without losing your streak.',
+                  ),
+                  value: state.isStreakPaused,
+                  onChanged: (_) => ref
+                      .read(appControllerProvider.notifier)
+                      .toggleStreakPause(),
+                ),
               ),
               const SizedBox(height: 20),
               const KnowSectionHeader(label: 'Achievement Badges'),

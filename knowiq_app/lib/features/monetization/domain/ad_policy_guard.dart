@@ -134,16 +134,19 @@ enum AgeTier {
 class TryEconomyState {
   static const int freeTriesPerDay = 3;
   static const int maxRewardedExtraPerDay = 5;
+  static const int premiumHeartsPerDay = 5;
 
   final int freeTriesUsedToday;
   final int rewardedTriesGrantedToday;
   final int rewardedTriesUsedToday;
+  final int heartsUsedToday;
   final bool isPremium;
 
   const TryEconomyState({
     this.freeTriesUsedToday = 0,
     this.rewardedTriesGrantedToday = 0,
     this.rewardedTriesUsedToday = 0,
+    this.heartsUsedToday = 0,
     this.isPremium = false,
   });
 
@@ -153,10 +156,14 @@ class TryEconomyState {
   int get rewardedRemaining =>
       (rewardedTriesGrantedToday - rewardedTriesUsedToday).clamp(0, 10);
 
-  int get totalRemaining =>
-      isPremium ? 999 : freeRemaining + rewardedRemaining;
+  int get heartsRemaining => isPremium
+      ? (premiumHeartsPerDay - heartsUsedToday).clamp(0, premiumHeartsPerDay)
+      : 0;
 
-  bool get canStartSession => isPremium || totalRemaining > 0;
+  int get totalRemaining =>
+      freeRemaining + (isPremium ? heartsRemaining : rewardedRemaining);
+
+  bool get canStartSession => totalRemaining > 0;
 
   bool get canEarnAnotherRewardedTry =>
       !isPremium && rewardedTriesGrantedToday < maxRewardedExtraPerDay;

@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/widgets/know_brand_widgets.dart';
-import '../../core/widgets/quo_companion.dart';
 import '../cognitive_engine/domain/cognitive_field.dart';
 import '../cognitive_engine/domain/irt_engine.dart';
 import '../cognitive_engine/domain/question_item.dart';
@@ -207,7 +206,7 @@ class AppState {
   final String photoBase64;
   final String cartoonPhotoBase64;
   final bool preferCartoonPhoto;
-  final QuoAccessory selectedQuoAccessory;
+  final String? streakPausedUntilIso;
   final List<String> recentTierUps;
 
   const AppState({
@@ -234,7 +233,7 @@ class AppState {
     this.photoBase64 = '',
     this.cartoonPhotoBase64 = '',
     this.preferCartoonPhoto = true,
-    this.selectedQuoAccessory = QuoAccessory.none,
+    this.streakPausedUntilIso,
     this.recentTierUps = const [],
     this.interests = const ['Logic & Puzzles', 'Pattern Recognition', 'Memory Boost'],
     this.learningPreference = 'Mixed Challenges',
@@ -282,6 +281,13 @@ class AppState {
       ),
     ],
   });
+
+  bool get isStreakPaused {
+    final iso = streakPausedUntilIso;
+    if (iso == null || iso.isEmpty) return false;
+    final until = DateTime.tryParse(iso);
+    return until != null && until.isAfter(DateTime.now());
+  }
 
   String get activePhotoBase64 => !avatarConfig.usePhoto
       ? ''
@@ -490,7 +496,8 @@ class AppState {
     String? photoBase64,
     String? cartoonPhotoBase64,
     bool? preferCartoonPhoto,
-    QuoAccessory? selectedQuoAccessory,
+    String? streakPausedUntilIso,
+    bool clearStreakPause = false,
     List<String>? recentTierUps,
     List<String>? interests,
     String? learningPreference,
@@ -550,7 +557,9 @@ class AppState {
       photoBase64: photoBase64 ?? this.photoBase64,
       cartoonPhotoBase64: cartoonPhotoBase64 ?? this.cartoonPhotoBase64,
       preferCartoonPhoto: preferCartoonPhoto ?? this.preferCartoonPhoto,
-      selectedQuoAccessory: selectedQuoAccessory ?? this.selectedQuoAccessory,
+      streakPausedUntilIso: clearStreakPause
+          ? null
+          : (streakPausedUntilIso ?? this.streakPausedUntilIso),
       recentTierUps: recentTierUps ?? this.recentTierUps,
       interests: interests ?? this.interests,
       learningPreference: learningPreference ?? this.learningPreference,
@@ -748,6 +757,8 @@ class AppController extends Notifier<AppState> {
             isSameDay ? (map['rewardedTriesGrantedToday'] as int? ?? 0) : 0,
         rewardedTriesUsedToday:
             isSameDay ? (map['rewardedTriesUsedToday'] as int? ?? 0) : 0,
+        heartsUsedToday:
+            isSameDay ? (map['heartsUsedToday'] as int? ?? 0) : 0,
         isPremium: isPrem,
       );
 
@@ -805,10 +816,7 @@ class AppController extends Notifier<AppState> {
         photoBase64: map['photoBase64'] as String? ?? '',
         cartoonPhotoBase64: map['cartoonPhotoBase64'] as String? ?? '',
         preferCartoonPhoto: map['preferCartoonPhoto'] as bool? ?? true,
-        selectedQuoAccessory: QuoAccessory.values.firstWhere(
-          (a) => a.name == map['selectedQuoAccessory'],
-          orElse: () => QuoAccessory.none,
-        ),
+        streakPausedUntilIso: map['streakPausedUntilIso'] as String?,
         interests: savedInterests,
         learningPreference:
             map['learningPreference'] as String? ?? 'Mixed Challenges',
@@ -882,7 +890,8 @@ class AppController extends Notifier<AppState> {
         'photoBase64': state.photoBase64,
         'cartoonPhotoBase64': state.cartoonPhotoBase64,
         'preferCartoonPhoto': state.preferCartoonPhoto,
-        'selectedQuoAccessory': state.selectedQuoAccessory.name,
+        if (state.streakPausedUntilIso != null)
+          'streakPausedUntilIso': state.streakPausedUntilIso,
         'pausedQuestionIndex': state.pausedQuestionIndex,
         'pausedSessionTitle': state.pausedSessionTitle,
         if (state.pausedWorkout != null)
@@ -916,6 +925,7 @@ class AppController extends Notifier<AppState> {
         'rewardedTriesGrantedToday':
             state.tryEconomy.rewardedTriesGrantedToday,
         'rewardedTriesUsedToday': state.tryEconomy.rewardedTriesUsedToday,
+        'heartsUsedToday': state.tryEconomy.heartsUsedToday,
         'isPremium': state.tryEconomy.isPremium,
         'fieldEstimates': {
           for (final entry in state.fieldEstimates.entries)
@@ -1024,9 +1034,13 @@ class AppController extends Notifier<AppState> {
     _persist();
   }
 
-  void setQuoAccessory(QuoAccessory accessory) {
-    if (state.totalXp < accessory.requiredXp) return;
-    state = state.copyWith(selectedQuoAccessory: accessory);
+  void toggleStreakPause() {
+    if (state.isStreakPaused) {
+      state = state.copyWith(clearStreakPause: true);
+    } else {
+      final until = DateTime.now().add(const Duration(days: 14));
+      state = state.copyWith(streakPausedUntilIso: until.toIso8601String());
+    }
     _persist();
   }
 
@@ -1217,6 +1231,7 @@ class AppController extends Notifier<AppState> {
         freeTriesUsedToday: state.tryEconomy.freeTriesUsedToday,
         rewardedTriesGrantedToday: state.tryEconomy.rewardedTriesGrantedToday,
         rewardedTriesUsedToday: state.tryEconomy.rewardedTriesUsedToday,
+        heartsUsedToday: state.tryEconomy.heartsUsedToday,
         isPremium: isPremium,
       ),
     );
@@ -1349,23 +1364,29 @@ class AppController extends Notifier<AppState> {
     }
 
     var economy = rolled.tryEconomy;
-    if (!isBaseline &&
-        countsAsTry &&
-        !isMysteryReplay &&
-        !economy.isPremium &&
-        itemTotal > 0) {
+    if (!isBaseline && countsAsTry && !isMysteryReplay && itemTotal > 0) {
       if (economy.freeRemaining > 0) {
         economy = TryEconomyState(
           freeTriesUsedToday: economy.freeTriesUsedToday + 1,
           rewardedTriesGrantedToday: economy.rewardedTriesGrantedToday,
           rewardedTriesUsedToday: economy.rewardedTriesUsedToday,
-          isPremium: false,
+          heartsUsedToday: economy.heartsUsedToday,
+          isPremium: economy.isPremium,
         );
-      } else if (economy.rewardedRemaining > 0) {
+      } else if (economy.isPremium && economy.heartsRemaining > 0) {
+        economy = TryEconomyState(
+          freeTriesUsedToday: economy.freeTriesUsedToday,
+          rewardedTriesGrantedToday: economy.rewardedTriesGrantedToday,
+          rewardedTriesUsedToday: economy.rewardedTriesUsedToday,
+          heartsUsedToday: economy.heartsUsedToday + 1,
+          isPremium: true,
+        );
+      } else if (!economy.isPremium && economy.rewardedRemaining > 0) {
         economy = TryEconomyState(
           freeTriesUsedToday: economy.freeTriesUsedToday,
           rewardedTriesGrantedToday: economy.rewardedTriesGrantedToday,
           rewardedTriesUsedToday: economy.rewardedTriesUsedToday + 1,
+          heartsUsedToday: economy.heartsUsedToday,
           isPremium: false,
         );
       }

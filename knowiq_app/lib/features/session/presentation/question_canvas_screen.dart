@@ -6,9 +6,9 @@ import '../../../core/constants/brand_tokens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/sound_fx_service.dart';
 import '../../../core/widgets/confetti_burst.dart';
+import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
 import '../../../core/widgets/know_motion.dart';
-import '../../../core/widgets/quo_companion.dart';
 import '../../app_state/app_controller.dart';
 import '../../coach_and_more/presentation/extra_screens.dart';
 import '../../growth/presentation/success_story.dart';
@@ -1067,7 +1067,7 @@ class _FeedbackSheet extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    isCorrect ? 'Correct!' : 'Good try! Here is why:',
+                    isCorrect ? 'Correct!' : 'Not this time. Here is the trick:',
                     style: theme.textTheme.titleLarge?.copyWith(
                       color: isCorrect ? c.emerald : c.textPrimary,
                     ),
@@ -1134,10 +1134,9 @@ class _SessionSummaryScreen extends ConsumerWidget {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            QuoMascot(
-                              mood: QuoMood.celebrate,
-                              size: 76,
-                              accessory: state.selectedQuoAccessory,
+                            const KnowLogo(
+                              size: 64,
+                              variant: KnowLogoVariant.iconOnly,
                             ),
                             const SizedBox(height: 10),
                             KnowAnimatedCheckmark(

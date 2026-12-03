@@ -72,7 +72,7 @@ void main() {
         ),
         isFalse,
       );
-      // Premium users never see ads
+      // Premium users never see ads and get 3 free tries + 5-heart daily wallet
       expect(
         AdPolicyGuard.canShowNonGameBanner(
           band: AgeBand.adult18Plus,
@@ -81,6 +81,15 @@ void main() {
         ),
         isFalse,
       );
+      const premEconomy = TryEconomyState(
+        freeTriesUsedToday: 3,
+        heartsUsedToday: 2,
+        isPremium: true,
+      );
+      expect(premEconomy.freeRemaining, 0);
+      expect(premEconomy.heartsRemaining, 3);
+      expect(premEconomy.totalRemaining, 3);
+      expect(premEconomy.canStartSession, isTrue);
     });
 
     test('7-tier AgeTier mapping sets age-appropriate safety defaults', () {

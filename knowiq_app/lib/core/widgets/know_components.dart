@@ -295,14 +295,67 @@ class KnowPrimaryButton extends StatelessWidget {
         child: SizedBox(
           width: double.infinity,
           height: 52,
-          child: Center(
-            child: AnimatedSwitcher(
-              duration:
-                  KnowMotionTokens.duration(context, KnowMotionTokens.instant),
-              child: inner,
-            ),
+        child: Center(
+          child: AnimatedSwitcher(
+            duration:
+                KnowMotionTokens.duration(context, KnowMotionTokens.instant),
+            child: inner,
           ),
         ),
+      ),
+    ),
+  );
+  }
+}
+
+/// Clean non-mascot callout banner with an icon badge and concise guidance.
+class KnowCalloutBanner extends StatelessWidget {
+  final IconData icon;
+  final Color? accentColor;
+  final String message;
+  final Widget? trailing;
+
+  const KnowCalloutBanner({
+    super.key,
+    this.icon = Icons.auto_awesome_rounded,
+    this.accentColor,
+    required this.message,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.kc;
+    final accent = accentColor ?? c.primary;
+    return KnowSurfaceCard(
+      color: accent.withValues(alpha: 0.08),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: accent, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              message,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: c.textPrimary,
+                    fontWeight: FontWeight.w500,
+                  ),
+            ),
+          ),
+          if (trailing != null) ...[
+            const SizedBox(width: 8),
+            trailing!,
+          ],
+        ],
       ),
     );
   }

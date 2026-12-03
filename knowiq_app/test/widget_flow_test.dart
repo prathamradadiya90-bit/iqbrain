@@ -296,7 +296,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
 
-    // Rewards mini-quests, Quo Gear & badges grid in comfortMode on 320px width
+    // Rewards mini-quests, Streak Pause & badges grid in comfortMode on 320px width
     await tester.tap(find.text('Rewards'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(

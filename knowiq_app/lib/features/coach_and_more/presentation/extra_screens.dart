@@ -10,7 +10,6 @@ import '../../../core/utils/seeded_rng.dart';
 import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
 import '../../../core/widgets/know_motion.dart';
-import '../../../core/widgets/quo_companion.dart';
 import '../../app_state/app_controller.dart';
 import '../../cognitive_engine/domain/cognitive_field.dart';
 import '../../cognitive_engine/domain/question_item.dart';
@@ -607,8 +606,8 @@ class PremiumPlansScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              const QuoCompanion(
-                mood: QuoMood.explaining,
+              const KnowCalloutBanner(
+                icon: Icons.verified_user_rounded,
                 message:
                     'Clear, honest pricing—cancel anytime with zero fake urgency.',
               ),
@@ -785,10 +784,18 @@ class _AiBrainCoachScreenState extends ConsumerState<AiBrainCoachScreen> {
                   padding: const EdgeInsets.all(12),
                   child: Row(
                     children: [
-                      QuoMascot(
-                        mood: QuoMood.explaining,
-                        size: 40,
-                        accessory: state.selectedQuoAccessory,
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: c.surface,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          Icons.psychology_rounded,
+                          color: c.primary,
+                          size: 22,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(

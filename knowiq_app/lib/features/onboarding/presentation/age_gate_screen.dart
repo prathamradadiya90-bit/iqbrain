@@ -4,7 +4,6 @@ import '../../../core/constants/brand_tokens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
-import '../../../core/widgets/quo_companion.dart';
 import '../../app_state/app_controller.dart';
 import '../../cognitive_engine/domain/cognitive_field.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
@@ -110,14 +109,13 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                           ? KnowLogoVariant.full
                           : KnowLogoVariant.compact,
                     ),
-                    if (!isWide) const QuoMascot(mood: QuoMood.welcome, size: 42),
                   ],
                 ),
                 SizedBox(height: isWide ? 24 : 10),
                 if (isWide) ...[
                   Row(
                     children: [
-                      const QuoMascot(mood: QuoMood.welcome, size: 64),
+                      const KnowLogo(size: 56, variant: KnowLogoVariant.iconOnly),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(
@@ -639,7 +637,7 @@ class BaselineIntroAndResultScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   const Center(
-                    child: QuoMascot(mood: QuoMood.explaining, size: 76),
+                    child: KnowLogo(size: 68, variant: KnowLogoVariant.iconOnly),
                   ),
                   const SizedBox(height: 14),
                   Text(
@@ -753,7 +751,7 @@ class StartingPointResultScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(24),
               children: [
                 const Center(
-                  child: QuoMascot(mood: QuoMood.celebrate, size: 84),
+                  child: KnowLogo(size: 72, variant: KnowLogoVariant.iconOnly),
                 ),
                 const SizedBox(height: 14),
                 Text(

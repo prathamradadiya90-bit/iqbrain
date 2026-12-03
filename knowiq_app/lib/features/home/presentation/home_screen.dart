@@ -6,14 +6,13 @@ import '../../../core/utils/seeded_rng.dart';
 import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
 import '../../../core/widgets/know_motion.dart';
-import '../../../core/widgets/quo_companion.dart';
 import '../../app_state/app_controller.dart';
 import '../../coach_and_more/presentation/extra_screens.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
 import '../../onboarding/presentation/age_gate_screen.dart';
 import '../../session/presentation/question_canvas_screen.dart';
 
-/// KnowIQ? Home Dashboard — clear 2-second hierarchy, Quo insights, personal identity, and calm focus.
+/// KnowIQ? Home Dashboard — clear 2-second hierarchy, daily tries/hearts, and calm focus.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -243,14 +242,54 @@ class HomeScreen extends ConsumerWidget {
           Text(
             hasPaused
                 ? 'Paused at puzzle $pausedStep of $pausedTotal — pick up where you left off'
-                : state.goalProgressCount >= state.dailyGoal
-                    ? 'Today’s goal complete! Play another round anytime.'
-                    : '10 short puzzles matched to your comfort level',
+                : !economy.canStartSession
+                    ? 'Great work today. More tries are ready whenever you want them.'
+                    : state.goalProgressCount >= state.dailyGoal
+                        ? 'Today’s goal complete! Play another round anytime.'
+                        : '10 short puzzles matched to your comfort level',
             style: theme.textTheme.bodyLarge?.copyWith(
               color: c.heroForeground.withValues(alpha: 0.86),
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              for (var i = 0; i < TryEconomyState.freeTriesPerDay; i++) ...[
+                Icon(
+                  Icons.circle,
+                  size: 10,
+                  color: i < economy.freeRemaining
+                      ? c.secondary
+                      : c.heroForeground.withValues(alpha: 0.25),
+                ),
+                const SizedBox(width: 5),
+              ],
+              Text(
+                '${economy.freeRemaining}/${TryEconomyState.freeTriesPerDay} free',
+                style: TextStyle(
+                  color: c.heroForeground.withValues(alpha: 0.85),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (economy.isPremium) ...[
+                const SizedBox(width: 12),
+                for (var i = 0; i < TryEconomyState.premiumHeartsPerDay; i++) ...[
+                  Icon(
+                    i < economy.heartsRemaining
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    size: 13,
+                    color: i < economy.heartsRemaining
+                        ? c.coral
+                        : c.heroForeground.withValues(alpha: 0.3),
+                  ),
+                  const SizedBox(width: 2),
+                ],
+              ],
+            ],
+          ),
+          const SizedBox(height: 14),
           Container(
             width: double.infinity,
             height: 50,
@@ -484,10 +523,14 @@ class HomeScreen extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
-          QuoMascot(
-            mood: QuoMood.explaining,
-            size: 42,
-            accessory: state.selectedQuoAccessory,
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: c.primarySoft,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(Icons.psychology_rounded, color: c.primary, size: 24),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -616,11 +659,13 @@ class HomeScreen extends ConsumerWidget {
                     coachCard,
                   ],
                   const SizedBox(height: 14),
-                  QuoCompanion(
-                    mood: state.goalProgressCount >= state.dailyGoal
-                        ? QuoMood.celebrate
-                        : QuoMood.curious,
-                    accessory: state.selectedQuoAccessory,
+                  KnowCalloutBanner(
+                    icon: state.goalProgressCount >= state.dailyGoal
+                        ? Icons.verified_rounded
+                        : Icons.auto_awesome_rounded,
+                    accentColor: state.goalProgressCount >= state.dailyGoal
+                        ? c.emerald
+                        : c.primary,
                     message: state.goalProgressCount >= state.dailyGoal
                         ? 'Daily goal reached! Your next challenge is ready whenever you are.'
                         : 'Today features ${todayFields[0].title} and ${todayFields[1].title} in a calm 1–3 minute session.',

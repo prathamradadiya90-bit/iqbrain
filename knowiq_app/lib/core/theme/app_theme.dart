@@ -59,58 +59,58 @@ class KnowColors extends ThemeExtension<KnowColors> {
   });
 
   static const light = KnowColors(
-    canvas: Color(0xFFFAF9F5), // Warm Cream
+    canvas: Color(0xFFF5F0FF), // Lavender mist
     surface: Color(0xFFFFFFFF),
-    surfaceSubtle: Color(0xFFF2EFE7),
-    border: Color(0xFFE4DFD3),
-    borderStrong: Color(0xFFC8C0AF),
-    textPrimary: Color(0xFF171725),
-    textSecondary: Color(0xFF56586C),
-    primary: Color(0xFF7055E8), // Electric Violet
-    primarySoft: Color(0xFFEFEAFE), // Soft Lavender
-    secondary: Color(0xFFC7F36B), // Fresh Lime
-    secondaryInk: Color(0xFF1C2B08),
-    coral: Color(0xFFFF806B), // Warm Coral
-    coralSoft: Color(0xFFFFF0ED),
+    surfaceSubtle: Color(0xFFEBE4FA),
+    border: Color(0xFFDCD3F2),
+    borderStrong: Color(0xFFBEB0E4),
+    textPrimary: Color(0xFF1E0B5C), // Night purple
+    textSecondary: Color(0xFF5B4C9A), // Muted violet
+    primary: Color(0xFF5C11ED), // Electric violet
+    primarySoft: Color(0xFFEDE4FF),
+    secondary: Color(0xFFCEF818), // Lime
+    secondaryInk: Color(0xFF1E0B5C), // Night purple on Lime
+    coral: Color(0xFFFF6B57),
+    coralSoft: Color(0xFFFFEFEA),
     mutedBlue: Color(0xFF4E8DF5),
     warmYellow: Color(0xFFF6C945),
-    lightMint: Color(0xFFBCEFD7),
-    emerald: Color(0xFF169C6E),
-    emeraldSoft: Color(0xFFE4F6EE),
+    lightMint: Color(0xFFEFFCA8), // Pale lime soft highlight
+    emerald: Color(0xFF128C63),
+    emeraldSoft: Color(0xFFE2F6EE),
     amber: Color(0xFFD9821E),
     amberSoft: Color(0xFFFEF1DF),
     danger: Color(0xFFDC3545),
     dangerSoft: Color(0xFFFCE8EA),
-    heroBackground: Color(0xFF7055E8),
-    heroForeground: Color(0xFFFFFFFF),
-    shadow: Color(0x12171725),
+    heroBackground: Color(0xFF1E0B5C), // Night purple
+    heroForeground: Color(0xFFFEFBED), // Warm cream
+    shadow: Color(0x141E0B5C),
   );
 
   static const dark = KnowColors(
-    canvas: Color(0xFF171725), // Deep Ink
-    surface: Color(0xFF202033),
-    surfaceSubtle: Color(0xFF292940),
-    border: Color(0xFF33334F),
-    borderStrong: Color(0xFF4A4A70),
-    textPrimary: Color(0xFFF5F4FA),
-    textSecondary: Color(0xFFB8B8CE),
-    primary: Color(0xFF8B75F5),
-    primarySoft: Color(0xFF27214A),
-    secondary: Color(0xFFC7F36B),
-    secondaryInk: Color(0xFF172406),
+    canvas: Color(0xFF14083D), // Deep night purple
+    surface: Color(0xFF1E0B5C), // Night purple
+    surfaceSubtle: Color(0xFF2B1775),
+    border: Color(0xFF3A248A),
+    borderStrong: Color(0xFF543BA8),
+    textPrimary: Color(0xFFFEFBED), // Warm cream
+    textSecondary: Color(0xFFC5B9EC),
+    primary: Color(0xFF8E5CFF),
+    primarySoft: Color(0xFF2B1775),
+    secondary: Color(0xFFCEF818), // Lime
+    secondaryInk: Color(0xFF1E0B5C),
     coral: Color(0xFFFF9380),
     coralSoft: Color(0xFF3B2223),
     mutedBlue: Color(0xFF6BA3FF),
     warmYellow: Color(0xFFFFD666),
-    lightMint: Color(0xFF1F4236),
+    lightMint: Color(0xFF253512),
     emerald: Color(0xFF34C993),
     emeraldSoft: Color(0xFF14352A),
     amber: Color(0xFFF2A84B),
     amberSoft: Color(0xFF332312),
     danger: Color(0xFFF26B78),
     dangerSoft: Color(0xFF3A1A1E),
-    heroBackground: Color(0xFF27214A),
-    heroForeground: Color(0xFFF5F4FA),
+    heroBackground: Color(0xFF2B1775),
+    heroForeground: Color(0xFFFEFBED),
     shadow: Color(0x33000000),
   );
 
