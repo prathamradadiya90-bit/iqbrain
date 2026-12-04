@@ -5,7 +5,6 @@ import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/seeded_rng.dart';
 import '../../../core/widgets/chapter_era_background.dart';
-import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
 import '../../../core/widgets/know_motion.dart';
 import '../../app_state/app_controller.dart';
@@ -456,8 +455,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
 
     final hasPaused = state.pausedSessionTitle != null;
-    final pausedTotal = state.pausedWorkout?.items.length ?? 10;
-    final pausedStep = ((state.pausedQuestionIndex ?? 0) + 1).clamp(1, pausedTotal);
     final nextTaskNumber = ((state.sessionsCompleted % 10) + 1).clamp(1, 10);
 
     // 3. Today's Hero Card (Clean motivating copy without repeating question counts)
