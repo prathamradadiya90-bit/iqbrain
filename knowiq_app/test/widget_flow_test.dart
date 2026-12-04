@@ -59,6 +59,13 @@ Future<void> _completeV3Onboarding(WidgetTester tester, String agePreset) async 
   await tester.ensureVisible(find.text('Start at Level 1 directly'));
   await tester.tap(find.text('Start at Level 1 directly'));
   await tester.pumpAndSettle();
+
+  // Interactive Tutorial: skip for fast flow tests
+  final skipFinder = find.text('Skip Tutorial');
+  if (skipFinder.evaluate().isNotEmpty) {
+    await tester.tap(skipFinder);
+    await tester.pumpAndSettle();
+  }
 }
 
 void main() {
@@ -195,5 +202,74 @@ void main() {
     expect(find.text('All caught up'), findsOneWidget);
     expect(find.text('Saved!'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Interactive Tutorial completes 5 steps with demo puzzle and replays from Me tab',
+      (tester) async {
+    await _pumpAppAtSize(tester, const Size(390, 844));
+    await tester.ensureVisible(find.text('GET STARTED'));
+    await tester.tap(find.text('GET STARTED'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('CONTINUE'));
+    await tester.tap(find.text('CONTINUE'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('25'));
+    await tester.tap(find.text('25'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('CONTINUE'));
+    await tester.tap(find.text('CONTINUE'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Start at Level 1 directly'));
+    await tester.tap(find.text('Start at Level 1 directly'));
+    await tester.pumpAndSettle();
+
+    // Step 1: Welcome
+    expect(find.text('Welcome to KnowIQ?'), findsOneWidget);
+    await tester.tap(find.text('Get Started'));
+    await tester.pumpAndSettle();
+
+    // Step 2: Main Features
+    expect(find.text('What you can do'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    // Step 3: Interactive Demo Puzzle
+    expect(find.text('Try one quick puzzle'), findsOneWidget);
+    await tester.tap(find.text('8'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Check'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Nice! Each step adds +2, so 6 + 2 = 8.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    // Step 4: Navigation Guidance
+    expect(find.text('Finding your way around'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    // Step 5: Completion -> Start Using App
+    expect(find.text("You're all set!"), findsOneWidget);
+    await tester.tap(find.text('Start Using App'));
+    await tester.pumpAndSettle();
+
+    // Replay from Me (Profile) tab
+    await tester.tap(find.text('Me'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('How to Use (Replay Tutorial)'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('How to Use (Replay Tutorial)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome to KnowIQ?'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('How to Use (Replay Tutorial)'), findsOneWidget);
   });
 }

@@ -11,6 +11,7 @@ import 'features/friends/presentation/friends_screen.dart';
 import 'features/growth/presentation/growth_screen.dart';
 import 'features/home/presentation/home_screen.dart';
 import 'features/onboarding/presentation/age_gate_screen.dart';
+import 'features/onboarding/presentation/interactive_tutorial_screen.dart';
 import 'features/profile/presentation/profile_screen.dart';
 
 void main() {
@@ -89,6 +90,9 @@ class _RootRouter extends StatelessWidget {
     }
     if (!state.hasCompletedOnboarding) {
       return const AgeGateScreen();
+    }
+    if (!state.hasSeenTutorial) {
+      return const InteractiveTutorialScreen();
     }
     return const MainTabShell();
   }

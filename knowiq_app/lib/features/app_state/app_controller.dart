@@ -313,6 +313,7 @@ class AppState {
   final int? userAge;
   final AgeBand ageBand;
   final bool hasCompletedBaseline;
+  final bool hasSeenTutorial;
   final bool comfortMode;
   final bool highContrast;
   final bool reducedMotion;
@@ -389,6 +390,7 @@ class AppState {
     this.userAge,
     this.ageBand = AgeBand.unknown,
     this.hasCompletedBaseline = false,
+    this.hasSeenTutorial = false,
     this.comfortMode = false,
     this.highContrast = false,
     this.reducedMotion = false,
@@ -706,6 +708,7 @@ class AppState {
     bool clearAge = false,
     AgeBand? ageBand,
     bool? hasCompletedBaseline,
+    bool? hasSeenTutorial,
     bool? comfortMode,
     bool? highContrast,
     bool? reducedMotion,
@@ -784,6 +787,7 @@ class AppState {
       userAge: clearAge ? null : (userAge ?? this.userAge),
       ageBand: ageBand ?? this.ageBand,
       hasCompletedBaseline: hasCompletedBaseline ?? this.hasCompletedBaseline,
+      hasSeenTutorial: hasSeenTutorial ?? this.hasSeenTutorial,
       comfortMode: comfortMode ?? this.comfortMode,
       highContrast: highContrast ?? this.highContrast,
       reducedMotion: reducedMotion ?? this.reducedMotion,
@@ -1114,6 +1118,7 @@ class AppController extends Notifier<AppState> {
         userAge: age,
         ageBand: band,
         hasCompletedBaseline: map['hasCompletedBaseline'] as bool? ?? false,
+        hasSeenTutorial: map['hasSeenTutorial'] as bool? ?? false,
         comfortMode: map['comfortMode'] as bool? ?? (age != null && age >= 50),
         highContrast: map['highContrast'] as bool? ?? false,
         reducedMotion: map['reducedMotion'] as bool? ?? false,
@@ -1207,6 +1212,7 @@ class AppController extends Notifier<AppState> {
         'userEmail': state.userEmail,
         'userAge': state.userAge,
         'hasCompletedBaseline': state.hasCompletedBaseline,
+        'hasSeenTutorial': state.hasSeenTutorial,
         'comfortMode': state.comfortMode,
         'highContrast': state.highContrast,
         'reducedMotion': state.reducedMotion,
@@ -1442,6 +1448,12 @@ class AppController extends Notifier<AppState> {
   void markBaselineSkipped() {
     state = state.copyWith(hasCompletedBaseline: true);
     _persist();
+  }
+
+  Future<void> markTutorialSeen() async {
+    if (state.hasSeenTutorial) return;
+    state = state.copyWith(hasSeenTutorial: true);
+    await _persist();
   }
 
   void toggleComfortMode(bool value) {

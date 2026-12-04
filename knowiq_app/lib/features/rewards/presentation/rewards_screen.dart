@@ -79,7 +79,7 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [c.primary, const Color(0xFF5339C9)],
+                    colors: [c.heroBackground, c.primary],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -415,7 +415,7 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
-                            colors: [c.primary, const Color(0xFF3E289E)],
+                            colors: [c.heroBackground, c.primary],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),

@@ -5,9 +5,11 @@ import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
+import '../../../core/widgets/know_motion.dart';
 import '../../app_state/app_controller.dart';
 import '../../coach_and_more/presentation/extra_screens.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
+import '../../onboarding/presentation/interactive_tutorial_screen.dart';
 import '../../rewards/presentation/rewards_screen.dart';
 
 /// Complete Profile, Personal Identity, Accessibility, Family, Premium & Settings Hub.
@@ -58,7 +60,7 @@ class ProfileScreen extends ConsumerWidget {
           ),
           OutlinedButton(
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
+              KnowPageRoute(
                 builder: (_) => const IdentityEditorScreen(),
               ),
             ),
@@ -197,10 +199,10 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const RewardsScreen()),
+                  KnowPageRoute(builder: (_) => const RewardsScreen()),
                 ),
               ),
-              const Divider(),
+              const Divider(height: 1),
               SwitchListTile(
                 title: const Text('Holiday / Illness Streak Pause (14 days)'),
                 subtitle: Text(state.isStreakPaused
@@ -209,7 +211,7 @@ class ProfileScreen extends ConsumerWidget {
                 value: state.isStreakPaused,
                 onChanged: (_) => controller.toggleStreakPause(),
               ),
-              const Divider(),
+              const Divider(height: 1),
               ListTile(
                 leading: Icon(Icons.notifications_outlined, color: c.primary),
                 title: const Text('Notifications & Reminders'),
@@ -218,36 +220,24 @@ class ProfileScreen extends ConsumerWidget {
                     : 'Paused'),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
+                  KnowPageRoute(
                     builder: (_) => const NotificationsCenterScreen(),
                   ),
                 ),
               ),
-              const Divider(),
+              const Divider(height: 1),
               ListTile(
                 leading: Icon(Icons.family_restroom_rounded, color: c.emerald),
                 title: const Text('Family & Parental Controls'),
                 subtitle: const Text('Child safety & screen-time cap'),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
+                  KnowPageRoute(
                     builder: (_) => const FamilyControlsScreen(),
                   ),
                 ),
               ),
-              const Divider(),
-              ListTile(
-                leading: Icon(Icons.psychology_alt_outlined, color: c.primary),
-                title: const Text('AI Brain Coach'),
-                subtitle: const Text('Step-by-step puzzle help'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const AiBrainCoachScreen(),
-                  ),
-                ),
-              ),
-              const Divider(),
+              const Divider(height: 1),
               ListTile(
                 leading: Icon(Icons.workspace_premium_outlined, color: c.amber),
                 title: const Text('KnowIQ? Plus Subscription'),
@@ -256,94 +246,111 @@ class ProfileScreen extends ConsumerWidget {
                     : 'Free plan · 3 daily games'),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
+                  KnowPageRoute(
                     builder: (_) => const PremiumPlansScreen(),
                   ),
                 ),
               ),
-              const Divider(),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        const KnowSectionHeader(label: 'Help & Privacy'),
+        const SizedBox(height: 10),
+        KnowSurfaceCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
               ListTile(
-                leading: const Icon(Icons.help_outline_rounded),
+                leading: Icon(Icons.play_circle_outline_rounded, color: c.primary),
+                title: const Text('How to Use (Replay Tutorial)'),
+                subtitle: const Text('Interactive 60-second walkthrough'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push(
+                  KnowPageRoute(
+                    builder: (_) =>
+                        const InteractiveTutorialScreen(isReplay: true),
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: Icon(Icons.help_outline_rounded, color: c.textSecondary),
                 title: const Text('Help Desk & Support'),
                 subtitle: const Text('FAQs, report issues & scoring guide'),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
+                  KnowPageRoute(
                     builder: (_) => const HelpDeskScreen(),
                   ),
                 ),
               ),
-              const Divider(),
+              const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.explore_outlined),
-                title: const Text('How KnowIQ? works'),
-                subtitle: const Text('Quick 3-step guide'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => showKnowGuideSheet(context),
-              ),
-              const Divider(),
-              ListTile(
-                leading: const Icon(Icons.policy_outlined),
+                leading: Icon(Icons.policy_outlined, color: c.textSecondary),
                 title: const Text('Privacy Policy'),
                 subtitle: const Text('Your data stays on this device'),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => _showPrivacyPolicy(context, state.ageBand),
               ),
               if (!state.ageBand.isMinor) ...[
-                const Divider(),
+                const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.privacy_tip_outlined),
+                  leading: Icon(Icons.privacy_tip_outlined, color: c.textSecondary),
                   title: const Text('Ad Preferences'),
                   subtitle: const Text('Manage ad choices'),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () async {
                     await ref.read(adGatewayProvider).openPrivacyOptions();
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Privacy preferences checked.'),
-                        ),
+                      showKnowToast(
+                        context,
+                        message: 'Privacy preferences checked.',
+                        kind: KnowToastKind.success,
                       );
                     }
                   },
                 ),
               ],
-              const Divider(),
-              ListTile(
-                leading: Icon(Icons.delete_forever_rounded, color: c.danger),
-                title: Text(
-                  'Reset All Data',
-                  style: TextStyle(color: c.danger, fontWeight: FontWeight.w700),
-                ),
-                subtitle: const Text('Delete all scores, age & streak'),
-                onTap: () async {
-                  final confirm = await showKnowDialog<bool>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      title: const Text('Reset all data?'),
-                      content: const Text(
-                        'This deletes your scores, streak, and settings from this device.',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.of(ctx).pop(false),
-                          child: const Text(BrandTokens.neutralDismissLabel),
-                        ),
-                        FilledButton(
-                          style:
-                              FilledButton.styleFrom(backgroundColor: c.danger),
-                          onPressed: () => Navigator.of(ctx).pop(true),
-                          child: const Text('Reset'),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (confirm == true) {
-                    await controller.deleteAllLocalData();
-                  }
-                },
-              ),
             ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        KnowSurfaceCard(
+          padding: EdgeInsets.zero,
+          child: ListTile(
+            leading: Icon(Icons.delete_forever_rounded, color: c.danger),
+            title: Text(
+              'Reset All Data',
+              style: TextStyle(color: c.danger, fontWeight: FontWeight.w700),
+            ),
+            subtitle: const Text('Delete all scores, age & streak'),
+            onTap: () async {
+              final confirm = await showKnowDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Reset all data?'),
+                  content: const Text(
+                    'This deletes your scores, streak, and settings from this device.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(ctx).pop(false),
+                      child: const Text(BrandTokens.neutralDismissLabel),
+                    ),
+                    FilledButton(
+                      style:
+                          FilledButton.styleFrom(backgroundColor: c.danger),
+                      onPressed: () => Navigator.of(ctx).pop(true),
+                      child: const Text('Reset'),
+                    ),
+                  ],
+                ),
+              );
+              if (confirm == true) {
+                await controller.deleteAllLocalData();
+              }
+            },
           ),
         ),
       ],

@@ -59,7 +59,7 @@ class KnowLogo extends StatelessWidget {
     final ink = variant == KnowLogoVariant.monochromeLight
         ? Colors.white
         : variant == KnowLogoVariant.monochromeDark
-            ? const Color(0xFF171725)
+            ? const Color(0xFF1E0B5C)
             : c.textPrimary;
 
     return Row(
