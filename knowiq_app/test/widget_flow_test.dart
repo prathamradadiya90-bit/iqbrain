@@ -265,6 +265,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).last,
     );
+    await tester.ensureVisible(find.text('How to Use (Replay Tutorial)'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('How to Use (Replay Tutorial)'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome to KnowIQ?'), findsOneWidget);
