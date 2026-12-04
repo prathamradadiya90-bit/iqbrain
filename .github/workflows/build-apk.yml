@@ -80,7 +80,7 @@ jobs:
             grep -n -E "(error •|warning •|Some tests failed|OVERFLOWED|EXCEPTION CAUGHT|Expected:|Actual:|❌)" build_log.txt | head -n 40 | while IFS= read -r line; do
               echo "::error::$line"
             done
-            TAIL_MSG=$(grep -niE "(❌|OVERFLOWED|Expected:|Actual:|EXCEPTION CAUGHT|StateError|Bad state|error •|warning •|Some tests failed)" build_log.txt | head -n 50; echo "---"; tail -n 30 build_log.txt)
+            TAIL_MSG=$(grep -niE -A 2 "(❌|A RenderFlex overflowed|The relevant error-causing widget|Expected:|Actual:|error •|warning •|Some tests failed)" build_log.txt | head -n 60)
             gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/comments" -f body="Analyze/Test failed:\n\`\`\`\n${TAIL_MSG}\n\`\`\`" || true
             exit 1
           fi
