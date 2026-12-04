@@ -113,8 +113,7 @@ class _InteractiveTutorialScreenState
 
     switch (_step) {
       case 0:
-        return KnowEntrance(
-          child: Column(
+        return Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const SizedBox(height: 16),
@@ -134,12 +133,10 @@ class _InteractiveTutorialScreenState
                 textAlign: TextAlign.center,
               ),
             ],
-          ),
-        );
+          );
 
       case 1:
-        return KnowEntrance(
-          child: Column(
+        return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('What you can do', style: theme.textTheme.headlineMedium),
@@ -173,13 +170,11 @@ class _InteractiveTutorialScreenState
                     'Track real accuracy trends with forgiving streak pauses.',
               ),
             ],
-          ),
-        );
+          );
 
       case 2:
         final solvedCorrectly = _demoChecked && _demoChoice == 8;
-        return KnowEntrance(
-          child: Column(
+        return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Try one quick puzzle', style: theme.textTheme.headlineMedium),
@@ -274,12 +269,10 @@ class _InteractiveTutorialScreenState
                   ),
                 ),
             ],
-          ),
-        );
+          );
 
       case 3:
-        return KnowEntrance(
-          child: Column(
+        return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Finding your way around', style: theme.textTheme.headlineMedium),
@@ -313,12 +306,10 @@ class _InteractiveTutorialScreenState
                 subtitle: 'Display settings, goals, privacy & this guide.',
               ),
             ],
-          ),
-        );
+          );
 
       default:
-        return KnowEntrance(
-          child: Column(
+        return Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const SizedBox(height: 20),
@@ -343,8 +334,7 @@ class _InteractiveTutorialScreenState
                 textAlign: TextAlign.center,
               ),
             ],
-          ),
-        );
+          );
     }
   }
 

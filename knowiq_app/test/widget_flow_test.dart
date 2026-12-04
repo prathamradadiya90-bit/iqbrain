@@ -214,8 +214,8 @@ void main() {
     await tester.ensureVisible(find.text('CONTINUE'));
     await tester.tap(find.text('CONTINUE'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('25'));
-    await tester.tap(find.text('25'));
+    await tester.ensureVisible(find.text('Adult 18–49'));
+    await tester.tap(find.text('Adult 18–49'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('CONTINUE'));
     await tester.tap(find.text('CONTINUE'));
