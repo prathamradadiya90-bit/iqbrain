@@ -55,9 +55,19 @@ class _InteractiveTutorialScreenState
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const KnowLogo(size: 28, variant: KnowLogoVariant.compact),
-                      const Spacer(),
+                      const Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: KnowLogo(
+                            size: 28,
+                            variant: KnowLogoVariant.compact,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       TextButton(
                         onPressed: _finish,
                         child: Text(widget.isReplay ? 'Close' : 'Skip Tutorial'),

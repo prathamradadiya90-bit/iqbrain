@@ -80,7 +80,7 @@ jobs:
             grep -n -E "(error •|warning •|Some tests failed|OVERFLOWED|EXCEPTION CAUGHT|Expected:|Actual:|❌)" build_log.txt | head -n 40 | while IFS= read -r line; do
               echo "::error::$line"
             done
-            TAIL_MSG=$(sed -n '69,110p' build_log.txt)
+            TAIL_MSG=$(tail -n 60 build_log.txt)
             gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/comments" -f body="Analyze/Test failed:\n\`\`\`\n${TAIL_MSG}\n\`\`\`" || true
             exit 1
           fi
