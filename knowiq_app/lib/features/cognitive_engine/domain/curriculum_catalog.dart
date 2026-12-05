@@ -450,4 +450,76 @@ abstract final class CurriculumCatalog {
     _unitsCache[idx] = units;
     return units;
   }
+
+  /// 2 chapter-themed Bonus Expeditions per Unit (200 total across 100 units).
+  static List<CurriculumTaskSpec> bonusTasksForUnit(
+    int chapterIndex,
+    int unitIndex,
+  ) {
+    final ch = chapterAt(chapterIndex);
+    final pair = switch (ch.scene) {
+      ChapterScene.jungle => (
+          a: 'Canopy Mystery',
+          b: 'Temple Cipher',
+        ),
+      ChapterScene.ancient => (
+          a: 'Sphinx Riddle',
+          b: 'Obelisk Sequence',
+        ),
+      ChapterScene.school => (
+          a: 'Library Vault',
+          b: 'Science Fair Trial',
+        ),
+      ChapterScene.college => (
+          a: "Dean's Logic",
+          b: 'Thesis Synthesis',
+        ),
+      ChapterScene.hospital => (
+          a: 'Neural Pulse',
+          b: 'Diagnostic Relay',
+        ),
+      ChapterScene.modern => (
+          a: 'Studio Sprint',
+          b: 'Design Matrix',
+        ),
+      ChapterScene.cyber => (
+          a: 'Firewall Cipher',
+          b: 'Neural Core',
+        ),
+      ChapterScene.ocean => (
+          a: 'Abyssal Echo',
+          b: 'Trench Compass',
+        ),
+      ChapterScene.mountain => (
+          a: 'Glacier Ridge',
+          b: 'Summit Ascent',
+        ),
+      ChapterScene.cosmic => (
+          a: 'Galaxy Expedition',
+          b: 'Black Hole Paradox',
+        ),
+    };
+    return [
+      CurriculumTaskSpec(
+        chapterIndex: ch.chapterIndex,
+        unitIndex: unitIndex,
+        taskIndex: 5,
+        title: '${ch.title} · ${pair.a}',
+        competitionName: pair.a,
+        isMegaTask: true,
+        questionCount: questionsPerTask,
+        field: CognitiveField.fluidReasoning,
+      ),
+      CurriculumTaskSpec(
+        chapterIndex: ch.chapterIndex,
+        unitIndex: unitIndex,
+        taskIndex: 10,
+        title: '${ch.title} · ${pair.b}',
+        competitionName: pair.b,
+        isMegaTask: true,
+        questionCount: questionsPerTask,
+        field: CognitiveField.logicalAbstract,
+      ),
+    ];
+  }
 }

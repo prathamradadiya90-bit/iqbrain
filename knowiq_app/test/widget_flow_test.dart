@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:knowiq_app/core/l10n/app_strings.dart';
+import 'package:knowiq_app/core/theme/app_theme.dart';
 import 'package:knowiq_app/core/widgets/know_components.dart';
+import 'package:knowiq_app/core/widgets/know_mascot_loader.dart';
 import 'package:knowiq_app/core/widgets/know_motion.dart';
 import 'package:knowiq_app/features/app_state/app_controller.dart';
 import 'package:knowiq_app/features/monetization/data/ad_consent_service.dart';
@@ -10,6 +14,7 @@ import 'package:knowiq_app/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _pumpAppAtSize(WidgetTester tester, Size size) async {
+  GoogleFonts.config.allowRuntimeFetching = false;
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -258,6 +263,59 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Language switch updates whole app UI & script font (Mukta Vaani)',
+      (tester) async {
+    expect(AppTheme.fontFamilyForLanguage('gu'), contains('MuktaVaani'));
+    expect(AppTheme.fontFamilyForLanguage('hi'), contains('Mukta'));
+    expect(AppTheme.fontFamilyForLanguage('en'), contains('PlusJakartaSans'));
+
+    await _pumpAppAtSize(tester, const Size(390, 844));
+    await _completeV3Onboarding(tester, 25);
+
+    // Switch language to Gujarati in Me tab
+    await tester.tap(find.text('Me'));
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.text('Profile & Settings')),
+    );
+    container
+        .read(appControllerProvider.notifier)
+        .setLanguages(interfaceLang: 'gu', questionLang: 'gu');
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.tr('gu', 'Profile & Settings')), findsOneWidget);
+    expect(find.text(AppStrings.tr('gu', 'Display & Sound')), findsOneWidget);
+    expect(find.text(AppStrings.tr('gu', 'Big Text Mode')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text(AppStrings.navGrowth('gu')));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.tr('gu', 'Your Progress')), findsOneWidget);
+
+    await tester.tap(find.text(AppStrings.navFriends('gu')));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.tr('gu', 'Friends & Goals')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('KnowMascotInfinityLoader renders cleanly in reduced motion',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: Scaffold(
+            body: KnowBrandedLoadingCard(message: 'Loading your journey...'),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Loading your journey...'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

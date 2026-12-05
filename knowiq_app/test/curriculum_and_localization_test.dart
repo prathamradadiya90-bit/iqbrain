@@ -67,5 +67,18 @@ void main() {
       expect(male.expression, 2);
       expect(male.glasses, isTrue);
     });
+
+    test('CurriculumCatalog provides 2 themed Bonus Expeditions per unit (200 total)',
+        () {
+      var bonusTotal = 0;
+      for (final ch in CurriculumCatalog.chapters) {
+        for (var u = 1; u <= CurriculumCatalog.unitsPerChapter; u++) {
+          final bonuses = CurriculumCatalog.bonusTasksForUnit(ch.chapterIndex, u);
+          expect(bonuses.length, 2);
+          bonusTotal += bonuses.length;
+        }
+      }
+      expect(bonusTotal, 200);
+    });
   });
 }

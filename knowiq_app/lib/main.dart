@@ -35,12 +35,14 @@ class KnowIQApp extends ConsumerWidget {
         comfortMode: state.comfortMode,
         highContrast: state.highContrast,
         ageTier: state.ageTier,
+        languageCode: state.interfaceLang,
       ),
       darkTheme: AppTheme.build(
         brightness: Brightness.dark,
         comfortMode: state.comfortMode,
         highContrast: state.highContrast,
         ageTier: state.ageTier,
+        languageCode: state.interfaceLang,
       ),
       themeMode: state.darkMode ? ThemeMode.dark : ThemeMode.light,
       builder: (ctx, child) {

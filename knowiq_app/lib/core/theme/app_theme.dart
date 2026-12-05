@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../features/monetization/domain/ad_policy_guard.dart';
 
 /// Semantic KnowIQ? color tokens across v3.0 Lavender Mist Light, Night Purple Dark, and High-Contrast modes.
@@ -232,13 +233,37 @@ extension KnowColorsContext on BuildContext {
       Theme.of(this).extension<KnowColors>() ?? KnowColors.light;
 }
 
-/// Material 3 Theme builder supporting Light, Dark, Comfort, High-Contrast, and 7 Age Tiers.
+/// Material 3 Theme builder supporting Light, Dark, Comfort, High-Contrast,
+/// 7 Age Tiers, and script-matched typography (Mukta Vaani / Mukta / Noto Sans / Plus Jakarta Sans).
 abstract final class AppTheme {
+  static String? fontFamilyForLanguage(String languageCode) {
+    return switch (languageCode) {
+      'gu' => GoogleFonts.muktaVaani().fontFamily,
+      'hi' || 'mr' => GoogleFonts.mukta().fontFamily,
+      'ta' => GoogleFonts.muktaMalar().fontFamily,
+      'bn' => GoogleFonts.notoSansBengali().fontFamily,
+      'te' => GoogleFonts.notoSansTelugu().fontFamily,
+      'kn' => GoogleFonts.notoSansKannada().fontFamily,
+      'or' => GoogleFonts.notoSansOriya().fontFamily,
+      'ml' => GoogleFonts.notoSansMalayalam().fontFamily,
+      'ar' || 'ur' => GoogleFonts.notoSansArabic().fontFamily,
+      'zh' => GoogleFonts.notoSansSc().fontFamily,
+      _ => GoogleFonts.plusJakartaSans().fontFamily,
+    };
+  }
+
+  static TextTheme applyLanguageFont(TextTheme base, String languageCode) {
+    final family = fontFamilyForLanguage(languageCode);
+    if (family == null) return base;
+    return base.apply(fontFamily: family);
+  }
+
   static ThemeData build({
     required Brightness brightness,
     required bool comfortMode,
     bool highContrast = false,
     AgeTier ageTier = AgeTier.adult,
+    String languageCode = 'en',
   }) {
     final isDark = brightness == Brightness.dark;
     var c = isDark ? KnowColors.dark : KnowColors.light;
@@ -253,10 +278,12 @@ abstract final class AppTheme {
     final bodySize = 17.0 * scale; // Section 13.4: 17pt minimum in-app body text
     final titleSize = 21.0 * scale;
     final minTouch = comfortMode ? 58.0 : ageTier.minTouch;
+    final fontFamily = fontFamilyForLanguage(languageCode);
 
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
+      fontFamily: fontFamily,
       scaffoldBackgroundColor: c.canvas,
       shadowColor: Colors.transparent,
       pageTransitionsTheme: const PageTransitionsTheme(
@@ -413,57 +440,60 @@ abstract final class AppTheme {
           borderSide: BorderSide(color: c.primary, width: 2.0),
         ),
       ),
-      textTheme: TextTheme(
-        displaySmall: TextStyle(
-          fontSize: 30.0 * scale,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.5,
-          color: c.textPrimary,
-          height: 1.15,
-          fontFeatures: const [FontFeature.tabularFigures()],
+      textTheme: applyLanguageFont(
+        TextTheme(
+          displaySmall: TextStyle(
+            fontSize: 30.0 * scale,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+            color: c.textPrimary,
+            height: 1.15,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+          headlineMedium: TextStyle(
+            fontSize: 24.0 * scale,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.35,
+            color: c.textPrimary,
+            height: 1.2,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+          titleLarge: TextStyle(
+            fontSize: titleSize,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.2,
+            color: c.textPrimary,
+            height: 1.26,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+          titleMedium: TextStyle(
+            fontSize: 16.5 * scale,
+            fontWeight: FontWeight.w700,
+            color: c.textPrimary,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+          bodyLarge: TextStyle(
+            fontSize: bodySize,
+            color: c.textPrimary,
+            height: 1.48,
+          ),
+          bodyMedium: TextStyle(
+            fontSize: 13.5 * scale,
+            color: c.textSecondary,
+            height: 1.44,
+          ),
+          labelSmall: TextStyle(
+            fontSize: 12.0 * scale,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.35,
+            color: c.textSecondary,
+          ),
+          labelLarge: TextStyle(
+            fontSize: 15.0 * scale,
+            fontWeight: FontWeight.w700,
+          ),
         ),
-        headlineMedium: TextStyle(
-          fontSize: 24.0 * scale,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.35,
-          color: c.textPrimary,
-          height: 1.2,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
-        titleLarge: TextStyle(
-          fontSize: titleSize,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.2,
-          color: c.textPrimary,
-          height: 1.26,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
-        titleMedium: TextStyle(
-          fontSize: 16.5 * scale,
-          fontWeight: FontWeight.w700,
-          color: c.textPrimary,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
-        bodyLarge: TextStyle(
-          fontSize: bodySize,
-          color: c.textPrimary,
-          height: 1.48,
-        ),
-        bodyMedium: TextStyle(
-          fontSize: 13.5 * scale,
-          color: c.textSecondary,
-          height: 1.44,
-        ),
-        labelSmall: TextStyle(
-          fontSize: 12.0 * scale,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.35,
-          color: c.textSecondary,
-        ),
-        labelLarge: TextStyle(
-          fontSize: 15.0 * scale,
-          fontWeight: FontWeight.w700,
-        ),
+        languageCode,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(

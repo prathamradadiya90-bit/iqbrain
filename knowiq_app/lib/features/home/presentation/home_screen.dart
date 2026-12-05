@@ -232,7 +232,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return Container(
         height: 34,
         padding: padding,
-        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: gradient == null ? (bg ?? c.surface.withValues(alpha: 0.92)) : null,
           gradient: gradient,
@@ -241,7 +240,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ? Border.all(color: borderColor ?? c.borderStrong)
               : null,
         ),
-        child: child,
+        child: Center(widthFactor: 1, child: child),
       );
     }
 
@@ -664,18 +663,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     color: Colors.white.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Switch',
-                        style: TextStyle(
+                        AppStrings.tr(lang, 'Switch'),
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      Icon(Icons.keyboard_arrow_down_rounded,
+                      const Icon(Icons.keyboard_arrow_down_rounded,
                           color: Colors.white, size: 16),
                     ],
                   ),
@@ -742,10 +741,69 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       onMistakesReview: launchMistakesReview,
       onLockedTap: () {
         if (isLockedPreview) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Theme Preview only! Complete Ch.$unlockedChapter · Unit $unlockedUnitInCurrent first to unlock.',
+          showModalBottomSheet<void>(
+            context: context,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            builder: (ctx) => Padding(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: c.primarySoft,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(Icons.lock_outline_rounded,
+                            color: c.primary),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Challenge Locked',
+                                style: theme.textTheme.titleLarge),
+                            Text(
+                              'Ch.$activeChapterIdx · Unit $activeUnitIdx (${chapter.title})',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Complete Ch.$unlockedChapter · Unit $unlockedUnitInCurrent tasks sequentially to unlock this destination.',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 14),
+                  KnowAnimatedProgressBar(
+                    value: ((state.sessionsCompleted % 10) / 10).clamp(0.05, 1.0),
+                    height: 8,
+                    color: chapter.accentColor,
+                  ),
+                  const SizedBox(height: 16),
+                  KnowPrimaryButton(
+                    label: 'Jump to Current Unit',
+                    icon: Icons.play_arrow_rounded,
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      setState(() {
+                        _selectedChapter = unlockedChapter;
+                        _selectedUnit = unlockedUnitInCurrent;
+                      });
+                    },
+                  ),
+                ],
               ),
             ),
           );
@@ -770,7 +828,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('This week', style: theme.textTheme.titleMedium),
+              Text(AppStrings.tr(lang, 'This week'),
+                  style: theme.textTheme.titleMedium),
               Text(
                 '${state.weeklyActiveDays}/7 days${state.earnedWeeklyRingBadge ? " · Badge!" : ""}',
                 style: theme.textTheme.bodyMedium?.copyWith(
@@ -825,7 +884,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Hearts & 24h Tests',
+                  AppStrings.tr(lang, 'Hearts & 24h Tests'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium,
@@ -934,7 +993,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Acoustic & Sound IQ Suite',
+                Text(AppStrings.tr(lang, 'Acoustic & Sound IQ Suite'),
                     style: theme.textTheme.titleMedium),
                 Text(
                   'Harmonic pitch memory, rhythm deduction & motif comparison.',
@@ -1409,6 +1468,95 @@ class _ChapterUnitPath extends StatelessWidget {
                 ),
             ],
           ),
+          const SizedBox(height: 14),
+          Builder(builder: (context) {
+            final bonusList = CurriculumCatalog.bonusTasksForUnit(
+              chapter.chapterIndex,
+              unit.unitIndex,
+            );
+            final unitProgress = isLockedPreview
+                ? 0
+                : (sessionsCompleted - ((chapter.chapterIndex - 1) * 100 + (unit.unitIndex - 1) * 10))
+                    .clamp(0, 10);
+            return KnowSurfaceCard(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.auto_awesome_rounded,
+                          size: 17, color: c.amber),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Unit ${unit.unitIndex} Bonus Expeditions',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  for (var bIdx = 0; bIdx < bonusList.length; bIdx++) ...[
+                    Builder(builder: (context) {
+                      final b = bonusList[bIdx];
+                      final requiredTasks = bIdx == 0 ? 5 : 10;
+                      final unlocked = !isLockedPreview &&
+                          unitProgress >= requiredTasks &&
+                          canStart;
+                      return Padding(
+                        padding: EdgeInsets.only(top: bIdx == 0 ? 0 : 8),
+                        child: KnowInteractiveSurface(
+                          onTap: () {
+                            if (unlocked) {
+                              onLaunchTask(b);
+                            } else {
+                              onLockedTap();
+                            }
+                          },
+                          color: unlocked ? c.amberSoft : c.surfaceSubtle,
+                          borderRadius: BorderRadius.circular(14),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 10),
+                          child: Row(
+                            children: [
+                              Icon(
+                                unlocked
+                                    ? Icons.emoji_events_rounded
+                                    : Icons.lock_outline_rounded,
+                                size: 18,
+                                color: unlocked ? c.amber : c.textSecondary,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      b.competitionName,
+                                      style: theme.textTheme.titleSmall,
+                                    ),
+                                    Text(
+                                      unlocked
+                                          ? 'Bonus ready · +XP reward'
+                                          : 'Unlock at Task $requiredTasks',
+                                      style: theme.textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(Icons.chevron_right_rounded,
+                                  color: c.textSecondary),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                ],
+              ),
+            );
+          }),
         ],
       ),
     );

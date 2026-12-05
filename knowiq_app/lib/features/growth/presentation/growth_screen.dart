@@ -2,7 +2,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/brand_tokens.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
 import '../../../core/widgets/know_motion.dart';
 import '../../../core/widgets/know_tab_scaffold.dart';
@@ -21,7 +23,7 @@ class GrowthScreen extends ConsumerStatefulWidget {
 }
 
 class _GrowthScreenState extends ConsumerState<GrowthScreen> {
-  bool _showRadar = false;
+  bool _showCharts = true;
   String _timeframe = 'Daily';
 
   @override
@@ -30,6 +32,7 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
     final state = ref.watch(appControllerProvider);
     final theme = Theme.of(context);
     final overall = state.overallEstimate;
+    final lang = state.interfaceLang;
     final canShare = AdPolicyGuard.canAccessSocialFeatures(state.ageBand);
 
     final sorted = CognitiveField.values.toList()
@@ -75,7 +78,7 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         KnowSectionHeader(
-          label: 'Growth Overview',
+          label: AppStrings.tr(lang, 'Growth Overview'),
           trailing: Text(
             state.sessionsCompleted == 0
                 ? 'Ready'
@@ -89,7 +92,7 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
           runSpacing: 8,
           children: ['Daily', 'Weekly', 'Monthly', 'Annual']
               .map((tf) => ChoiceChip(
-                    label: Text(tf),
+                    label: Text(AppStrings.tr(lang, tf)),
                     selected: _timeframe == tf,
                     onSelected: (_) => setState(() => _timeframe = tf),
                   ))
@@ -98,28 +101,76 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
         const SizedBox(height: 10),
         KnowSurfaceCard(
           padding: const EdgeInsets.all(14),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
+          child: Column(
             children: [
-              Column(
-                children: [
-                  Text('$_timeframe Tasks', style: theme.textTheme.bodySmall),
-                  const SizedBox(height: 4),
-                  Text('$periodSessions', style: theme.textTheme.titleLarge?.copyWith(color: c.primary)),
-                ],
+              SizedBox(
+                height: 112,
+                width: double.infinity,
+                child: CustomPaint(
+                  painter: _BarTrendPainter(
+                    bars: [
+                      for (var i = 0; i < 7; i++)
+                        state.weekCompletion[i]
+                            ? (0.55 + (i % 3) * 0.16).clamp(0.25, 1.0)
+                            : 0.16,
+                    ],
+                    activeColor: c.primary,
+                    mutedColor: c.surfaceSubtle,
+                    labelColor: c.textSecondary,
+                    labels: const ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+                  ),
+                ),
               ),
-              Column(
+              const SizedBox(height: 12),
+              const Divider(height: 1),
+              const SizedBox(height: 12),
+              Row(
                 children: [
-                  Text('$_timeframe XP', style: theme.textTheme.bodySmall),
-                  const SizedBox(height: 4),
-                  Text('+$periodXp', style: theme.textTheme.titleLarge?.copyWith(color: c.amber)),
-                ],
-              ),
-              Column(
-                children: [
-                  Text('$_timeframe Gain', style: theme.textTheme.bodySmall),
-                  const SizedBox(height: 4),
-                  Text(periodGainPct, style: theme.textTheme.titleLarge?.copyWith(color: c.emerald)),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Text(
+                          '${AppStrings.tr(lang, _timeframe)} Tasks',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 4),
+                        Text('$periodSessions',
+                            style: theme.textTheme.titleLarge
+                                ?.copyWith(color: c.primary)),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Text(
+                          '${AppStrings.tr(lang, _timeframe)} XP',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 4),
+                        Text('+$periodXp',
+                            style: theme.textTheme.titleLarge
+                                ?.copyWith(color: c.amber)),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Text(
+                          '${AppStrings.tr(lang, _timeframe)} Gain',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(periodGainPct,
+                            style: theme.textTheme.titleLarge
+                                ?.copyWith(color: c.emerald)),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -253,15 +304,15 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
               visualDensity: VisualDensity.compact,
             ),
             segments: const [
+              ButtonSegment(value: true, label: Text('Charts')),
               ButtonSegment(value: false, label: Text('List')),
-              ButtonSegment(value: true, label: Text('Chart')),
             ],
-            selected: {_showRadar},
-            onSelectionChanged: (sel) => setState(() => _showRadar = sel.first),
+            selected: {_showCharts},
+            onSelectionChanged: (sel) => setState(() => _showCharts = sel.first),
           ),
         ),
         const SizedBox(height: 12),
-        if (_showRadar)
+        if (_showCharts)
           KnowSurfaceCard(
             child: SizedBox(
               height: 270,
@@ -334,165 +385,315 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
       sessionsCompleted: state.sessionsCompleted,
       isDark: state.darkMode,
       childrenBuilder: (context, w, twoCol, chapter, unitAccent) {
-        return [
-          KnowEraHeroBanner(
-            unitAccent: unitAccent,
-            eyebrow: 'CH.${chapter.chapterIndex} · ${chapter.title.toUpperCase()}',
-            title: 'Your Progress',
-            subtitle:
-                'Lv.${state.currentLevel} · ${state.totalXp} XP · ${state.sessionsCompleted} games',
-            icon: Icons.insights_rounded,
-            trailing: canShare
-                ? IconButton(
-                    tooltip: 'Share streak',
-                    onPressed: () => showSuccessStory(
-                      context,
-                      state,
-                      result: '${state.streakDays}-day streak',
-                      activity: 'Consistency Milestone',
-                    ),
-                    style: IconButton.styleFrom(
-                      backgroundColor: Colors.white.withValues(alpha: 0.16),
-                      foregroundColor: Colors.white,
-                    ),
-                    icon: const Icon(Icons.ios_share_rounded),
-                  )
-                : null,
-          ),
-                  const SizedBox(height: 16),
-                  _StatStrip(
-                    entries: [
-                      (
-                        label: 'Streak',
-                        value: '${state.streakDays}d',
-                        accent: c.amber,
-                      ),
-                      (
-                        label: 'Games',
-                        value: '${state.sessionsCompleted}',
-                        accent: c.emerald,
-                      ),
-                      (
-                        label: 'Fields Tried',
-                        value: '${state.exploredSkillCount}/9',
-                        accent: c.primary,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  KnowSurfaceCard(
-                    color: c.heroBackground,
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                BrandTokens.betaScoreLabel,
-                                style: TextStyle(
-                                  color: c.secondary,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                state.ageTier.showIqEstimate
-                                    ? '${overall.betaStageLabel} (${overall.practiceIndex} ± ${overall.margin95})'
-                                    : overall.betaStageLabel,
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  color: c.heroForeground,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Growth shows skill on KnowIQ tasks. ${BrandTokens.clinicalDisclaimer}',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: c.heroForeground.withValues(alpha: 0.8),
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                            ],
+        final progressHero = KnowEntrance(
+          delayMs: 0,
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [unitAccent, const Color(0xFF1E0B5C)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.16),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: c.secondary,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          BrandTokens.betaScoreLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: c.secondaryInk,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 11,
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        FilledButton(
-                          onPressed: () {
-                            final items = ref
-                                .read(itemRepositoryProvider)
-                                .buildStarterCheck(
-                                    sessionSeed:
-                                        DateTime.now().millisecondsSinceEpoch);
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => QuestionCanvasScreen(
-                                  items: items,
-                                  isBaseline: true,
-                                  countsAsTry: false,
-                                  sessionTitle: 'Monthly Check (18 items)',
-                                  untimed: true,
-                                ),
-                              ),
-                            );
-                          },
-                          child: const Text('Monthly\ncheck'),
-                        ),
-                      ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
+                    if (canShare)
+                      InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () => showSuccessStory(
+                          context,
+                          state,
+                          result: '${state.streakDays}-day streak',
+                          activity: 'Consistency Milestone',
+                        ),
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.ios_share_rounded,
+                              color: Colors.white, size: 16),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  AppStrings.tr(lang, 'Your Progress'),
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
                   ),
-                  if (state.tryEconomy.isPremium) ...[
-                    const SizedBox(height: 12),
-                    KnowSurfaceCard(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Plus Deep Cognitive Stats',
-                              style: theme.textTheme.titleMedium),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Memory Avg: ${(((state.fieldEstimates[CognitiveField.workingMemory]?.practiceIndex ?? 100) + (state.fieldEstimates[CognitiveField.longTermRetrieval]?.practiceIndex ?? 100)) ~/ 2)}  ·  Logic Avg: ${(((state.fieldEstimates[CognitiveField.fluidReasoning]?.practiceIndex ?? 100) + (state.fieldEstimates[CognitiveField.logicalAbstract]?.practiceIndex ?? 100)) ~/ 2)}',
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              color: c.primary,
-                              fontWeight: FontWeight.w700,
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      state.ageTier.showIqEstimate
+                          ? '${overall.betaStageLabel} (${overall.practiceIndex} ± ${overall.margin95})'
+                          : overall.betaStageLabel,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: c.secondary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white.withValues(alpha: 0.18),
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
+                      ),
+                      onPressed: () {
+                        final items = ref
+                            .read(itemRepositoryProvider)
+                            .buildStarterCheck(
+                                sessionSeed:
+                                    DateTime.now().millisecondsSinceEpoch);
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => QuestionCanvasScreen(
+                              items: items,
+                              isBaseline: true,
+                              countsAsTry: false,
+                              sessionTitle: 'Monthly Check (18 items)',
+                              untimed: true,
                             ),
                           ),
-                        ],
-                      ),
+                        );
+                      },
+                      child: const Text('Monthly check'),
                     ),
                   ],
-                  if (mistakesButton != null) ...[
-                    const SizedBox(height: 14),
-                    mistakesButton,
-                  ],
-                  const SizedBox(height: 20),
-                  if (twoCol)
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  BrandTokens.clinicalDisclaimer,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.78),
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+
+        final shareBadgePreview = !canShare
+            ? null
+            : KnowInteractiveSurface(
+                onTap: () => showSuccessStory(
+                  context,
+                  state,
+                  result: state.streakDays > 0
+                      ? '${state.streakDays}-day streak 🔥'
+                      : '${state.totalXp} XP Earned ⚡',
+                  activity: 'Brain Training Milestone 🧠',
+                ),
+                color: const Color(0xFF1E0B5C),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: c.secondary.withValues(alpha: 0.4),
+                  width: 1.5,
+                ),
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        const KnowLogo(
+                          size: 32,
+                          variant: KnowLogoVariant.iconOnly,
+                        ),
+                        const SizedBox(width: 10),
                         Expanded(
-                          flex: 5,
-                          child: Column(
+                          child: Text(
+                            'KnowIQ? 🧠 · Share Badge',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: c.secondary,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              levelCard,
-                              const SizedBox(height: 16),
-                              tipCard,
+                              Icon(Icons.ios_share_rounded,
+                                  size: 13, color: c.secondaryInk),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Share',
+                                style: TextStyle(
+                                  color: c.secondaryInk,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
                             ],
                           ),
                         ),
-                        const SizedBox(width: 20),
-                        Expanded(flex: 6, child: skillsSection),
                       ],
-                    )
-                    else ...[
-                      KnowEntrance(delayMs: 80, child: levelCard),
-                      const SizedBox(height: 14),
-                      KnowEntrance(delayMs: 120, child: tipCard),
-                      const SizedBox(height: 20),
-                      KnowEntrance(delayMs: 160, child: skillsSection),
-                    ],
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      '🔥 ${state.streakDays}d Streak   ·   ⚡ ${state.totalXp} XP   ·   🏆 Lv.${state.currentLevel}',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: c.secondary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '✨ Trained with KnowIQ? · Daily Brain Training — tap to share on social media!',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: const Color(0xFFC5B9EC),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+
+        return [
+          progressHero,
+          const SizedBox(height: 14),
+          KnowEntrance(
+            delayMs: 40,
+            child: _StatStrip(
+              entries: [
+                (
+                  label: AppStrings.tr(lang, 'Streak'),
+                  value: '${state.streakDays}d',
+                  accent: c.amber,
+                ),
+                (
+                  label: AppStrings.tr(lang, 'Games'),
+                  value: '${state.sessionsCompleted}',
+                  accent: c.emerald,
+                ),
+                (
+                  label: AppStrings.tr(lang, 'Fields Tried'),
+                  value: '${state.exploredSkillCount}/9',
+                  accent: c.primary,
+                ),
+              ],
+            ),
+          ),
+          if (state.tryEconomy.isPremium) ...[
+            const SizedBox(height: 12),
+            KnowSurfaceCard(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Plus Deep Cognitive Stats',
+                      style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Memory Avg: ${(((state.fieldEstimates[CognitiveField.workingMemory]?.practiceIndex ?? 100) + (state.fieldEstimates[CognitiveField.longTermRetrieval]?.practiceIndex ?? 100)) ~/ 2)}  ·  Logic Avg: ${(((state.fieldEstimates[CognitiveField.fluidReasoning]?.practiceIndex ?? 100) + (state.fieldEstimates[CognitiveField.logicalAbstract]?.practiceIndex ?? 100)) ~/ 2)}',
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: c.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (mistakesButton != null) ...[
+            const SizedBox(height: 14),
+            mistakesButton,
+          ],
+          const SizedBox(height: 18),
+          if (twoCol)
+            KnowEntrance(
+              delayMs: 80,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 6,
+                    child: Column(
+                      children: [
+                        skillsSection,
+                        if (shareBadgePreview != null) ...[
+                          const SizedBox(height: 16),
+                          shareBadgePreview,
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 18),
+                  Expanded(
+                    flex: 5,
+                    child: Column(
+                      children: [
+                        levelCard,
+                        const SizedBox(height: 16),
+                        tipCard,
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            KnowEntrance(delayMs: 80, child: skillsSection),
+            const SizedBox(height: 18),
+            KnowEntrance(delayMs: 120, child: levelCard),
+            const SizedBox(height: 14),
+            KnowEntrance(delayMs: 150, child: tipCard),
+            if (shareBadgePreview != null) ...[
+              const SizedBox(height: 18),
+              KnowEntrance(delayMs: 180, child: shareBadgePreview),
+            ],
+          ],
         ];
       },
     );
@@ -787,4 +988,71 @@ class _ConfidenceTrendPainter extends CustomPainter {
       oldDelegate.points != points ||
       oldDelegate.lineColor != lineColor ||
       oldDelegate.gridColor != gridColor;
+}
+
+class _BarTrendPainter extends CustomPainter {
+  final List<double> bars;
+  final List<String> labels;
+  final Color activeColor;
+  final Color mutedColor;
+  final Color labelColor;
+
+  const _BarTrendPainter({
+    required this.bars,
+    required this.labels,
+    required this.activeColor,
+    required this.mutedColor,
+    required this.labelColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final count = bars.length;
+    if (count == 0) return;
+    final chartH = size.height - 22;
+    final slotW = size.width / count;
+    final barW = math.min(24.0, slotW * 0.46);
+
+    for (var i = 0; i < count; i++) {
+      final frac = bars[i].clamp(0.12, 1.0);
+      final isActive = frac > 0.2;
+      final cx = slotW * i + slotW / 2;
+
+      final bgRect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx - barW / 2, 4, barW, chartH - 4),
+        const Radius.circular(8),
+      );
+      canvas.drawRRect(bgRect, Paint()..color = mutedColor);
+
+      final barH = (chartH - 4) * frac;
+      final fgRect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx - barW / 2, chartH - barH, barW, barH),
+        const Radius.circular(8),
+      );
+      canvas.drawRRect(
+        fgRect,
+        Paint()
+          ..color = isActive ? activeColor : activeColor.withValues(alpha: 0.22),
+      );
+
+      if (i < labels.length) {
+        final tp = TextPainter(
+          text: TextSpan(
+            text: labels[i],
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: labelColor,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        tp.paint(canvas, Offset(cx - tp.width / 2, chartH + 6));
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BarTrendPainter oldDelegate) =>
+      oldDelegate.bars != bars || oldDelegate.activeColor != activeColor;
 }

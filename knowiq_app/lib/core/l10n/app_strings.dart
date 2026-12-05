@@ -1,3 +1,5 @@
+import 'app_phrases_extra.dart';
+
 /// Multi-language localization helper covering the unified World Top 10 + India Top 10
 /// languages (17 deduplicated languages) across KnowIQ? navigation, onboarding overview,
 /// 10-chapter themed curriculum, 5-heart mechanics, social sharing, and IQ feedback.
@@ -531,14 +533,14 @@ abstract final class AppStrings {
   }
 
   static String tr(String lang, String key) {
-    final map = _phrases[key];
+    final map = _phrases[key] ?? appPhrasesExtra[key];
     if (map == null) return key;
     return map[lang] ?? map['en'] ?? key;
   }
 
   static String t(String lang, String en, String hi,
       [String? gu, String? es, String? fr]) {
-    final dict = _phrases[en];
+    final dict = _phrases[en] ?? appPhrasesExtra[en];
     if (dict != null && dict.containsKey(lang)) {
       return dict[lang]!;
     }

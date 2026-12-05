@@ -10,9 +10,10 @@ import '../../../core/widgets/know_tab_scaffold.dart';
 import '../../app_state/app_controller.dart';
 import '../../coach_and_more/presentation/extra_screens.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
+import '../../onboarding/presentation/interactive_tutorial_screen.dart';
 import '../../rewards/presentation/rewards_screen.dart';
 
-/// Complete Profile, Personal Identity, Accessibility, Family, Premium & Settings Hub.
+/// World-class Bento-style Profile, Personal Identity, Accessibility & Settings Hub.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -22,158 +23,282 @@ class ProfileScreen extends ConsumerWidget {
     final state = ref.watch(appControllerProvider);
     final controller = ref.read(appControllerProvider.notifier);
     final theme = Theme.of(context);
+    final lang = state.interfaceLang;
+    final unlockedBadges = state.achievements.where((a) => a.unlocked).length;
 
-    final profileCard = KnowSurfaceCard(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          KnowAvatar(
-            config: state.avatarConfig,
-            displayName: state.userName ?? 'Explorer',
-            photoBase64: state.activePhotoBase64,
-            size: 56,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    Widget iconBadge(IconData icon, Color fg, Color bg) {
+      return Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(11),
+        ),
+        child: Icon(icon, color: fg, size: 20),
+      );
+    }
+
+    Widget bentoStatTile({
+      required IconData icon,
+      required Color fg,
+      required Color bg,
+      required String value,
+      required String label,
+      VoidCallback? onTap,
+    }) {
+      return KnowInteractiveSurface(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            iconBadge(icon, fg, bg),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: c.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: c.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    Widget quickToggleTile({
+      required IconData icon,
+      required Color accent,
+      required Color accentSoft,
+      required String title,
+      required String subtitle,
+      required bool value,
+      required ValueChanged<bool> onChanged,
+    }) {
+      return KnowInteractiveSurface(
+        onTap: () => onChanged(!value),
+        borderRadius: BorderRadius.circular(18),
+        color: value ? accentSoft.withValues(alpha: 0.45) : c.surface,
+        border: Border.all(
+          color: value ? accent.withValues(alpha: 0.55) : c.border,
+          width: value ? 1.5 : 1.0,
+        ),
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  state.userName ?? 'KnowIQ? Explorer',
-                  style: theme.textTheme.titleLarge,
+                iconBadge(
+                  icon,
+                  value ? Colors.white : accent,
+                  value ? accent : accentSoft,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '${state.userCountry ?? "Global"} · ${state.userGender ?? "Explorer"} · Age ${state.userAge ?? "--"}',
-                  style: theme.textTheme.bodySmall,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Lv.${state.currentLevel} · ⚡ ${state.totalXp} XP · 🔥 ${state.streakDays}d · ❤️ ${state.tryEconomy.heartsRemaining}/5',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: c.primary,
-                    fontWeight: FontWeight.w700,
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: value ? accent : c.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    value ? 'ON' : 'OFF',
+                    style: TextStyle(
+                      color: value ? Colors.white : c.textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ],
             ),
-          ),
-          OutlinedButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const IdentityEditorScreen(),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
             ),
-            child: const Text('Edit'),
-          ),
-        ],
-      ),
-    );
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: c.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     final displayCard = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const KnowSectionHeader(label: 'Display & Sound'),
+        KnowSectionHeader(label: AppStrings.tr(lang, 'Display & Sound')),
         const SizedBox(height: 10),
-        KnowSurfaceCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              SwitchListTile(
-                title: Text(
-                    '${AppStrings.themeDark(state.interfaceLang)} / ${AppStrings.themeLight(state.interfaceLang)}'),
-                subtitle: Text(state.darkMode
-                    ? 'Dark Mode active — switch off for White Mode'
-                    : 'White Mode active — switch on for Dark Mode'),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: quickToggleTile(
+                icon: state.darkMode
+                    ? Icons.dark_mode_rounded
+                    : Icons.light_mode_rounded,
+                accent: c.primary,
+                accentSoft: c.primarySoft,
+                title:
+                    '${AppStrings.themeDark(lang)} / ${AppStrings.themeLight(lang)}',
+                subtitle: state.darkMode ? 'Dark' : 'Light',
                 value: state.darkMode,
                 onChanged: controller.toggleDarkMode,
               ),
-              const Divider(),
-              SwitchListTile(
-                title: const Text('Big Text Mode'),
-                subtitle: const Text('Larger text and no timer'),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: quickToggleTile(
+                icon: Icons.text_fields_rounded,
+                accent: c.orchid,
+                accentSoft: c.orchidSoft,
+                title: AppStrings.tr(lang, 'Big Text Mode'),
+                subtitle: AppStrings.tr(lang, 'Larger text and no timer'),
                 value: state.comfortMode,
                 onChanged: controller.toggleComfortMode,
               ),
-              const Divider(),
-              SwitchListTile(
-                title: const Text('High Contrast'),
-                subtitle: const Text('Stronger borders and text'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: quickToggleTile(
+                icon: Icons.contrast_rounded,
+                accent: c.emerald,
+                accentSoft: c.emeraldSoft,
+                title: AppStrings.tr(lang, 'High Contrast'),
+                subtitle: AppStrings.tr(lang, 'Stronger borders and text'),
                 value: state.highContrast,
                 onChanged: (v) =>
                     controller.updateAccessibility(highContrast: v),
               ),
-              const Divider(),
-              SwitchListTile(
-                title: const Text('Sound Effects'),
-                subtitle: const Text('Play tones on taps and answers'),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: quickToggleTile(
+                icon: state.soundEnabled
+                    ? Icons.volume_up_rounded
+                    : Icons.volume_off_rounded,
+                accent: c.amber,
+                accentSoft: c.amberSoft,
+                title: AppStrings.tr(lang, 'Sound Effects'),
+                subtitle:
+                    AppStrings.tr(lang, 'Play tones on taps and answers'),
                 value: state.soundEnabled,
                 onChanged: controller.toggleSound,
               ),
-              const Divider(),
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Language = ${AppStrings.findLanguage(state.interfaceLang).name}',
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        KnowSurfaceCard(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  iconBadge(Icons.translate_rounded, c.primary, c.primarySoft),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      '${AppStrings.tr(lang, 'Language')} · ${AppStrings.findLanguage(lang).native}',
                       style: theme.textTheme.titleMedium,
                     ),
-                    const SizedBox(height: 10),
-                    DropdownButtonFormField<String>(
-                      initialValue: AppStrings.supportedLanguages
-                              .any((l) => l.code == state.interfaceLang)
-                          ? state.interfaceLang
-                          : 'en',
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        prefixIcon: const Icon(Icons.translate_rounded),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 12),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: AppStrings.supportedLanguages
+                        .any((l) => l.code == state.interfaceLang)
+                    ? state.interfaceLang
+                    : 'en',
+                isExpanded: true,
+                decoration: InputDecoration(
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                ),
+                items: [
+                  for (final l in AppStrings.supportedLanguages)
+                    DropdownMenuItem(
+                      value: l.code,
+                      child: Text(
+                        l.code == 'en'
+                            ? 'English'
+                            : '${l.native} (${l.name})',
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      items: [
-                        for (final l in AppStrings.supportedLanguages)
-                          DropdownMenuItem(
-                            value: l.code,
-                            child: Text(
-                              l.code == 'en'
-                                  ? 'English'
-                                  : '${l.native} (${l.name})',
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                      ],
-                      onChanged: (val) {
-                        if (val == null) return;
-                        controller.setLanguages(
-                          interfaceLang: val,
-                          questionLang: val,
-                        );
-                      },
                     ),
-                    const SizedBox(height: 16),
-                    Text('Daily Goal (Max 3 Tests / 24h)',
-                        style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 4),
-                    Text('Tests to complete each 24-hour cycle',
-                        style: theme.textTheme.bodyMedium),
-                    const SizedBox(height: 12),
-                    SegmentedButton<int>(
-                      segments: const [
-                        ButtonSegment(value: 1, label: Text('1 / day')),
-                        ButtonSegment(value: 2, label: Text('2 / day')),
-                        ButtonSegment(value: 3, label: Text('3 / day')),
-                      ],
-                      selected: {state.dailyGoal},
-                      onSelectionChanged: (sel) =>
-                          controller.setDailyGoal(sel.first),
-                    ),
+                ],
+                onChanged: (val) {
+                  if (val == null) return;
+                  controller.setLanguages(
+                    interfaceLang: val,
+                    questionLang: val,
+                  );
+                },
+              ),
+              const SizedBox(height: 18),
+              Text(
+                AppStrings.tr(lang, 'Daily Goal (Max 3 Tests / 24h)'),
+                style: theme.textTheme.titleMedium,
+              ),
+              const SizedBox(height: 3),
+              Text(
+                AppStrings.tr(lang, 'Tests to complete each 24-hour cycle'),
+                style: theme.textTheme.bodySmall,
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<int>(
+                  segments: const [
+                    ButtonSegment(value: 1, label: Text('1 / day')),
+                    ButtonSegment(value: 2, label: Text('2 / day')),
+                    ButtonSegment(value: 3, label: Text('3 / day')),
                   ],
+                  selected: {state.dailyGoal},
+                  onSelectionChanged: (sel) =>
+                      controller.setDailyGoal(sel.first),
                 ),
               ),
             ],
@@ -185,27 +310,18 @@ class ProfileScreen extends ConsumerWidget {
     final accountCard = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const KnowSectionHeader(label: 'Account & Safety'),
+        KnowSectionHeader(label: AppStrings.tr(lang, 'Account & Safety')),
         const SizedBox(height: 10),
         KnowSurfaceCard(
           padding: EdgeInsets.zero,
           child: Column(
             children: [
               ListTile(
-                leading: Icon(Icons.emoji_events_outlined, color: c.primary),
-                title: const Text('Badges & Streak Calendar'),
-                subtitle: Text(
-                  '${state.achievements.where((a) => a.unlocked).length} badges · ${state.streakFreezes} freezes',
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const RewardsScreen()),
-                ),
-              ),
-              const Divider(),
-              ListTile(
-                leading: Icon(Icons.notifications_outlined, color: c.primary),
-                title: const Text('Notifications & Reminders'),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                leading: iconBadge(
+                    Icons.notifications_outlined, c.primary, c.primarySoft),
+                title: Text(AppStrings.tr(lang, 'Notifications & Reminders')),
                 subtitle: Text(state.remindersEnabled
                     ? 'Daily at ${state.reminderHour}:00'
                     : 'Paused'),
@@ -219,8 +335,10 @@ class ProfileScreen extends ConsumerWidget {
               if (state.ageBand.isMinor) ...[
                 const Divider(),
                 ListTile(
-                  leading:
-                      Icon(Icons.family_restroom_rounded, color: c.emerald),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  leading: iconBadge(Icons.family_restroom_rounded, c.emerald,
+                      c.emeraldSoft),
                   title: const Text('Family & Parental Controls'),
                   subtitle: const Text('Child safety & screen-time cap'),
                   trailing: const Icon(Icons.chevron_right_rounded),
@@ -233,7 +351,10 @@ class ProfileScreen extends ConsumerWidget {
               ],
               const Divider(),
               ListTile(
-                leading: Icon(Icons.workspace_premium_outlined, color: c.amber),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                leading: iconBadge(
+                    Icons.workspace_premium_outlined, c.amber, c.amberSoft),
                 title: const Text('KnowIQ? Plus'),
                 subtitle: Text(state.tryEconomy.isPremium
                     ? 'Active (Plus Plan)'
@@ -247,16 +368,38 @@ class ProfileScreen extends ConsumerWidget {
               ),
               const Divider(),
               ListTile(
-                leading: const Icon(Icons.explore_outlined),
-                title: const Text('How KnowIQ? works'),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                leading: iconBadge(
+                    Icons.explore_outlined, c.orchid, c.orchidSoft),
+                title: Text(AppStrings.tr(lang, 'How KnowIQ? works')),
                 subtitle: const Text('Quick 3-step guide'),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => showKnowGuideSheet(context),
               ),
               const Divider(),
               ListTile(
-                leading: const Icon(Icons.policy_outlined),
-                title: const Text('Privacy Policy'),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                leading: iconBadge(
+                    Icons.school_outlined, c.primary, c.primarySoft),
+                title: const Text('Replay Interactive Tutorial'),
+                subtitle: const Text('5-step hands-on practice walkthrough'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push(
+                  KnowPageRoute(
+                    builder: (_) =>
+                        const InteractiveTutorialScreen(isReplay: true),
+                  ),
+                ),
+              ),
+              const Divider(),
+              ListTile(
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                leading: iconBadge(
+                    Icons.policy_outlined, c.textPrimary, c.surfaceSubtle),
+                title: Text(AppStrings.tr(lang, 'Privacy Policy')),
                 subtitle: const Text('Your data stays on this device'),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => _showPrivacyPolicy(context, state.ageBand),
@@ -264,8 +407,11 @@ class ProfileScreen extends ConsumerWidget {
               if (!state.ageBand.isMinor) ...[
                 const Divider(),
                 ListTile(
-                  leading: const Icon(Icons.privacy_tip_outlined),
-                  title: const Text('Ad Preferences'),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  leading: iconBadge(Icons.privacy_tip_outlined, c.textPrimary,
+                      c.surfaceSubtle),
+                  title: Text(AppStrings.tr(lang, 'Ad Preferences')),
                   subtitle: const Text('Manage UMP privacy & ad choices'),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () async {
@@ -282,9 +428,12 @@ class ProfileScreen extends ConsumerWidget {
               ],
               const Divider(),
               ListTile(
-                leading: Icon(Icons.delete_forever_rounded, color: c.danger),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                leading: iconBadge(
+                    Icons.delete_forever_rounded, c.danger, c.errorSoft),
                 title: Text(
-                  'Reset All Data',
+                  AppStrings.tr(lang, 'Reset All Data'),
                   style: TextStyle(color: c.danger, fontWeight: FontWeight.w700),
                 ),
                 subtitle: const Text('Delete all scores, age & streak'),
@@ -325,17 +474,225 @@ class ProfileScreen extends ConsumerWidget {
       sessionsCompleted: state.sessionsCompleted,
       isDark: state.darkMode,
       childrenBuilder: (context, w, twoCol, chapter, unitAccent) {
-        return [
-          KnowEraHeroBanner(
-            unitAccent: unitAccent,
-            eyebrow: 'CH.${chapter.chapterIndex} · ${chapter.title.toUpperCase()}',
-            title: 'Profile & Settings',
-            subtitle: 'Customize appearance, accessibility & account.',
-            icon: Icons.person_rounded,
+        final identityHero = KnowEntrance(
+          delayMs: 0,
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [unitAccent, const Color(0xFF1E0B5C)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.16),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          AppStrings.tr(lang, 'Profile & Settings'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const IdentityEditorScreen(),
+                        ),
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.25),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.edit_rounded,
+                                size: 14, color: Colors.white),
+                            const SizedBox(width: 5),
+                            Text(
+                              AppStrings.tr(lang, 'Edit'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.45),
+                          width: 2,
+                        ),
+                      ),
+                      child: KnowAvatar(
+                        config: state.avatarConfig,
+                        displayName: state.userName ?? 'Explorer',
+                        photoBase64: state.activePhotoBase64,
+                        size: 64,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            state.userName ?? 'KnowIQ? Explorer',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '${state.userCountry ?? "Global"} · ${state.userGender ?? "Explorer"} · Age ${state.userAge ?? "--"}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: Colors.white.withValues(alpha: 0.82),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: c.secondary,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              state.tryEconomy.isPremium
+                                  ? 'Lv.${state.currentLevel} · KnowIQ? Plus'
+                                  : 'Lv.${state.currentLevel} · ${chapter.title}',
+                              style: TextStyle(
+                                color: c.secondaryInk,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
-          KnowEntrance(delayMs: 40, child: profileCard),
-          const SizedBox(height: 18),
+        );
+
+        final bentoStats = KnowEntrance(
+          delayMs: 40,
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: bentoStatTile(
+                      icon: Icons.local_fire_department_rounded,
+                      fg: c.amber,
+                      bg: c.amberSoft,
+                      value: '${state.streakDays}d',
+                      label: AppStrings.tr(lang, 'Streak'),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                            builder: (_) => const RewardsScreen()),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: bentoStatTile(
+                      icon: Icons.bolt_rounded,
+                      fg: c.primary,
+                      bg: c.primarySoft,
+                      value: '${state.totalXp}',
+                      label: 'XP',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: bentoStatTile(
+                      icon: Icons.emoji_events_rounded,
+                      fg: c.emerald,
+                      bg: c.emeraldSoft,
+                      value: '$unlockedBadges/${state.achievements.length}',
+                      label: AppStrings.tr(lang, 'Badges & Streak Calendar'),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                            builder: (_) => const RewardsScreen()),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: bentoStatTile(
+                      icon: Icons.favorite_rounded,
+                      fg: c.danger,
+                      bg: c.errorSoft,
+                      value: '${state.tryEconomy.heartsRemaining}/5',
+                      label: 'Hearts',
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+
+        return [
+          identityHero,
+          const SizedBox(height: 14),
+          bentoStats,
+          const SizedBox(height: 20),
           if (twoCol)
             KnowEntrance(
               delayMs: 80,

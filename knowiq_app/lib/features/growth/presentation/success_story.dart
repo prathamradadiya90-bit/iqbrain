@@ -119,7 +119,11 @@ class _StoryDialogState extends State<_StoryDialog> {
                 padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(
                   color: const Color(0xFF1E0B5C),
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(
+                    color: const Color(0xFFCEF818).withValues(alpha: 0.35),
+                    width: 1.5,
+                  ),
                 ),
                 child: DefaultTextStyle(
                   style: const TextStyle(color: Colors.white, fontSize: 16),
@@ -129,7 +133,7 @@ class _StoryDialogState extends State<_StoryDialog> {
                       Row(
                         children: [
                           const KnowLogo(
-                            size: 42,
+                            size: 38,
                             variant: KnowLogoVariant.iconOnly,
                           ),
                           const SizedBox(width: 10),
@@ -137,35 +141,69 @@ class _StoryDialogState extends State<_StoryDialog> {
                             config: state.avatarConfig,
                             displayName: state.userName ?? 'Explorer',
                             photoBase64: state.activePhotoBase64,
-                            size: 40,
+                            size: 38,
                           ),
                           const Spacer(),
-                          const Text(
-                            'KnowIQ?',
-                            style: TextStyle(fontWeight: FontWeight.bold),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: const Text(
+                              'KnowIQ? 🧠',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12,
+                              ),
+                            ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 18),
-                      Text(widget.activity),
-                      const SizedBox(height: 8),
+                      Text(
+                        widget.activity,
+                        style: const TextStyle(
+                          color: Color(0xFFDCD3FF),
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
                       Text(
                         widget.result,
                         style: const TextStyle(
                           color: Color(0xFFCEF818),
-                          fontSize: 29,
+                          fontSize: 28,
                           height: 1.1,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w900,
                         ),
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 16),
                       Text(
-                        '${state.totalXp} points   •   ${state.streakDays}-day streak',
+                        '⚡ ${state.totalXp} points   •   🔥 ${state.streakDays}-day streak',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'No answers, name or age shown',
-                        style: TextStyle(color: Color(0xFFC5B9EC), fontSize: 12),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Text(
+                          '✨ Trained with KnowIQ? · Daily Brain Training\nNo answers, name or age shown',
+                          style: TextStyle(
+                            color: Color(0xFFC5B9EC),
+                            fontSize: 11.5,
+                            height: 1.35,
+                          ),
+                        ),
                       ),
                     ],
                   ),
