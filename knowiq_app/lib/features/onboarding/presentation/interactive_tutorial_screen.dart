@@ -6,7 +6,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
 import '../../../core/widgets/know_motion.dart';
-import '../../app_state/app_controller.dart';
 
 /// Short, interactive 5-step onboarding tutorial (<60s) with Skip & Replay support.
 class InteractiveTutorialScreen extends ConsumerStatefulWidget {

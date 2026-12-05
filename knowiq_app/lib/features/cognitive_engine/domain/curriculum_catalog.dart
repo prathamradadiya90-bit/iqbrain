@@ -361,25 +361,38 @@ abstract final class CurriculumCatalog {
         _ => 'Apex Crown Arena',
       };
 
+  static final Map<String, List<Color>> _gradientCache = {};
+  static final Map<int, List<CurriculumUnitSpec>> _unitsCache = {};
+
   /// Color-grades each Chapter gradient subtly across all 10 Units (100 unique sub-themes).
   static List<Color> unitGradient(
     ChapterThemeSpec chapter,
     int unitIndex,
     bool isDark,
   ) {
+    final clampedUnit = unitIndex.clamp(1, 10);
+    final key = '${chapter.chapterIndex}_${clampedUnit}_$isDark';
+    final cached = _gradientCache[key];
+    if (cached != null) return cached;
+
     final base = isDark ? chapter.darkGradient : chapter.lightGradient;
-    final shift = (unitIndex.clamp(1, 10) - 1) * 8.5;
-    if (shift == 0) return base;
-    return [
+    final shift = (clampedUnit - 1) * 8.5;
+    if (shift == 0) {
+      _gradientCache[key] = base;
+      return base;
+    }
+    final result = List<Color>.unmodifiable([
       for (final col in base)
         () {
           final hsl = HSLColor.fromColor(col);
           final nextHue = (hsl.hue + shift) % 360.0;
-          final sat = (hsl.saturation + (unitIndex.clamp(1, 10) - 1) * 0.012)
+          final sat = (hsl.saturation + (clampedUnit - 1) * 0.012)
               .clamp(0.08, 0.92);
           return hsl.withHue(nextHue).withSaturation(sat).toColor();
         }(),
-    ];
+    ]);
+    _gradientCache[key] = result;
+    return result;
   }
 
   /// Distinct Unit accent tint correlated to Unit 1..10 progression.
@@ -391,9 +404,12 @@ abstract final class CurriculumCatalog {
   }
 
   static List<CurriculumUnitSpec> unitsForChapter(int chapterIndex) {
-    final chapter = chapterAt(chapterIndex);
-    final fields = CognitiveField.values;
-    return List<CurriculumUnitSpec>.generate(unitsPerChapter, (uIdx) {
+    final idx = chapterIndex.clamp(1, chaptersCount);
+    final cached = _unitsCache[idx];
+    if (cached != null) return cached;
+    final chapter = chapterAt(idx);
+    final units = List<CurriculumUnitSpec>.unmodifiable(
+      List<CurriculumUnitSpec>.generate(unitsPerChapter, (uIdx) {
       final unitNumber = uIdx + 1;
       final unitName = chapter.unitNames[uIdx];
       final tasks = List<CurriculumTaskSpec>.generate(tasksPerUnit, (tIdx) {
@@ -429,6 +445,9 @@ abstract final class CurriculumCatalog {
         subtitle: '${chapter.title} • ${chapter.eraLabel}',
         tasks: tasks,
       );
-    });
+      }),
+    );
+    _unitsCache[idx] = units;
+    return units;
   }
 }

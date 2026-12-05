@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/brand_tokens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/know_components.dart';
+import '../../../core/widgets/know_motion.dart';
+import '../../../core/widgets/know_tab_scaffold.dart';
 import '../../app_state/app_controller.dart';
 import '../../cognitive_engine/domain/cognitive_field.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
@@ -328,41 +330,35 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
             },
           );
 
-    return SafeArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final w = constraints.maxWidth;
-          final pad = KnowLayout.pagePadding(w);
-          final twoCol = w >= 860;
-
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: BrandTokens.maxDesktopContentWidth,
-              ),
-              child: ListView(
-                padding: EdgeInsets.all(pad),
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text('Your Progress',
-                            style: theme.textTheme.headlineMedium),
-                      ),
-                      if (canShare)
-                        IconButton.filledTonal(
-                          tooltip: 'Share streak',
-                          onPressed: () => showSuccessStory(
-                            context,
-                            state,
-                            result: '${state.streakDays}-day streak',
-                            activity: 'Consistency Milestone',
-                          ),
-                          icon: const Icon(Icons.ios_share_rounded),
-                        ),
-                    ],
-                  ),
+    return KnowEraTabScaffold(
+      sessionsCompleted: state.sessionsCompleted,
+      isDark: state.darkMode,
+      childrenBuilder: (context, w, twoCol, chapter, unitAccent) {
+        return [
+          KnowEraHeroBanner(
+            unitAccent: unitAccent,
+            eyebrow: 'CH.${chapter.chapterIndex} · ${chapter.title.toUpperCase()}',
+            title: 'Your Progress',
+            subtitle:
+                'Lv.${state.currentLevel} · ${state.totalXp} XP · ${state.sessionsCompleted} games',
+            icon: Icons.insights_rounded,
+            trailing: canShare
+                ? IconButton(
+                    tooltip: 'Share streak',
+                    onPressed: () => showSuccessStory(
+                      context,
+                      state,
+                      result: '${state.streakDays}-day streak',
+                      activity: 'Consistency Milestone',
+                    ),
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.white.withValues(alpha: 0.16),
+                      foregroundColor: Colors.white,
+                    ),
+                    icon: const Icon(Icons.ios_share_rounded),
+                  )
+                : null,
+          ),
                   const SizedBox(height: 16),
                   _StatStrip(
                     entries: [
@@ -490,19 +486,15 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                         Expanded(flex: 6, child: skillsSection),
                       ],
                     )
-                  else ...[
-                    levelCard,
-                    const SizedBox(height: 14),
-                    tipCard,
-                    const SizedBox(height: 20),
-                    skillsSection,
-                  ],
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+                    else ...[
+                      KnowEntrance(delayMs: 80, child: levelCard),
+                      const SizedBox(height: 14),
+                      KnowEntrance(delayMs: 120, child: tipCard),
+                      const SizedBox(height: 20),
+                      KnowEntrance(delayMs: 160, child: skillsSection),
+                    ],
+        ];
+      },
     );
   }
 }

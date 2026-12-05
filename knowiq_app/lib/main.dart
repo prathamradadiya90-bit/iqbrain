@@ -45,12 +45,17 @@ class KnowIQApp extends ConsumerWidget {
       themeMode: state.darkMode ? ThemeMode.dark : ThemeMode.light,
       builder: (ctx, child) {
         final mq = MediaQuery.of(ctx);
+        final baseScale = mq.textScaler.scale(1.0);
+        final effectiveScaler = state.comfortMode
+            ? TextScaler.linear((baseScale * 1.18).clamp(1.18, 1.5))
+            : mq.textScaler;
         return Directionality(
           textDirection: AppStrings.isRtl(state.interfaceLang)
               ? TextDirection.rtl
               : TextDirection.ltr,
           child: MediaQuery(
             data: mq.copyWith(
+              textScaler: effectiveScaler,
               disableAnimations: state.reducedMotion || mq.disableAnimations,
             ),
             child: child ?? const SizedBox.shrink(),

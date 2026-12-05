@@ -249,7 +249,7 @@ abstract final class AppTheme {
       );
     }
 
-    final scale = comfortMode ? (ageTier.fontScale.clamp(1.14, 1.25)) : ageTier.fontScale;
+    final scale = ageTier.fontScale;
     final bodySize = 17.0 * scale; // Section 13.4: 17pt minimum in-app body text
     final titleSize = 21.0 * scale;
     final minTouch = comfortMode ? 58.0 : ageTier.minTouch;

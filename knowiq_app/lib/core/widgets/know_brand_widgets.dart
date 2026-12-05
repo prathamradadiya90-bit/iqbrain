@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../constants/brand_tokens.dart';
@@ -510,6 +511,19 @@ class KnowAvatar extends StatelessWidget {
     this.showCameraBadge = false,
   });
 
+  static final Map<String, Uint8List> _photoBytesCache = {};
+
+  static Uint8List _decodePhotoBytes(String encoded) {
+    final cached = _photoBytesCache[encoded];
+    if (cached != null) return cached;
+    final decoded = base64Decode(encoded);
+    if (_photoBytesCache.length >= 8) {
+      _photoBytesCache.remove(_photoBytesCache.keys.first);
+    }
+    _photoBytesCache[encoded] = decoded;
+    return decoded;
+  }
+
   String get _initials {
     final parts = displayName.trim().split(RegExp(r'\s+'));
     if (parts.isEmpty || parts.first.isEmpty) return 'KQ';
@@ -553,10 +567,11 @@ class KnowAvatar extends StatelessWidget {
         try {
           portrait = ClipOval(
             child: Image.memory(
-              base64Decode(photoBase64),
+              _decodePhotoBytes(photoBase64),
               width: innerSize,
               height: innerSize,
               fit: BoxFit.cover,
+              gaplessPlayback: true,
               errorBuilder: (_, _, _) => initialsBadge,
             ),
           );
@@ -606,13 +621,6 @@ class KnowAvatar extends StatelessWidget {
                   color: c.surface,
                   shape: BoxShape.circle,
                   border: Border.all(color: frameSpec.colors.first, width: 1.5),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.14),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
                 ),
                 child: Icon(
                   Icons.photo_camera_rounded,
@@ -1203,13 +1211,9 @@ class _KnowStreakWidgetCardState extends State<KnowStreakWidgetCard> {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: c.primary.withValues(alpha: 0.22),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.14),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -220,132 +220,216 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final unreadCount = state.notifications.where((n) => n.unread).length;
 
-    // 1. Minimalist Sticky HUD: XP, Streak, Hearts, Level/24h, Theme, Ask (Zero overflow)
+    // 1. Minimalist Sticky HUD: XP, Streak, Hearts, Level/24h, Theme, Ask, Notifications
     final iqLevel = (state.overallEstimate.practiceIndex / 25).ceil().clamp(1, 5);
-    final topStatus = Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [c.secondary, c.amber],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.bolt_rounded, size: 15, color: Color(0xFF1E0B5C)),
-              const SizedBox(width: 2),
-              Text(
-                '${state.totalXp} XP',
-                style: const TextStyle(
-                  color: Color(0xFF1E0B5C),
-                  fontWeight: FontWeight.w900,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-          ),
+    Widget hudPill({
+      required Widget child,
+      Color? bg,
+      Gradient? gradient,
+      Color? borderColor,
+      EdgeInsetsGeometry padding = const EdgeInsets.symmetric(horizontal: 10),
+    }) {
+      return Container(
+        height: 34,
+        padding: padding,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: gradient == null ? (bg ?? c.surface.withValues(alpha: 0.92)) : null,
+          gradient: gradient,
+          borderRadius: BorderRadius.circular(999),
+          border: gradient == null
+              ? Border.all(color: borderColor ?? c.borderStrong)
+              : null,
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: c.surface.withValues(alpha: 0.92),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: c.borderStrong),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.local_fire_department_rounded, size: 15, color: c.amber),
-              const SizedBox(width: 3),
-              Text(
-                '${state.streakDays}d',
-                style: TextStyle(
-                  color: c.textPrimary,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 12.5,
-                ),
-              ),
-            ],
-          ),
-        ),
-        KnowInteractiveSurface(
-          onTap: showHeartsOrLimitSnack,
+        child: child,
+      );
+    }
+
+    Widget hudIconBtn({
+      required String tooltip,
+      required VoidCallback onTap,
+      required Widget icon,
+    }) {
+      return SizedBox(
+        width: 34,
+        height: 34,
+        child: KnowInteractiveSurface(
+          tooltip: tooltip,
+          onTap: onTap,
           color: c.surface.withValues(alpha: 0.92),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: hasHearts ? c.danger.withValues(alpha: 0.45) : c.danger,
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+          border: Border.all(color: c.borderStrong),
+          child: Center(child: icon),
+        ),
+      );
+    }
+
+    final topStatus = Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Icon(Icons.favorite_rounded, size: 15, color: c.danger),
-              const SizedBox(width: 3),
-              Text(
-                '${economy.heartsRemaining}/${TryEconomyState.maxHearts}',
-                style: TextStyle(
-                  color: c.danger,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 12.5,
+              hudPill(
+                gradient: LinearGradient(
+                  colors: [c.secondary, c.amber],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.bolt_rounded,
+                        size: 15, color: Color(0xFF1E0B5C)),
+                    const SizedBox(width: 2),
+                    Text(
+                      '${state.totalXp} XP',
+                      style: const TextStyle(
+                        color: Color(0xFF1E0B5C),
+                        fontWeight: FontWeight.w900,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              hudPill(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.local_fire_department_rounded,
+                        size: 15, color: c.amber),
+                    const SizedBox(width: 3),
+                    Text(
+                      '${state.streakDays}d',
+                      style: TextStyle(
+                        color: c.textPrimary,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                height: 34,
+                child: KnowInteractiveSurface(
+                  onTap: showHeartsOrLimitSnack,
+                  color: c.surface.withValues(alpha: 0.92),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: hasHearts
+                        ? c.danger.withValues(alpha: 0.45)
+                        : c.danger,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.favorite_rounded, size: 15, color: c.danger),
+                      const SizedBox(width: 3),
+                      Text(
+                        '${economy.heartsRemaining}/${TryEconomyState.maxHearts}',
+                        style: TextStyle(
+                          color: c.danger,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              hudPill(
+                padding: const EdgeInsets.symmetric(horizontal: 9),
+                child: Text(
+                  'Lv.$iqLevel · $testsLeft24h/3',
+                  style: TextStyle(
+                    color: c.textPrimary,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                  ),
                 ),
               ),
             ],
           ),
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-          decoration: BoxDecoration(
-            color: c.surface.withValues(alpha: 0.92),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: c.borderStrong),
-          ),
-          child: Text(
-            'Lv.$iqLevel · $testsLeft24h/3',
-            style: TextStyle(
-              color: c.textPrimary,
-              fontWeight: FontWeight.w800,
-              fontSize: 12,
+        const SizedBox(width: 8),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            hudIconBtn(
+              tooltip: state.darkMode
+                  ? AppStrings.themeLight(lang)
+                  : AppStrings.themeDark(lang),
+              onTap: () => ctrl.toggleDarkMode(!state.darkMode),
+              icon: Icon(
+                state.darkMode
+                    ? Icons.light_mode_rounded
+                    : Icons.dark_mode_rounded,
+                size: 17,
+                color: c.textPrimary,
+              ),
             ),
-          ),
-        ),
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          tooltip: state.darkMode
-              ? AppStrings.themeLight(lang)
-              : AppStrings.themeDark(lang),
-          onPressed: () => ctrl.toggleDarkMode(!state.darkMode),
-          icon: Icon(
-            state.darkMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-            size: 18,
-          ),
-        ),
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          tooltip: AppStrings.askQuestion(lang),
-          onPressed: () => Navigator.of(context).push(
-            KnowPageRoute(builder: (_) => const HelpDeskScreen()),
-          ),
-          icon: Icon(Icons.live_help_outlined, size: 19, color: c.primary),
-        ),
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          tooltip: 'Notifications',
-          onPressed: () => Navigator.of(context).push(
-            KnowPageRoute(builder: (_) => const NotificationsCenterScreen()),
-          ),
-          icon: Badge(
-            isLabelVisible: unreadCount > 0,
-            label: Text('$unreadCount'),
-            child: const Icon(Icons.notifications_outlined, size: 19),
-          ),
+            const SizedBox(width: 6),
+            hudIconBtn(
+              tooltip: AppStrings.askQuestion(lang),
+              onTap: () => Navigator.of(context).push(
+                KnowPageRoute(builder: (_) => const HelpDeskScreen()),
+              ),
+              icon: Icon(Icons.live_help_outlined, size: 18, color: c.primary),
+            ),
+            const SizedBox(width: 6),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                hudIconBtn(
+                  tooltip: 'Notifications',
+                  onTap: () => Navigator.of(context).push(
+                    KnowPageRoute(
+                        builder: (_) => const NotificationsCenterScreen()),
+                  ),
+                  icon: Icon(
+                    unreadCount > 0
+                        ? Icons.notifications_active_rounded
+                        : Icons.notifications_outlined,
+                    size: 18,
+                    color: c.textPrimary,
+                  ),
+                ),
+                if (unreadCount > 0)
+                  Positioned(
+                    top: -3,
+                    right: -3,
+                    child: IgnorePointer(
+                      child: Container(
+                        constraints:
+                            const BoxConstraints(minWidth: 16, minHeight: 16),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: c.danger,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: c.surface, width: 1.5),
+                        ),
+                        child: Text(
+                          unreadCount > 9 ? '9+' : '$unreadCount',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w900,
+                            height: 1.1,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ),
       ],
     );
@@ -481,13 +565,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(BrandTokens.radiusLg),
-        boxShadow: [
-          BoxShadow(
-            color: unitAccent.withValues(alpha: 0.28),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.14),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1122,13 +1202,6 @@ class _ChapterUnitPath extends StatelessWidget {
                           color: c.surface,
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(color: chapter.accentColor, width: 2),
-                          boxShadow: [
-                            BoxShadow(
-                              color: chapter.accentColor.withValues(alpha: 0.25),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
                         ),
                         child: Text(
                           'START ${task.taskIndex} · UNIT ${task.unitIndex}',
@@ -1166,11 +1239,6 @@ class _ChapterUnitPath extends StatelessWidget {
                                   color: lipColor,
                                   offset: const Offset(0, 6),
                                   blurRadius: 0,
-                                ),
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.16),
-                                  offset: const Offset(0, 12),
-                                  blurRadius: 16,
                                 ),
                               ],
                             ),

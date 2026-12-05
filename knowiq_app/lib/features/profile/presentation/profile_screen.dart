@@ -5,6 +5,8 @@ import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
+import '../../../core/widgets/know_motion.dart';
+import '../../../core/widgets/know_tab_scaffold.dart';
 import '../../app_state/app_controller.dart';
 import '../../coach_and_more/presentation/extra_screens.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
@@ -191,7 +193,7 @@ class ProfileScreen extends ConsumerWidget {
             children: [
               ListTile(
                 leading: Icon(Icons.emoji_events_outlined, color: c.primary),
-                title: const Text('Badges, Streak Calendar & Share Card'),
+                title: const Text('Badges & Streak Calendar'),
                 subtitle: Text(
                   '${state.achievements.where((a) => a.unlocked).length} badges · ${state.streakFreezes} freezes',
                 ),
@@ -199,15 +201,6 @@ class ProfileScreen extends ConsumerWidget {
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const RewardsScreen()),
                 ),
-              ),
-              const Divider(),
-              SwitchListTile(
-                title: const Text('Holiday / Illness Streak Pause (14 days)'),
-                subtitle: Text(state.isStreakPaused
-                    ? 'Active: your streak will not break while paused'
-                    : 'Protect your streak when taking a break'),
-                value: state.isStreakPaused,
-                onChanged: (_) => controller.toggleStreakPause(),
               ),
               const Divider(),
               ListTile(
@@ -223,34 +216,25 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-              const Divider(),
-              ListTile(
-                leading: Icon(Icons.family_restroom_rounded, color: c.emerald),
-                title: const Text('Family & Parental Controls'),
-                subtitle: const Text('Child safety & screen-time cap'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const FamilyControlsScreen(),
+              if (state.ageBand.isMinor) ...[
+                const Divider(),
+                ListTile(
+                  leading:
+                      Icon(Icons.family_restroom_rounded, color: c.emerald),
+                  title: const Text('Family & Parental Controls'),
+                  subtitle: const Text('Child safety & screen-time cap'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const FamilyControlsScreen(),
+                    ),
                   ),
                 ),
-              ),
-              const Divider(),
-              ListTile(
-                leading: Icon(Icons.psychology_alt_outlined, color: c.primary),
-                title: const Text('AI Brain Coach'),
-                subtitle: const Text('Step-by-step puzzle help'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const AiBrainCoachScreen(),
-                  ),
-                ),
-              ),
+              ],
               const Divider(),
               ListTile(
                 leading: Icon(Icons.workspace_premium_outlined, color: c.amber),
-                title: const Text('KnowIQ? Plus Subscription'),
+                title: const Text('KnowIQ? Plus'),
                 subtitle: Text(state.tryEconomy.isPremium
                     ? 'Active (Plus Plan)'
                     : 'Free plan · 3 daily games'),
@@ -258,18 +242,6 @@ class ProfileScreen extends ConsumerWidget {
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => const PremiumPlansScreen(),
-                  ),
-                ),
-              ),
-              const Divider(),
-              ListTile(
-                leading: const Icon(Icons.help_outline_rounded),
-                title: const Text('Help Desk & Support'),
-                subtitle: const Text('FAQs, report issues & scoring guide'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const HelpDeskScreen(),
                   ),
                 ),
               ),
@@ -294,7 +266,7 @@ class ProfileScreen extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.privacy_tip_outlined),
                   title: const Text('Ad Preferences'),
-                  subtitle: const Text('Manage ad choices'),
+                  subtitle: const Text('Manage UMP privacy & ad choices'),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () async {
                     await ref.read(adGatewayProvider).openPrivacyOptions();
@@ -349,46 +321,40 @@ class ProfileScreen extends ConsumerWidget {
       ],
     );
 
-    return SafeArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final w = constraints.maxWidth;
-          final pad = KnowLayout.pagePadding(w);
-          final twoCol = w >= 860;
-
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: BrandTokens.maxDesktopContentWidth,
-              ),
-              child: ListView(
-                padding: EdgeInsets.all(pad),
+    return KnowEraTabScaffold(
+      sessionsCompleted: state.sessionsCompleted,
+      isDark: state.darkMode,
+      childrenBuilder: (context, w, twoCol, chapter, unitAccent) {
+        return [
+          KnowEraHeroBanner(
+            unitAccent: unitAccent,
+            eyebrow: 'CH.${chapter.chapterIndex} · ${chapter.title.toUpperCase()}',
+            title: 'Profile & Settings',
+            subtitle: 'Customize appearance, accessibility & account.',
+            icon: Icons.person_rounded,
+          ),
+          const SizedBox(height: 16),
+          KnowEntrance(delayMs: 40, child: profileCard),
+          const SizedBox(height: 18),
+          if (twoCol)
+            KnowEntrance(
+              delayMs: 80,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Profile & Settings',
-                      style: theme.textTheme.headlineMedium),
-                  const SizedBox(height: 16),
-                  profileCard,
-                  const SizedBox(height: 18),
-                  if (twoCol)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: displayCard),
-                        const SizedBox(width: 18),
-                        Expanded(child: accountCard),
-                      ],
-                    )
-                  else ...[
-                    displayCard,
-                    const SizedBox(height: 18),
-                    accountCard,
-                  ],
+                  Expanded(child: displayCard),
+                  const SizedBox(width: 18),
+                  Expanded(child: accountCard),
                 ],
               ),
-            ),
-          );
-        },
-      ),
+            )
+          else ...[
+            KnowEntrance(delayMs: 80, child: displayCard),
+            const SizedBox(height: 18),
+            KnowEntrance(delayMs: 120, child: accountCard),
+          ],
+        ];
+      },
     );
   }
 

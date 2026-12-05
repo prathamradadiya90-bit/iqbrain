@@ -2,10 +2,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/constants/brand_tokens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/know_components.dart';
 import '../../../core/widgets/know_motion.dart';
+import '../../../core/widgets/know_tab_scaffold.dart';
 import '../../app_state/app_controller.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
 
@@ -38,36 +38,44 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
     final canLeagues = !state.ageBand.isMinor && state.leaguesEnabled;
 
     if (!canSocial) {
-      return SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: KnowSurfaceCard(
-                padding: const EdgeInsets.all(22),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.verified_user_rounded, size: 48, color: c.emerald),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Child-Safe Private Mode',
-                      style: theme.textTheme.titleLarge,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Social sharing, public leagues, and friend nudges are turned off for under-13 profiles so kids can learn calmly without pressure.',
-                      style: theme.textTheme.bodyMedium,
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
+      return KnowEraTabScaffold(
+        sessionsCompleted: state.sessionsCompleted,
+        isDark: state.darkMode,
+        childrenBuilder: (context, w, twoCol, chapter, unitAccent) => [
+          KnowEraHeroBanner(
+            unitAccent: unitAccent,
+            eyebrow: 'CH.${chapter.chapterIndex} · FAMILY SAFE',
+            title: 'Friends & Goals',
+            subtitle: 'Private mode active for younger explorers.',
+            icon: Icons.verified_user_rounded,
+          ),
+          const SizedBox(height: 16),
+          KnowEntrance(
+            delayMs: 40,
+            child: KnowSurfaceCard(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.verified_user_rounded,
+                      size: 48, color: c.emerald),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Child-Safe Private Mode',
+                    style: theme.textTheme.titleLarge,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Social sharing, public leagues, and friend nudges are turned off for under-13 profiles so kids can learn calmly without pressure.',
+                    style: theme.textTheme.bodyMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               ),
             ),
           ),
-        ),
+        ],
       );
     }
 
@@ -76,35 +84,34 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
     final coopTarget = math.max(15, (state.friendsList.length + 1) * 10);
     final coopLeft = (coopTarget - coopSessions).clamp(0, coopTarget);
 
-    return SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: BrandTokens.maxDesktopContentWidth,
+    return KnowEraTabScaffold(
+      sessionsCompleted: state.sessionsCompleted,
+      isDark: state.darkMode,
+      childrenBuilder: (context, w, twoCol, chapter, unitAccent) {
+        return [
+          KnowEraHeroBanner(
+            unitAccent: unitAccent,
+            eyebrow: 'CH.${chapter.chapterIndex} · SOCIAL & GOALS',
+            title: 'Friends & Goals',
+            subtitle: 'Grow smarter together with calm shared goals.',
+            icon: Icons.group_rounded,
           ),
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              Text('Friends & Goals', style: theme.textTheme.headlineMedium),
-              const SizedBox(height: 4),
-              Text(
-                'Grow smarter together with calm shared goals.',
-                style: theme.textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 16),
+          const SizedBox(height: 16),
 
-              // Cooperative Weekly Goal
-              KnowSurfaceCard(
-                color: c.heroBackground,
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
+          // Cooperative Weekly Goal
+          KnowEntrance(
+            delayMs: 40,
+            child: KnowSurfaceCard(
+              color: c.heroBackground,
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
                             'Weekly Team Goal',
                             style: theme.textTheme.titleMedium
                                 ?.copyWith(color: c.heroForeground),
@@ -147,7 +154,8 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+            ),
+            const SizedBox(height: 16),
 
               // Invite Friend Card (friendly & simple)
               KnowSurfaceCard(
@@ -171,8 +179,11 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                         color: c.primarySoft,
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      child: Wrap(
+                        spacing: 10,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
                             state.inviteCode,
@@ -329,8 +340,11 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Violet League · Top 10 advance',
-                              style: theme.textTheme.titleMedium),
+                          Expanded(
+                            child: Text('Violet League · Top 10 advance',
+                                style: theme.textTheme.titleMedium),
+                          ),
+                          const SizedBox(width: 8),
                           Text('3d left',
                               style: theme.textTheme.bodyMedium
                                   ?.copyWith(color: c.primary)),
@@ -379,10 +393,8 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                     ],
                   ),
                 ),
-            ],
-          ),
-        ),
-      ),
+        ];
+      },
     );
   }
 }

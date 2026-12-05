@@ -1514,13 +1514,6 @@ class _AiBrainCoachScreenState extends ConsumerState<AiBrainCoachScreen> {
                                 border: m.isUser
                                     ? null
                                     : Border.all(color: c.border),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.05),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 3),
-                                  ),
-                                ],
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,

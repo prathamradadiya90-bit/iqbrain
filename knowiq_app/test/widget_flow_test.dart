@@ -229,4 +229,35 @@ void main() {
     expect(find.text('Saved!'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Big Text Mode scales MediaQuery textScaler across all tabs',
+      (tester) async {
+    await _pumpAppAtSize(tester, const Size(360, 780));
+    await _completeV3Onboarding(tester, 25);
+
+    // Go to Me tab and toggle Big Text Mode ON
+    await tester.tap(find.text('Me'));
+    await tester.pumpAndSettle();
+    expect(find.text('Big Text Mode'), findsOneWidget);
+
+    final beforeContext = tester.element(find.text('Big Text Mode'));
+    final beforeScale = MediaQuery.textScalerOf(beforeContext).scale(16.0);
+    expect(beforeScale, 16.0);
+
+    await tester.tap(find.text('Big Text Mode'));
+    await tester.pumpAndSettle();
+
+    final afterContext = tester.element(find.text('Big Text Mode'));
+    final afterScale = MediaQuery.textScalerOf(afterContext).scale(16.0);
+    expect(afterScale, greaterThan(18.0));
+
+    // Verify Growth, Friends, and Home render cleanly with Big Text Mode ON
+    await tester.tap(find.text('Growth'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Friends'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 }
