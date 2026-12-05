@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../constants/brand_tokens.dart';
 import '../theme/app_theme.dart';
@@ -59,7 +60,7 @@ class KnowLogo extends StatelessWidget {
     final ink = variant == KnowLogoVariant.monochromeLight
         ? Colors.white
         : variant == KnowLogoVariant.monochromeDark
-            ? const Color(0xFF1E0B5C)
+            ? const Color(0xFF171725)
             : c.textPrimary;
 
     return Row(
@@ -183,18 +184,55 @@ class _KnowLogoPainter extends CustomPainter {
       oldDelegate.variant != variant || oldDelegate.primary != primary;
 }
 
-/// Customizable personal identity state supporting Cartoon Avatar and Photo Profile.
+/// High-craft color-graded portrait frame specification (KnowIQ? signature arc).
+class KnowAvatarFrameSpec {
+  final String name;
+  final String tag;
+  final List<Color> colors;
+  final Color badgeInk;
+
+  const KnowAvatarFrameSpec({
+    required this.name,
+    required this.tag,
+    required this.colors,
+    this.badgeInk = Colors.white,
+  });
+}
+
+class KnowAvatarPreset {
+  final String id;
+  final String name;
+  final String role;
+  final KnowAvatarConfig config;
+
+  const KnowAvatarPreset({
+    required this.id,
+    required this.name,
+    required this.role,
+    required this.config,
+  });
+}
+
+/// Customizable personal identity state supporting 3D-style Cartoon Avatars,
+/// 28+28 Female/Male Studio Presets, and Photo Profiles.
 class KnowAvatarConfig {
   final bool usePhoto;
   final int bgIndex;
   final int skinIndex;
   final int hairIndex;
-  final int hairStyle; // 0: wavy, 1: short, 2: bob, 3: curls
+  final int hairStyle; // 0..7 rich studio hairstyles
   final int outfitIndex;
+  final int outfitStyle; // 0: Hoodie, 1: Crewneck, 2: Blazer, 3: Turtleneck, 4: Varsity, 5: Denim
   final bool glasses;
+  final int glassesStyle; // 0: None, 1: Round, 2: Wayfarer, 3: Cat-Eye, 4: Shades
+  final int eyeColor; // 0..5 iris colors
+  final int beardStyle; // 0: None, 1: Stubble, 2: Goatee, 3: Mustache, 4: Trim Beard, 5: Executive
+  final int hatStyle; // 0: None, 1: Beanie, 2: Snapback, 3: Headphones, 4: Headband
+  final int earringStyle; // 0: None, 1: Gold Studs, 2: Silver Hoops, 3: Gem Drops
   final int photoTintIndex;
   final String genderStyle; // 'female' or 'male'
-  final int expression; // 0: Happy, 1: Genius Spark, 2: Wink
+  final int expression; // 0: Warm Smile, 1: Cheerful Grin, 2: Playful Wink, 3: Confident Smirk, 4: Calm Scholar
+  final String presetId;
 
   const KnowAvatarConfig({
     this.usePhoto = false,
@@ -203,40 +241,171 @@ class KnowAvatarConfig {
     this.hairIndex = 0,
     this.hairStyle = 0,
     this.outfitIndex = 0,
+    this.outfitStyle = 0,
     this.glasses = true,
+    this.glassesStyle = 1,
+    this.eyeColor = 0,
+    this.beardStyle = 0,
+    this.hatStyle = 0,
+    this.earringStyle = 0,
     this.photoTintIndex = 0,
     this.genderStyle = 'female',
     this.expression = 0,
+    this.presetId = '',
   });
 
+  /// 5 distinct color-graded arc frames (LinkedIn-style tapered crescent reimagined for KnowIQ?).
+  static const List<KnowAvatarFrameSpec> frameSpecs = [
+    KnowAvatarFrameSpec(
+      name: 'IQ Horizon',
+      tag: '#THINK SHARP',
+      colors: [Color(0xFF059669), Color(0xFF10B981), Color(0xFFCEF818)],
+      badgeInk: Color(0xFF062E22),
+    ),
+    KnowAvatarFrameSpec(
+      name: 'Neural Glow',
+      tag: '#IQ PRO',
+      colors: [Color(0xFF5C11ED), Color(0xFF9333EA), Color(0xFFF472B6)],
+    ),
+    KnowAvatarFrameSpec(
+      name: 'Solar Streak',
+      tag: '#DAILY 1%',
+      colors: [Color(0xFFEA580C), Color(0xFFF59E0B), Color(0xFFFDE047)],
+      badgeInk: Color(0xFF331802),
+    ),
+    KnowAvatarFrameSpec(
+      name: 'Cyber Pulse',
+      tag: '#LOGIC LAB',
+      colors: [Color(0xFF1D4ED8), Color(0xFF06B6D4), Color(0xFF67E8F9)],
+      badgeInk: Color(0xFF05203C),
+    ),
+    KnowAvatarFrameSpec(
+      name: 'Cosmic Aura',
+      tag: '#GENIUS',
+      colors: [Color(0xFF311068), Color(0xFFC026D3), Color(0xFFFB7185)],
+    ),
+  ];
+
   static const bgPalette = [
-    Color(0xFFEFEAFE),
-    Color(0xFFBCEFD7),
-    Color(0xFFFFF0ED),
-    Color(0xFFFEF1DF),
-    Color(0xFFE5EEFF),
+    Color(0xFFEDE9FE),
+    Color(0xFFD1FAE5),
+    Color(0xFFFFE4E6),
+    Color(0xFFFEF3C7),
+    Color(0xFFDBEAFE),
+    Color(0xFFF3E8FF),
+    Color(0xFFCFFAFE),
+    Color(0xFF1E1B4B),
   ];
   static const skinPalette = [
-    Color(0xFFFAD7C0),
-    Color(0xFFF1C29B),
-    Color(0xFFD69A6A),
-    Color(0xFFA76D45),
-    Color(0xFF75472B),
+    Color(0xFFFFE0CC),
+    Color(0xFFF6C7A3),
+    Color(0xFFE0A377),
+    Color(0xFFC68652),
+    Color(0xFF9F643A),
+    Color(0xFF7B4928),
+    Color(0xFF5A341C),
+    Color(0xFFF8D8D8),
   ];
   static const hairPalette = [
-    Color(0xFF282042),
-    Color(0xFF6B3E26),
-    Color(0xFFD19A45),
-    Color(0xFF9C3D28),
-    Color(0xFF7B8296),
+    Color(0xFF1E1B3A),
+    Color(0xFF532E1C),
+    Color(0xFF8E4D29),
+    Color(0xFFD99B3D),
+    Color(0xFFA63429),
+    Color(0xFF8E95A8),
+    Color(0xFF6D28D9),
+    Color(0xFF0F766E),
   ];
   static const outfitPalette = [
-    Color(0xFF7055E8),
-    Color(0xFF169C6E),
-    Color(0xFFFF806B),
-    Color(0xFF4E8DF5),
-    Color(0xFF2A2A42),
+    Color(0xFF5C11ED),
+    Color(0xFF059669),
+    Color(0xFFE11D48),
+    Color(0xFF2563EB),
+    Color(0xFF1F243D),
+    Color(0xFFD97706),
+    Color(0xFF0891B2),
+    Color(0xFF9333EA),
   ];
+  static const eyePalette = [
+    Color(0xFF2B1C19),
+    Color(0xFF6E4726),
+    Color(0xFF1D4ED8),
+    Color(0xFF047857),
+    Color(0xFF6D28D9),
+    Color(0xFF334155),
+  ];
+
+  static final List<KnowAvatarPreset> femalePresets = List.generate(28, (i) {
+    const names = [
+      ('Maya', 'Tech Lead'), ('Aria', 'Scholar'), ('Zoya', 'Cyber Ace'), ('Chloe', 'Artist'),
+      ('Diya', 'Thinker'), ('Sora', 'Starlight'), ('Elena', 'Strategist'), ('Noor', 'Architect'),
+      ('Hana', 'Musician'), ('Kavya', 'Scientist'), ('Lina', 'Explorer'), ('Freya', 'Polymath'),
+      ('Mira', 'Creator'), ('Sana', 'Analyst'), ('Tara', 'Visionary'), ('Yuna', 'Prodigy'),
+      ('Riya', 'Founder'), ('Clara', 'Editor'), ('Nadia', 'Mentor'), ('Aanya', 'Innovator'),
+      ('Eva', 'Puzzle Pro'), ('Zara', 'Designer'), ('Kira', 'Pilot'), ('Leila', 'Linguist'),
+      ('Meera', 'Financier'), ('Ruby', 'Champion'), ('Neha', 'Coder'), ('Sofia', 'Director'),
+    ];
+    final (n, r) = names[i];
+    return KnowAvatarPreset(
+      id: 'fem_$i',
+      name: n,
+      role: r,
+      config: KnowAvatarConfig(
+        genderStyle: 'female',
+        bgIndex: i % 8,
+        skinIndex: (i * 3) % 7,
+        hairIndex: (i * 5) % 8,
+        hairStyle: i % 8,
+        outfitIndex: (i * 2 + 1) % 8,
+        outfitStyle: i % 6,
+        glasses: i % 3 == 0,
+        glassesStyle: i % 3 == 0 ? ((i % 4) + 1) : 0,
+        eyeColor: i % 6,
+        beardStyle: 0,
+        hatStyle: (i % 5 == 4) ? ((i % 4) + 1) : 0,
+        earringStyle: (i % 4),
+        photoTintIndex: i % 5,
+        expression: i % 5,
+        presetId: 'fem_$i',
+      ),
+    );
+  });
+
+  static final List<KnowAvatarPreset> malePresets = List.generate(28, (i) {
+    const names = [
+      ('Aarav', 'Founder'), ('Liam', 'Strategist'), ('Kenji', 'Hacker'), ('Mateo', 'Creator'),
+      ('Omar', 'Architect'), ('Noah', 'Professor'), ('Rohan', 'Athlete'), ('Theo', 'Designer'),
+      ('Kai', 'Voyager'), ('Dev', 'Analyst'), ('Julian', 'Musician'), ('Tariq', 'Scholar'),
+      ('Arjun', 'Engineer'), ('Lucas', 'Scientist'), ('Ethan', 'Champion'), ('Vikram', 'Mentor'),
+      ('Leo', 'Innovator'), ('Soren', 'Polymath'), ('Kabir', 'Filmmaker'), ('Marco', 'Chef'),
+      ('Caleb', 'Researcher'), ('Zayn', 'Gamer'), ('Hugo', 'Thinker'), ('Nikhil', 'Builder'),
+      ('Axel', 'Director'), ('Rishi', 'Tactician'), ('Owen', 'Navigator'), ('Dante', 'Visionary'),
+    ];
+    final (n, r) = names[i];
+    return KnowAvatarPreset(
+      id: 'male_$i',
+      name: n,
+      role: r,
+      config: KnowAvatarConfig(
+        genderStyle: 'male',
+        bgIndex: (i + 2) % 8,
+        skinIndex: (i * 2 + 1) % 7,
+        hairIndex: (i * 3) % 8,
+        hairStyle: i % 8,
+        outfitIndex: (i * 3 + 2) % 8,
+        outfitStyle: (i + 1) % 6,
+        glasses: i % 2 == 0,
+        glassesStyle: i % 2 == 0 ? ((i % 4) + 1) : 0,
+        eyeColor: (i + 1) % 6,
+        beardStyle: i % 6,
+        hatStyle: (i % 6 == 5) ? ((i % 4) + 1) : 0,
+        earringStyle: (i % 7 == 0) ? 1 : 0,
+        photoTintIndex: (i + 1) % 5,
+        expression: i % 5,
+        presetId: 'male_$i',
+      ),
+    );
+  });
 
   KnowAvatarConfig copyWith({
     bool? usePhoto,
@@ -245,10 +414,17 @@ class KnowAvatarConfig {
     int? hairIndex,
     int? hairStyle,
     int? outfitIndex,
+    int? outfitStyle,
     bool? glasses,
+    int? glassesStyle,
+    int? eyeColor,
+    int? beardStyle,
+    int? hatStyle,
+    int? earringStyle,
     int? photoTintIndex,
     String? genderStyle,
     int? expression,
+    String? presetId,
   }) {
     return KnowAvatarConfig(
       usePhoto: usePhoto ?? this.usePhoto,
@@ -257,10 +433,17 @@ class KnowAvatarConfig {
       hairIndex: hairIndex ?? this.hairIndex,
       hairStyle: hairStyle ?? this.hairStyle,
       outfitIndex: outfitIndex ?? this.outfitIndex,
+      outfitStyle: outfitStyle ?? this.outfitStyle,
       glasses: glasses ?? this.glasses,
+      glassesStyle: glassesStyle ?? this.glassesStyle,
+      eyeColor: eyeColor ?? this.eyeColor,
+      beardStyle: beardStyle ?? this.beardStyle,
+      hatStyle: hatStyle ?? this.hatStyle,
+      earringStyle: earringStyle ?? this.earringStyle,
       photoTintIndex: photoTintIndex ?? this.photoTintIndex,
       genderStyle: genderStyle ?? this.genderStyle,
       expression: expression ?? this.expression,
+      presetId: presetId ?? this.presetId,
     );
   }
 
@@ -271,10 +454,17 @@ class KnowAvatarConfig {
         'hairIndex': hairIndex,
         'hairStyle': hairStyle,
         'outfitIndex': outfitIndex,
+        'outfitStyle': outfitStyle,
         'glasses': glasses,
+        'glassesStyle': glassesStyle,
+        'eyeColor': eyeColor,
+        'beardStyle': beardStyle,
+        'hatStyle': hatStyle,
+        'earringStyle': earringStyle,
         'photoTintIndex': photoTintIndex,
         'genderStyle': genderStyle,
         'expression': expression,
+        'presetId': presetId,
       };
 
   factory KnowAvatarConfig.fromJson(Map<String, dynamic> json) =>
@@ -285,20 +475,30 @@ class KnowAvatarConfig {
         hairIndex: (json['hairIndex'] as num?)?.toInt() ?? 0,
         hairStyle: (json['hairStyle'] as num?)?.toInt() ?? 0,
         outfitIndex: (json['outfitIndex'] as num?)?.toInt() ?? 0,
+        outfitStyle: (json['outfitStyle'] as num?)?.toInt() ?? 0,
         glasses: json['glasses'] as bool? ?? true,
+        glassesStyle: (json['glassesStyle'] as num?)?.toInt() ??
+            ((json['glasses'] as bool? ?? true) ? 1 : 0),
+        eyeColor: (json['eyeColor'] as num?)?.toInt() ?? 0,
+        beardStyle: (json['beardStyle'] as num?)?.toInt() ?? 0,
+        hatStyle: (json['hatStyle'] as num?)?.toInt() ?? 0,
+        earringStyle: (json['earringStyle'] as num?)?.toInt() ?? 0,
         photoTintIndex: (json['photoTintIndex'] as num?)?.toInt() ?? 0,
         genderStyle: json['genderStyle'] as String? ?? 'female',
         expression: (json['expression'] as num?)?.toInt() ?? 0,
+        presetId: json['presetId'] as String? ?? '',
       );
 }
 
-/// Renders either the user's custom Cartoon Avatar or their Portrait Photo identity.
+/// Renders either the user's custom Cartoon Avatar or their Portrait Photo identity,
+/// wrapped inside any of the 5 color-graded KnowIQ? crescent frames.
 class KnowAvatar extends StatelessWidget {
   final KnowAvatarConfig config;
   final String displayName;
   final double size;
   final String photoBase64;
   final VoidCallback? onTap;
+  final bool showCameraBadge;
 
   const KnowAvatar({
     super.key,
@@ -307,6 +507,7 @@ class KnowAvatar extends StatelessWidget {
     this.size = 44,
     this.photoBase64 = '',
     this.onTap,
+    this.showCameraBadge = false,
   });
 
   String get _initials {
@@ -319,18 +520,21 @@ class KnowAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.kc;
-    Widget child;
+    final frameSpec = KnowAvatarConfig.frameSpecs[
+        config.photoTintIndex % KnowAvatarConfig.frameSpecs.length];
+    final innerSize = size * 0.86;
+
+    Widget portrait;
     if (config.usePhoto) {
-      final tintA = KnowAvatarConfig
-          .outfitPalette[config.photoTintIndex % KnowAvatarConfig.outfitPalette.length];
-      final tintB = c.coral;
       final initialsBadge = Container(
+        width: innerSize,
+        height: innerSize,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [tintA, tintB],
+            colors: [frameSpec.colors.first, frameSpec.colors[1]],
           ),
         ),
         alignment: Alignment.center,
@@ -339,60 +543,31 @@ class KnowAvatar extends StatelessWidget {
           style: TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.w800,
-            fontSize: size * 0.36,
+            fontSize: innerSize * 0.38,
           ),
         ),
       );
 
-      Widget photoContent = initialsBadge;
+      portrait = initialsBadge;
       if (photoBase64.isNotEmpty) {
         try {
-          photoContent = ClipOval(
+          portrait = ClipOval(
             child: Image.memory(
               base64Decode(photoBase64),
-              width: size,
-              height: size,
+              width: innerSize,
+              height: innerSize,
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => initialsBadge,
             ),
           );
         } catch (_) {
-          photoContent = initialsBadge;
+          portrait = initialsBadge;
         }
       }
-
-      child = Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: c.surface, width: 2),
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            photoContent,
-            if (size >= 40)
-              Positioned(
-                bottom: 2,
-                right: 2,
-                child: Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    color: c.surface,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(Icons.photo_camera_rounded,
-                      size: size * 0.22, color: c.primary),
-                ),
-              ),
-          ],
-        ),
-      );
     } else {
-      child = SizedBox(
-        width: size,
-        height: size,
+      portrait = SizedBox(
+        width: innerSize,
+        height: innerSize,
         child: ClipOval(
           child: CustomPaint(
             painter: _AvatarPainter(config: config),
@@ -400,6 +575,55 @@ class KnowAvatar extends StatelessWidget {
         ),
       );
     }
+
+    final child = SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          CustomPaint(
+            size: Size.square(size),
+            painter: _KnowArcFramePainter(
+              spec: frameSpec,
+              showTag: size >= 78,
+            ),
+          ),
+          ClipOval(
+            child: SizedBox(
+              width: innerSize,
+              height: innerSize,
+              child: portrait,
+            ),
+          ),
+          if (showCameraBadge || (config.usePhoto && size >= 44))
+            Positioned(
+              bottom: size * 0.08,
+              right: 0,
+              child: Container(
+                padding: EdgeInsets.all(size * 0.06),
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: frameSpec.colors.first, width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.14),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.photo_camera_rounded,
+                  size: size * 0.2,
+                  color: c.primary,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
 
     final wrapped = Semantics(
       image: true,
@@ -409,6 +633,80 @@ class KnowAvatar extends StatelessWidget {
     if (onTap == null) return wrapped;
     return GestureDetector(onTap: onTap, child: wrapped);
   }
+}
+
+class _KnowArcFramePainter extends CustomPainter {
+  final KnowAvatarFrameSpec spec;
+  final bool showTag;
+  const _KnowArcFramePainter({required this.spec, required this.showTag});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final outerR = size.width * 0.48;
+    final rect = Rect.fromCircle(center: center, radius: outerR);
+
+    // Subtle full perimeter bevel ring
+    canvas.drawCircle(
+      center,
+      outerR,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            spec.colors[0].withValues(alpha: 0.45),
+            spec.colors[1].withValues(alpha: 0.65),
+            spec.colors[2].withValues(alpha: 0.45),
+          ],
+        ).createShader(rect)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = size.width * 0.055,
+    );
+
+    // Signature color-graded lower crescent arc (tapered arc sweep shifted gently left of camera icon)
+    final arcRect = Rect.fromCircle(center: center, radius: outerR * 0.96);
+    const startAngle = 0.28 * math.pi;
+    const sweepAngle = 0.56 * math.pi;
+    canvas.drawArc(
+      arcRect,
+      startAngle,
+      sweepAngle,
+      false,
+      Paint()
+        ..shader = LinearGradient(
+          colors: spec.colors,
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ).createShader(arcRect)
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = size.width * 0.11,
+    );
+
+    if (showTag) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: spec.tag,
+          style: TextStyle(
+            fontSize: size.width * 0.064,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 0.4,
+            color: spec.badgeInk,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(
+        canvas,
+        Offset(center.dx - tp.width / 2 - size.width * 0.05, size.height * 0.905 - tp.height / 2),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _KnowArcFramePainter old) =>
+      old.spec != spec || old.showTag != showTag;
 }
 
 class _AvatarPainter extends CustomPainter {
@@ -425,251 +723,334 @@ class _AvatarPainter extends CustomPainter {
         .bgPalette[config.bgIndex % KnowAvatarConfig.bgPalette.length];
     final skin = KnowAvatarConfig
         .skinPalette[config.skinIndex % KnowAvatarConfig.skinPalette.length];
+    final skinDeep = Color.lerp(skin, const Color(0xFF4A2010), 0.16)!;
     final hair = KnowAvatarConfig
         .hairPalette[config.hairIndex % KnowAvatarConfig.hairPalette.length];
+    final hairShade = Color.lerp(hair, Colors.black, 0.28)!;
+    final hairHighlight = Color.lerp(hair, Colors.white, 0.32)!;
     final outfit = KnowAvatarConfig
         .outfitPalette[config.outfitIndex % KnowAvatarConfig.outfitPalette.length];
+    final outfitDark = Color.lerp(outfit, Colors.black, 0.25)!;
+    final eyeIris = KnowAvatarConfig
+        .eyePalette[config.eyeColor % KnowAvatarConfig.eyePalette.length];
 
     final isFemale = config.genderStyle != 'male';
+    final hs = config.hairStyle % 8;
+    const ink = Color(0xFF171725);
 
-    // Radial halo & crisp vector backdrop
-    canvas.drawCircle(const Offset(32, 32), 32, Paint()..color = bg);
+    // 1. Multi-stop 3D radial studio backdrop + subtle halo
     canvas.drawCircle(
-      const Offset(24, 20),
-      20,
-      Paint()..color = Colors.white.withValues(alpha: 0.35),
-    );
-
-    // Back hair layer for Female long wavy / ponytail / bob silhouettes
-    final hairPaint = Paint()..color = hair;
-    final hairShade = Paint()..color = Color.lerp(hair, Colors.black, 0.2)!;
-    if (isFemale) {
-      if (config.hairStyle == 0) {
-        // Long wavy cascading locks
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            const Rect.fromLTWH(13, 18, 38, 30),
-            const Radius.circular(18),
-          ),
-          hairShade,
-        );
-      } else if (config.hairStyle == 1) {
-        // High ponytail
-        canvas.drawOval(
-          const Rect.fromLTWH(38, 8, 16, 22),
-          hairShade,
-        );
-      } else if (config.hairStyle == 2) {
-        // Classic silky bob
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            const Rect.fromLTWH(15, 15, 34, 26),
-            const Radius.circular(16),
-          ),
-          hairShade,
-        );
-      } else {
-        // Twin buns
-        canvas.drawCircle(const Offset(17, 16), 7.5, hairShade);
-        canvas.drawCircle(const Offset(47, 16), 7.5, hairShade);
-      }
-    }
-
-    // Neck + Outfit shoulders with crisp collar highlight
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(27, 40, 10, 10),
-        const Radius.circular(4),
-      ),
-      Paint()..color = Color.lerp(skin, Colors.black, 0.1)!,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(9, 64)
-        ..quadraticBezierTo(15, 44, 32, 44)
-        ..quadraticBezierTo(49, 44, 55, 64)
-        ..close(),
-      Paint()..color = outfit,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(24, 46)
-        ..lineTo(32, 53)
-        ..lineTo(40, 46),
+      const Offset(32, 32),
+      32,
       Paint()
-        ..color = Colors.white.withValues(alpha: 0.85)
+        ..shader = ui.Gradient.radial(
+          const Offset(24, 18),
+          40,
+          [Color.lerp(bg, Colors.white, 0.45)!, bg, Color.lerp(bg, outfit, 0.14)!],
+          const [0.0, 0.65, 1.0],
+        ),
+    );
+    canvas.drawCircle(
+      const Offset(32, 30),
+      23,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.28)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0
-        ..strokeCap = StrokeCap.round,
+        ..strokeWidth = 1.2,
     );
 
-    // Expressive Head with warm chin/ear shading
-    canvas.drawCircle(const Offset(18.5, 31), 3.2, Paint()..color = skin);
-    canvas.drawCircle(const Offset(45.5, 31), 3.2, Paint()..color = skin);
-    canvas.drawCircle(const Offset(32, 30), 14, Paint()..color = skin);
-
-    // Female pearl stud earrings
+    // 2. Back hair depth layer
+    final hairShadePaint = Paint()..color = hairShade;
+    final hairPaint = Paint()..color = hair;
     if (isFemale) {
-      canvas.drawCircle(const Offset(18, 34), 1.7, Paint()..color = Colors.white);
-      canvas.drawCircle(const Offset(46, 34), 1.7, Paint()..color = Colors.white);
+      if (hs == 0 || hs == 6) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(const Rect.fromLTWH(12, 17, 40, 34), const Radius.circular(18)),
+          hairShadePaint,
+        );
+      } else if (hs == 1) {
+        canvas.drawOval(const Rect.fromLTWH(37, 7, 17, 25), hairShadePaint);
+      } else if (hs == 2 || hs == 7) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(const Rect.fromLTWH(14, 15, 36, 27), const Radius.circular(16)),
+          hairShadePaint,
+        );
+      } else if (hs == 3) {
+        canvas.drawCircle(const Offset(16, 15), 8.2, hairShadePaint);
+        canvas.drawCircle(const Offset(48, 15), 8.2, hairShadePaint);
+      } else if (hs == 4 || hs == 5) {
+        canvas.drawCircle(const Offset(32, 23), 20.5, hairShadePaint);
+      }
+    } else if (hs == 7) {
+      canvas.drawCircle(const Offset(32, 10), 6.2, hairShadePaint);
     }
 
-    // Front hair crown per Male/Female + hairStyle (0..3)
+    // 3. Neck + cast shadow + Styled Outfits (0..5)
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(const Rect.fromLTWH(26.5, 39, 11, 12), const Radius.circular(4.5)),
+      Paint()..color = skinDeep,
+    );
+    canvas.drawOval(const Rect.fromLTWH(26.5, 41, 11, 4.5), Paint()..color = Colors.black.withValues(alpha: 0.14));
+
+    final shoulderPath = Path()
+      ..moveTo(8, 64)
+      ..quadraticBezierTo(13, 44, 32, 44)
+      ..quadraticBezierTo(51, 44, 56, 64)
+      ..close();
+    canvas.drawPath(
+      shoulderPath,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(16, 44),
+          const Offset(48, 64),
+          [Color.lerp(outfit, Colors.white, 0.14)!, outfit, outfitDark],
+          const [0.0, 0.55, 1.0],
+        ),
+    );
+    final os = config.outfitStyle % 6;
+    if (os == 0) {
+      // Hoodie collar + drawstrings
+      canvas.drawArc(const Rect.fromLTWH(22, 42, 20, 10), 0, math.pi, false,
+          Paint()..color = outfitDark..style = PaintingStyle.stroke..strokeWidth = 2.6);
+      canvas.drawLine(const Offset(27.5, 49), const Offset(27.5, 59),
+          Paint()..color = Colors.white.withValues(alpha: 0.9)..strokeWidth = 1.6..strokeCap = StrokeCap.round);
+      canvas.drawLine(const Offset(36.5, 49), const Offset(36.5, 59),
+          Paint()..color = Colors.white.withValues(alpha: 0.9)..strokeWidth = 1.6..strokeCap = StrokeCap.round);
+    } else if (os == 2) {
+      // Blazer lapels + crisp white shirt V
+      canvas.drawPath(Path()..moveTo(26, 46)..lineTo(32, 57)..lineTo(38, 46)..close(), Paint()..color = Colors.white);
+      canvas.drawLine(const Offset(24, 46), const Offset(30, 56), Paint()..color = outfitDark..strokeWidth = 2.2);
+      canvas.drawLine(const Offset(40, 46), const Offset(34, 56), Paint()..color = outfitDark..strokeWidth = 2.2);
+    } else if (os == 3) {
+      // Turtleneck ribbed collar
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(24, 42.5, 16, 6.5), const Radius.circular(3)),
+          Paint()..color = outfitDark);
+    } else if (os == 4) {
+      // Varsity stripes
+      canvas.drawLine(const Offset(14, 54), const Offset(23, 47), Paint()..color = Colors.white.withValues(alpha: 0.8)..strokeWidth = 2.2);
+      canvas.drawLine(const Offset(50, 54), const Offset(41, 47), Paint()..color = Colors.white.withValues(alpha: 0.8)..strokeWidth = 2.2);
+    } else {
+      canvas.drawArc(const Rect.fromLTWH(24, 43, 16, 8), 0, math.pi, false,
+          Paint()..color = Colors.white.withValues(alpha: 0.85)..style = PaintingStyle.stroke..strokeWidth = 2.0);
+    }
+
+    // 4. Ears + inner curve + Earrings
+    canvas.drawCircle(const Offset(17.5, 31.2), 3.4, Paint()..color = skinDeep);
+    canvas.drawCircle(const Offset(46.5, 31.2), 3.4, Paint()..color = skinDeep);
+    canvas.drawCircle(const Offset(17.8, 31.2), 1.6, Paint()..color = Colors.black.withValues(alpha: 0.12));
+    canvas.drawCircle(const Offset(46.2, 31.2), 1.6, Paint()..color = Colors.black.withValues(alpha: 0.12));
+
+    final earS = config.earringStyle % 4;
+    if (earS == 1) {
+      canvas.drawCircle(const Offset(17.2, 34.4), 1.6, Paint()..color = const Color(0xFFFACC15));
+      canvas.drawCircle(const Offset(46.8, 34.4), 1.6, Paint()..color = const Color(0xFFFACC15));
+    } else if (earS == 2) {
+      canvas.drawCircle(const Offset(17.2, 35.2), 2.3, Paint()..color = Colors.white..style = PaintingStyle.stroke..strokeWidth = 1.2);
+      canvas.drawCircle(const Offset(46.8, 35.2), 2.3, Paint()..color = Colors.white..style = PaintingStyle.stroke..strokeWidth = 1.2);
+    } else if (earS == 3) {
+      canvas.drawOval(const Rect.fromLTWH(16.0, 33.8, 2.4, 3.8), Paint()..color = const Color(0xFF38BDF8));
+      canvas.drawOval(const Rect.fromLTWH(45.6, 33.8, 2.4, 3.8), Paint()..color = const Color(0xFF38BDF8));
+    }
+
+    // 5. 3D Radial-Shaded Head + Nose Shadow + Blush
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(const Rect.fromLTWH(17.8, 15.2, 28.4, 30.2), const Radius.circular(14.2)),
+      Paint()
+        ..shader = ui.Gradient.radial(
+          const Offset(28, 24),
+          20,
+          [Color.lerp(skin, Colors.white, 0.22)!, skin, skinDeep],
+          const [0.0, 0.68, 1.0],
+        ),
+    );
+    // Soft blush glow
+    final blush = Paint()..color = const Color(0xFFFF6B8B).withValues(alpha: 0.26);
+    canvas.drawOval(const Rect.fromLTWH(20.2, 31.8, 5.8, 3.2), blush);
+    canvas.drawOval(const Rect.fromLTWH(38.0, 31.8, 5.8, 3.2), blush);
+    // Subtle 3D nose contour
+    canvas.drawPath(
+      Path()..moveTo(31.8, 29.2)..quadraticBezierTo(30.4, 32.8, 32.2, 33.4),
+      Paint()..color = skinDeep..style = PaintingStyle.stroke..strokeWidth = 1.3..strokeCap = StrokeCap.round,
+    );
+
+    // 6. Facial Hair / Beards (0..5)
+    final bs = config.beardStyle % 6;
+    if (bs == 1) {
+      canvas.drawArc(const Rect.fromLTWH(19.5, 29, 25, 16.5), 0.15, math.pi - 0.3, false,
+          Paint()..color = hairShade.withValues(alpha: 0.28)..style = PaintingStyle.stroke..strokeWidth = 3.2);
+    } else if (bs == 2) {
+      canvas.drawArc(const Rect.fromLTWH(26.5, 35, 11, 10), 0, math.pi, true, Paint()..color = hairShade);
+    } else if (bs == 3) {
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(26, 34.0, 12, 2.6), const Radius.circular(1.3)),
+          Paint()..color = hairShade);
+    } else if (bs >= 4) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(19, 31)
+          ..quadraticBezierTo(19, 45.5, 32, 46.5)
+          ..quadraticBezierTo(45, 45.5, 45, 31)
+          ..quadraticBezierTo(38, 38.5, 32, 35.5)
+          ..quadraticBezierTo(26, 38.5, 19, 31)
+          ..close(),
+        Paint()..color = bs == 5 ? hair : hairShade,
+      );
+    }
+
+    // 7. Front Hair Crown + Specular Gloss Arc
     if (isFemale) {
-      if (config.hairStyle == 0 || config.hairStyle == 2) {
+      if (hs == 0 || hs == 2 || hs == 6) {
         canvas.drawPath(
           Path()
-            ..moveTo(17, 29)
-            ..cubicTo(17, 14, 26, 12, 32, 13)
-            ..cubicTo(39, 12, 47, 16, 47, 29)
-            ..quadraticBezierTo(37, 20, 32, 23)
-            ..quadraticBezierTo(26, 20, 17, 29)
+            ..moveTo(17.2, 27)
+            ..cubicTo(17, 13, 27, 11, 33, 12.5)
+            ..cubicTo(40, 11, 47, 16, 46.8, 27)
+            ..quadraticBezierTo(37, 18.5, 32, 21.5)
+            ..quadraticBezierTo(25, 18.5, 17.2, 27)
             ..close(),
           hairPaint,
         );
+      } else if (hs == 4 || hs == 5) {
+        for (final cx in [21.5, 28.0, 36.0, 42.5]) {
+          canvas.drawCircle(Offset(cx, 16.5), 5.6, hairPaint);
+        }
       } else {
-        canvas.drawArc(
-          const Rect.fromLTWH(18, 13, 28, 18),
-          math.pi,
-          math.pi,
-          true,
-          hairPaint,
-        );
+        canvas.drawArc(const Rect.fromLTWH(17.5, 12.5, 29, 17), math.pi, math.pi, true, hairPaint);
       }
     } else {
-      if (config.hairStyle == 0) {
-        // Stylized modern quiff
+      if (hs == 0 || hs == 5) {
         canvas.drawPath(
           Path()
-            ..moveTo(18, 28)
-            ..cubicTo(17, 13, 28, 9, 41, 12)
-            ..cubicTo(48, 15, 47, 23, 46, 28)
-            ..quadraticBezierTo(36, 19, 18, 28)
+            ..moveTo(17.8, 26.5)
+            ..cubicTo(17, 11, 29, 8.5, 42, 11.5)
+            ..cubicTo(47.5, 14, 46.8, 22, 46, 26.5)
+            ..quadraticBezierTo(35, 18, 17.8, 26.5)
             ..close(),
           hairPaint,
         );
-      } else if (config.hairStyle == 1) {
-        // Spiky crown
+      } else if (hs == 1 || hs == 4) {
         canvas.drawPath(
           Path()
-            ..moveTo(18, 26)
-            ..lineTo(22, 13)
-            ..lineTo(28, 18)
-            ..lineTo(33, 10)
-            ..lineTo(39, 17)
-            ..lineTo(44, 13)
-            ..lineTo(46, 26)
-            ..quadraticBezierTo(32, 20, 18, 26)
-            ..close(),
+            ..moveTo(18, 25)
+            ..lineTo(22, 12)..lineTo(28, 17)..lineTo(33, 10)..lineTo(39, 16.5)..lineTo(44, 12.5)..lineTo(46, 25)
+            ..quadraticBezierTo(32, 19, 18, 25)..close(),
           hairPaint,
         );
-      } else if (config.hairStyle == 2) {
-        // Sleek side part
-        canvas.drawArc(
-          const Rect.fromLTWH(18, 14, 28, 20),
-          math.pi,
-          math.pi,
-          true,
-          hairPaint,
-        );
-      } else {
-        // Curly top
+      } else if (hs == 3) {
         for (final cx in [22.0, 29.0, 36.0, 42.0]) {
-          canvas.drawCircle(Offset(cx, 17.5), 6.0, hairPaint);
+          canvas.drawCircle(Offset(cx, 16.5), 5.8, hairPaint);
         }
+      } else {
+        canvas.drawArc(const Rect.fromLTWH(17.8, 13.5, 28.4, 17), math.pi, math.pi, true, hairPaint);
       }
     }
+    // Hair gloss highlight stroke
+    canvas.drawArc(
+      const Rect.fromLTWH(23, 14.5, 18, 8),
+      math.pi * 1.15,
+      math.pi * 0.7,
+      false,
+      Paint()..color = hairHighlight.withValues(alpha: 0.45)..style = PaintingStyle.stroke..strokeWidth = 1.6..strokeCap = StrokeCap.round,
+    );
 
-    // Soft blush cheeks
-    final blush = Paint()..color = const Color(0xFFFF7A90).withValues(alpha: 0.34);
-    canvas.drawOval(const Rect.fromLTWH(21, 32, 5.5, 3.2), blush);
-    canvas.drawOval(const Rect.fromLTWH(37.5, 32, 5.5, 3.2), blush);
-
-    // Expressive cartoon eyes + anime catchlight sparkles + lashes/brows
-    const ink = Color(0xFF171725);
+    // 8. Detailed Eyebrows & Multi-Layered Eyes (Sclera + Colored Iris + Double Catchlight)
     final browPaint = Paint()
-      ..color = hairShade.color
+      ..color = hairShade
       ..strokeWidth = isFemale ? 1.5 : 2.1
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
-    canvas.drawLine(const Offset(24, 24.5), const Offset(29, 24), browPaint);
-    canvas.drawLine(const Offset(35, 24), const Offset(40, 24.5), browPaint);
+    canvas.drawLine(const Offset(23.5, 24.4), const Offset(29.0, 23.8), browPaint);
+    canvas.drawLine(const Offset(35.0, 23.8), const Offset(40.5, 24.4), browPaint);
 
-    // Left eye
-    canvas.drawCircle(const Offset(26.8, 29.5), 2.6, Paint()..color = ink);
-    canvas.drawCircle(const Offset(27.5, 28.6), 0.9, Paint()..color = Colors.white);
-
-    // Right eye (wink when expression == 2)
+    void drawEye(double cx) {
+      canvas.drawOval(Rect.fromCenter(center: Offset(cx, 29.0), width: 6.2, height: 5.2), Paint()..color = Colors.white);
+      canvas.drawCircle(Offset(cx, 29.0), 2.1, Paint()..color = eyeIris);
+      canvas.drawCircle(Offset(cx, 29.0), 1.15, Paint()..color = ink);
+      canvas.drawCircle(Offset(cx - 0.7, 28.1), 0.75, Paint()..color = Colors.white);
+      canvas.drawCircle(Offset(cx + 0.7, 29.8), 0.38, Paint()..color = Colors.white);
+      canvas.drawArc(
+        Rect.fromCenter(center: Offset(cx, 29.0), width: 6.2, height: 5.0),
+        math.pi * 1.05,
+        math.pi * 0.9,
+        false,
+        Paint()..color = ink..style = PaintingStyle.stroke..strokeWidth = 1.2..strokeCap = StrokeCap.round,
+      );
+    }
+    drawEye(26.2);
     if (config.expression == 2) {
       canvas.drawPath(
-        Path()
-          ..moveTo(34.5, 29.8)
-          ..quadraticBezierTo(37.2, 27.6, 40, 29.8),
-        Paint()
-          ..color = ink
-          ..strokeWidth = 2.0
-          ..style = PaintingStyle.stroke
-          ..strokeCap = StrokeCap.round,
+        Path()..moveTo(34.6, 29.2)..quadraticBezierTo(37.6, 27.0, 40.6, 29.2),
+        Paint()..color = ink..strokeWidth = 1.8..style = PaintingStyle.stroke..strokeCap = StrokeCap.round,
       );
     } else {
-      canvas.drawCircle(const Offset(37.2, 29.5), 2.6, Paint()..color = ink);
-      canvas.drawCircle(const Offset(38.0, 28.6), 0.9, Paint()..color = Colors.white);
+      drawEye(37.8);
     }
-
     if (isFemale) {
-      final lash = Paint()
-        ..color = ink
-        ..strokeWidth = 1.3
-        ..strokeCap = StrokeCap.round;
-      canvas.drawLine(const Offset(24.2, 28.0), const Offset(22.6, 27.0), lash);
+      final lash = Paint()..color = ink..strokeWidth = 1.2..strokeCap = StrokeCap.round;
+      canvas.drawLine(const Offset(23.2, 27.6), const Offset(21.8, 26.5), lash);
       if (config.expression != 2) {
-        canvas.drawLine(const Offset(39.8, 28.0), const Offset(41.4, 27.0), lash);
+        canvas.drawLine(const Offset(40.8, 27.6), const Offset(42.2, 26.5), lash);
       }
     }
 
-    if (config.glasses) {
-      final gp = Paint()
-        ..color = ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.7;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          const Rect.fromLTWH(21.5, 25.8, 9.5, 7.5),
-          const Radius.circular(3.5),
-        ),
-        gp,
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          const Rect.fromLTWH(33, 25.8, 9.5, 7.5),
-          const Radius.circular(3.5),
-        ),
-        gp,
-      );
-      canvas.drawLine(const Offset(31, 29.5), const Offset(33, 29.5), gp);
+    // 9. Eyewear Styles (0: None, 1: Round Scholar, 2: Wayfarer, 3: Cat-Eye, 4: Shades)
+    final gs = config.glasses ? (config.glassesStyle == 0 ? 1 : config.glassesStyle % 5) : 0;
+    if (gs > 0) {
+      final frameColor = gs == 3 ? const Color(0xFF9D174D) : ink;
+      final gp = Paint()..color = frameColor..style = PaintingStyle.stroke..strokeWidth = 1.5;
+      final lensTint = Paint()
+        ..color = gs == 4
+            ? const Color(0xFF0F172A).withValues(alpha: 0.72)
+            : Colors.white.withValues(alpha: 0.20);
+      final rL = gs == 1 ? 4.4 : 2.6;
+      final rectL = RRect.fromRectAndRadius(const Rect.fromLTWH(21.2, 25.4, 9.8, 7.6), Radius.circular(rL));
+      final rectR = RRect.fromRectAndRadius(const Rect.fromLTWH(33.0, 25.4, 9.8, 7.6), Radius.circular(rL));
+      canvas.drawRRect(rectL, lensTint);
+      canvas.drawRRect(rectR, lensTint);
+      canvas.drawRRect(rectL, gp);
+      canvas.drawRRect(rectR, gp);
+      canvas.drawLine(const Offset(31.0, 29.0), const Offset(33.0, 29.0), gp);
     }
 
-    // Expressive cheerful smile
-    if (config.expression == 1) {
-      // Open happy grin
-      canvas.drawArc(
-        const Rect.fromLTWH(27.5, 34.5, 9, 5.5),
-        0,
-        math.pi,
-        true,
-        Paint()..color = const Color(0xFFE11D48),
+    // 10. Expressive Mouths (0..4)
+    final exp = config.expression % 5;
+    if (exp == 1) {
+      canvas.drawArc(const Rect.fromLTWH(27.2, 35.0, 9.6, 5.6), 0, math.pi, true, Paint()..color = const Color(0xFFBE123C));
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(28.5, 35.2, 7.0, 1.8), const Radius.circular(0.8)), Paint()..color = Colors.white);
+    } else if (exp == 3) {
+      canvas.drawPath(
+        Path()..moveTo(28.0, 37.2)..quadraticBezierTo(33.0, 38.6, 36.6, 35.8),
+        Paint()..color = ink..style = PaintingStyle.stroke..strokeWidth = 1.8..strokeCap = StrokeCap.round,
       );
+    } else if (exp == 4) {
+      canvas.drawLine(const Offset(28.5, 36.8), const Offset(35.5, 36.8),
+          Paint()..color = ink..strokeWidth = 1.8..strokeCap = StrokeCap.round);
     } else {
       canvas.drawPath(
-        Path()
-          ..moveTo(27.5, 36.2)
-          ..quadraticBezierTo(32, 40.2, 36.5, 36.2),
-        Paint()
-          ..color = ink
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.0
-          ..strokeCap = StrokeCap.round,
+        Path()..moveTo(27.4, 36.0)..quadraticBezierTo(32, 40.4, 36.6, 36.0),
+        Paint()..color = ink..style = PaintingStyle.stroke..strokeWidth = 1.9..strokeCap = StrokeCap.round,
       );
+    }
+
+    // 11. Headgear / Headphones (0..4)
+    final hat = config.hatStyle % 5;
+    if (hat == 1) {
+      // Cozy Beanie
+      canvas.drawArc(const Rect.fromLTWH(16.8, 9.5, 30.4, 20), math.pi, math.pi, true, Paint()..color = outfit);
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(16.2, 17.5, 31.6, 4.4), const Radius.circular(2.2)), Paint()..color = outfitDark);
+    } else if (hat == 2) {
+      // Street Snapback
+      canvas.drawArc(const Rect.fromLTWH(17, 11, 30, 18), math.pi, math.pi, true, Paint()..color = outfit);
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(15, 18.2, 36, 3.4), const Radius.circular(1.7)), Paint()..color = outfitDark);
+    } else if (hat == 3) {
+      // Studio Headphones
+      canvas.drawArc(const Rect.fromLTWH(14.5, 11.5, 35, 32), math.pi * 1.04, math.pi * 0.92, false,
+          Paint()..color = outfitDark..style = PaintingStyle.stroke..strokeWidth = 2.8);
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(13.2, 25.5, 4.8, 9.5), const Radius.circular(2.4)), Paint()..color = outfit);
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(46.0, 25.5, 4.8, 9.5), const Radius.circular(2.4)), Paint()..color = outfit);
+    } else if (hat == 4) {
+      // Minimal Headband
+      canvas.drawArc(const Rect.fromLTWH(17.5, 13.5, 29, 20), math.pi * 1.08, math.pi * 0.84, false,
+          Paint()..color = const Color(0xFFCEF818)..style = PaintingStyle.stroke..strokeWidth = 2.4);
     }
 
     canvas.restore();
@@ -682,7 +1063,13 @@ class _AvatarPainter extends CustomPainter {
       oldDelegate.config.hairIndex != config.hairIndex ||
       oldDelegate.config.hairStyle != config.hairStyle ||
       oldDelegate.config.outfitIndex != config.outfitIndex ||
+      oldDelegate.config.outfitStyle != config.outfitStyle ||
       oldDelegate.config.glasses != config.glasses ||
+      oldDelegate.config.glassesStyle != config.glassesStyle ||
+      oldDelegate.config.eyeColor != config.eyeColor ||
+      oldDelegate.config.beardStyle != config.beardStyle ||
+      oldDelegate.config.hatStyle != config.hatStyle ||
+      oldDelegate.config.earringStyle != config.earringStyle ||
       oldDelegate.config.genderStyle != config.genderStyle ||
       oldDelegate.config.expression != config.expression;
 }
@@ -763,4 +1150,161 @@ class _RingPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _RingPainter oldDelegate) =>
       oldDelegate.progress != progress || oldDelegate.fill != fill;
+}
+
+/// Interactive Mobile Home-Screen Streak Widget preview with rotating dynamic emojis
+/// and Duolingo-inspired playful daily reminder hooks.
+class KnowStreakWidgetCard extends StatefulWidget {
+  final int streakDays;
+  final int totalXp;
+  final bool isPinned;
+  final VoidCallback onTogglePin;
+  final VoidCallback onQuickStart;
+
+  const KnowStreakWidgetCard({
+    super.key,
+    required this.streakDays,
+    required this.totalXp,
+    required this.isPinned,
+    required this.onTogglePin,
+    required this.onQuickStart,
+  });
+
+  static const rotatingMoods = [
+    (emoji: '🔥', mood: 'Streak Flame', line: 'Your neurons are warmed up — keep the streak glowing!'),
+    (emoji: '⚡', mood: 'Spark Mode', line: '2 minutes of speed & logic before the clock runs out!'),
+    (emoji: '🧠', mood: 'Genius Aura', line: 'Tiny daily puzzles build unstoppable mental clarity.'),
+    (emoji: '🚀', mood: 'Orbit Boost', line: 'Your brain streak is launching toward Level Up!'),
+    (emoji: '💎', mood: 'Crystal Focus', line: 'Sharp minds shine brighter when practiced every day.'),
+    (emoji: '👑', mood: 'Mind Crown', line: 'Protect today’s crown — 1 quick challenge awaits!'),
+  ];
+
+  @override
+  State<KnowStreakWidgetCard> createState() => _KnowStreakWidgetCardState();
+}
+
+class _KnowStreakWidgetCardState extends State<KnowStreakWidgetCard> {
+  int _emojiOffset = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.kc;
+    final theme = Theme.of(context);
+    final idx = (widget.streakDays + DateTime.now().hour + _emojiOffset) %
+        KnowStreakWidgetCard.rotatingMoods.length;
+    final current = KnowStreakWidgetCard.rotatingMoods[idx];
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [c.primary, const Color(0xFF1E0B5C)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: c.primary.withValues(alpha: 0.22),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              InkWell(
+                onTap: () => setState(() => _emojiOffset++),
+                borderRadius: BorderRadius.circular(18),
+                child: Container(
+                  width: 56,
+                  height: 56,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+                  ),
+                  child: Text(current.emoji, style: const TextStyle(fontSize: 30)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'HOME SCREEN WIDGET · ${current.mood.toUpperCase()}',
+                      style: TextStyle(
+                        color: c.secondary,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    Text(
+                      '${widget.streakDays} Day Streak ${current.emoji}',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    Text(
+                      '⚡ ${widget.totalXp} XP · Tap emoji to preview mood',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.8),
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            current.line,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.92),
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: c.secondary,
+                    foregroundColor: c.secondaryInk,
+                  ),
+                  onPressed: widget.onTogglePin,
+                  icon: Icon(
+                    widget.isPinned
+                        ? Icons.check_circle_rounded
+                        : Icons.widgets_rounded,
+                    size: 16,
+                  ),
+                  label: Text(widget.isPinned ? 'Widget Pinned ✓' : 'Pin Streak Widget'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: BorderSide(color: Colors.white.withValues(alpha: 0.45)),
+                ),
+                onPressed: widget.onQuickStart,
+                child: const Text('Play Now'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

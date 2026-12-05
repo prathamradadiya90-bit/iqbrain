@@ -78,14 +78,37 @@
     .era-orb {
       position: absolute; border-radius: 50%; filter: blur(62px); opacity: 0.38;
       background: var(--chapter-accent); animation: eraDrift 14s ease-in-out infinite alternate;
-      transition: background 0.6s ease;
+      transition: background 0.6s ease, filter 0.6s ease; will-change: transform;
     }
     .era-orb.one { width: 360px; height: 360px; top: -90px; right: 4%; }
     .era-orb.two { width: 290px; height: 290px; bottom: 6%; left: 2%; animation-delay: -6s; }
     .era-scenery {
       position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.92;
-      transition: opacity 0.4s ease;
+      transition: opacity 0.4s ease, filter 0.55s ease; will-change: transform;
     }
+    .streak-widget-card {
+      background: linear-gradient(135deg, var(--chapter-accent), #1E0B5C);
+      color: #fff; border-radius: 24px; padding: 16px 18px; margin-bottom: 14px;
+      border: 1.5px solid rgba(255,255,255,0.22);
+      box-shadow: 0 14px 30px rgba(18, 7, 54, 0.24), 0 4px 0 rgba(18,7,54,0.34);
+    }
+    .widget-emoji-btn {
+      width: 58px; height: 58px; border-radius: 18px; border: 1.5px solid rgba(255,255,255,0.32);
+      background: rgba(255,255,255,0.16); font-size: 32px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      transition: transform 0.15s ease;
+    }
+    .widget-emoji-btn:hover { transform: scale(1.08) rotate(-4deg); }
+    .preview-lock-banner {
+      background: var(--surface); border: 2px solid var(--violet); border-radius: 20px;
+      padding: 13px 15px; margin-bottom: 12px; display: flex; align-items: center;
+      justify-content: space-between; gap: 10px; box-shadow: var(--clay-shadow);
+    }
+    .path-node.locked-node {
+      opacity: 0.58; filter: grayscale(0.45);
+    }
+    [dir="rtl"] .side-btn { text-align: right; }
+    [dir="rtl"] .opt-tile { text-align: right; }
     @keyframes eraDrift {
       from { transform: translate(0, 0) scale(1); }
       to { transform: translate(-24px, 26px) scale(1.09); }
@@ -182,6 +205,96 @@
       box-shadow: 0 16px 34px rgba(30, 11, 92, 0.30), 0 5px 0 #110538, inset 0 2px 0 rgba(255,255,255,0.18);
       position: relative; overflow: hidden;
     }
+    .hero-mascot-stage {
+      width: 184px; height: 184px; margin: 0 auto 12px; border-radius: 999px;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle, rgba(92,17,237,0.16) 0%, rgba(206,248,24,0.10) 52%, transparent 74%);
+      animation: floatBob 3.2s ease-in-out infinite;
+    }
+    .hero-mascot-img { width: 174px; height: 174px; border-radius: 999px; object-fit: contain; }
+    .step-topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .step-badge { font-weight: 900; font-size: 13.5px; color: var(--violet); white-space: nowrap; }
+    .age-stepper-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--subtle); border-radius: 16px; padding: 8px 10px;
+      border: 1.5px solid var(--border);
+    }
+    .age-step-btn {
+      width: 46px; height: 46px; border-radius: 13px; border: 1.5px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 22px; font-weight: 900;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .age-num-input {
+      width: 92px; border: none; background: transparent; text-align: center;
+      font-size: 32px; font-weight: 900; color: var(--violet); outline: none;
+      -moz-appearance: textfield;
+    }
+    .age-num-input::-webkit-inner-spin-button,
+    .age-num-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .validation-msg { color: var(--rose-ink); font-size: 13px; font-weight: 800; text-align: center; margin: 8px 0 4px; }
+    .iq-score-hero {
+      background: linear-gradient(135deg, #5C11ED 0%, #1E0B5C 100%);
+      color: #fff; border-radius: 26px; padding: 24px 20px; margin-bottom: 14px;
+      box-shadow: 0 18px 36px rgba(92, 17, 237, 0.28), 0 5px 0 #110538;
+      text-align: center;
+    }
+    .iq-big-num { font-size: 56px; font-weight: 900; line-height: 1.04; letter-spacing: -1.5px; margin: 6px 0; }
+    .domain-row { margin-bottom: 10px; }
+    .domain-row:last-child { margin-bottom: 0; }
+    .domain-meta { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; margin-bottom: 4px; }
+    .domain-track { height: 8px; border-radius: 999px; background: var(--subtle); overflow: hidden; }
+    .domain-fill { height: 100%; border-radius: 999px; transition: width 0.5s ease; }
+    .coach-shell { display: flex; flex-direction: column; height: calc(100vh - 48px); min-height: 460px; }
+    .coach-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-bottom: 10px; border-bottom: 1.5px solid var(--border); margin-bottom: 8px;
+    }
+    .coach-avatar-wrap { position: relative; width: 40px; height: 40px; flex-shrink: 0; }
+    .coach-avatar-img { width: 40px; height: 40px; border-radius: 999px; object-fit: contain; background: var(--violet-soft); }
+    .online-dot {
+      position: absolute; right: 0; bottom: 0; width: 11px; height: 11px;
+      border-radius: 999px; background: #10B981; border: 2px solid var(--surface);
+    }
+    .coach-thread {
+      flex: 1; overflow-y: auto; padding: 8px 4px 12px; display: flex; flex-direction: column; gap: 10px;
+      scroll-behavior: smooth;
+    }
+    .msg-row { display: flex; align-items: flex-end; gap: 8px; }
+    .msg-row.user { justify-content: flex-end; }
+    .msg-bubble {
+      max-width: 82%; padding: 11px 14px 8px; font-size: 14px; line-height: 1.45;
+      box-shadow: 0 4px 14px rgba(18, 7, 54, 0.08);
+    }
+    .msg-bubble.bot {
+      background: var(--surface); color: var(--text); border: 1.5px solid var(--border);
+      border-radius: 18px 18px 18px 4px;
+    }
+    .msg-bubble.user {
+      background: linear-gradient(135deg, #5C11ED 0%, #8A3FFF 100%); color: #fff;
+      border-radius: 18px 18px 4px 18px;
+    }
+    .msg-meta { font-size: 10.5px; opacity: 0.72; margin-top: 4px; display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
+    .typing-dots { display: inline-flex; gap: 4px; align-items: center; padding: 4px 2px; }
+    .typing-dots span {
+      width: 7px; height: 7px; border-radius: 999px; background: var(--violet);
+      animation: dotBounce 1.1s infinite ease-in-out;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.16s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.32s; }
+    @keyframes dotBounce { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1.1); opacity: 1; } }
+    .coach-composer {
+      display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1.5px solid var(--border);
+    }
+    .coach-input {
+      flex: 1; padding: 12px 16px; border-radius: 999px; border: 1.5px solid var(--border-strong);
+      background: var(--surface); color: var(--text); font-size: 14.5px; font-weight: 600; outline: none;
+    }
+    .coach-send-btn {
+      width: 46px; height: 46px; border-radius: 999px; border: none; cursor: pointer;
+      background: var(--violet); color: #fff; font-size: 18px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .coach-send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .showcase-3d {
       display: inline-flex; align-items: center; gap: 14px; padding: 14px;
       border-radius: 28px; background: var(--surface);
@@ -218,11 +331,20 @@
     }
     .unit-banner {
       background: linear-gradient(135deg, var(--chapter-accent), #1E0B5C);
-      color: #fff; border-radius: 24px; padding: 16px 18px; margin-bottom: 14px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      color: #fff; border-radius: 22px; padding: 14px 16px; margin-bottom: 10px;
+      display: flex; flex-direction: column; align-items: stretch; gap: 11px;
       box-shadow: 0 12px 26px rgba(18, 7, 54, 0.22), 0 5px 0 rgba(18,7,54,0.28), inset 0 2px 0 rgba(255,255,255,0.26);
       transition: background 0.45s ease;
     }
+    .switch-pill {
+      padding: 6px 12px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.16); color: #fff; font-size: 12px; font-weight: 800;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .switch-pill:hover { background: rgba(255,255,255,0.25); }
+    .drawer-chapter-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+    .drawer-unit-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .path-wrap { display: flex; flex-direction: column; align-items: center; padding: 10px 0 8px; }
     .path-node-group { display: flex; flex-direction: column; align-items: center; position: relative; }
     .start-bubble {
@@ -233,7 +355,7 @@
     }
     @keyframes floatBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
     .open-world-path {
-      position: relative; width: 100%; padding: 14px 0 22px; background: transparent;
+      position: relative; width: 100%; overflow-x: hidden; padding: 14px 0 22px; background: transparent;
     }
     .path-svg-trail {
       position: absolute; top: 0; left: 50%; transform: translateX(-50%);
@@ -377,6 +499,21 @@
     .input-box:focus { outline: none; border-color: var(--violet); }
     details summary { cursor: pointer; font-weight: 800; padding: 12px 0; list-style: none; }
     details p { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 10px; }
+    @media (min-width: 520px) { .preset-grid { grid-template-columns: repeat(4, 1fr); } }
+    .preset-card {
+      padding: 8px 6px; border-radius: 18px; border: 2px solid var(--border);
+      background: var(--subtle); cursor: pointer; display: flex; flex-direction: column;
+      align-items: center; gap: 4px; transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .preset-card:hover { transform: translateY(-2px); border-color: var(--violet); }
+    .preset-card.selected { background: var(--violet-soft); border-color: var(--violet); box-shadow: 0 6px 14px rgba(92,17,237,0.16); }
+    .swatch-row { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; margin: 6px 0 12px; }
+    .swatch-dot {
+      width: 30px; height: 30px; border-radius: 999px; border: 2.5px solid rgba(255,255,255,0.85);
+      cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,0.16); transition: transform 0.12s ease;
+    }
+    .swatch-dot.selected { transform: scale(1.16); outline: 2.5px solid var(--violet); outline-offset: 2px; }
   </style>
 </head>
 <body>
@@ -488,9 +625,10 @@
     };
 
     const BASE_EN = {
-      tagline: 'Practise a little. Unlock real cognitive growth.',
-      welcomeTitle: 'Elevate Logic, Memory, Spatial & Sound IQ Every Day',
-      welcomeSub: 'Sculpted 3D puzzles calibrated to your mind across every core human intelligence pillar.',
+      tagline: 'Play daily puzzles. Watch your IQ rise.',
+      welcomeTitle: 'Train your thinking in 2 minutes a day',
+      welcomeSub: 'Play daily puzzles. Watch your IQ rise.',
+      dailyHook: 'Level Up Daily!',
       getStarted: 'GET STARTED',
       haveAccount: 'I ALREADY HAVE AN ACCOUNT',
       cont: 'CONTINUE',
@@ -503,19 +641,256 @@
       closeMsg: 'You are sharpening your speed. Complete 5 tasks for +1 bonus heart!',
       doneToday: 'BACK TO CHAPTER PATH',
       growthTitle: 'Cognitive Growth Analytics',
-      friendsTitle: 'Friends & Competitions',
+      friendsTitle: 'Friends & Goals',
+      friendsSub: 'Grow smarter together with calm shared goals.',
+      weeklyTeamGoal: 'Weekly Team Goal',
+      inviteFriend: 'Invite a Friend',
+      friendStreaks: 'Friend Streaks',
       meTitle: 'Profile & Settings',
-      helpTitle: 'Ask a Question & Help Desk',
-      avatarTitle: '3D Male / Female Cartoon & Photo Studio',
+      helpTitle: 'Nova · AI Brain Coach',
+      avatarTitle: 'Personal Identity',
       readAloud: 'Read aloud',
       hint: 'Hint',
       skip: 'Skip',
+      whoAreYou: 'Welcome! Who are you?',
+      whoSub: 'Meet the brain buddy built for you.',
+      yourName: 'Your Name',
+      genderLbl: 'Gender',
+      ageLangTitle: 'Age, Language & Country',
+      ageLangSub: 'Fill in your age, language, and country to personalize your daily quests.',
+      ageRange: 'Your Age (3–99)',
+      langLbl: 'Language',
+      countryLbl: 'Country',
+      goalTitle: 'How much time will you invest each day?',
+      goalSub: 'Choose one daily rhythm to power your progress.',
+      goalAlertLabel: 'Enable streak alerts & Home Widget',
+      goalAlertSub: 'Playful daily notifications + rotating emoji streak widget',
+      findIqTitle: 'Find Your Starting IQ Level',
+      findIqSub: 'Nine skills. Two questions each. One crystal-clear IQ score.',
+      findIqBtn: 'FIND MY IQ LEVEL',
+      enterDash: 'Enter Dashboard Directly',
+      soundSuite: 'Acoustic & Sound IQ Suite',
+      soundSuiteSub: 'Harmonic pitch contour, cadence & echo discrimination',
+      playBtn: 'Play ▶',
+      heartsTitle: 'Hearts & 24h Tests',
+      switchChapter: 'Switch ▾',
+      themePreview: 'Theme Preview',
+      themePreviewSub: 'Finish earlier quests to unlock playing tasks here',
+      goCurrent: 'Go to Active',
+      widgetTitle: 'HOME SCREEN STREAK WIDGET',
+      widgetTapHint: 'Tap emoji to preview rotating moods',
+      pinWidget: 'Pin Streak Widget',
+      widgetPinned: 'Widget Pinned ✓',
+      alertsTitle: 'Notifications & Streak Widget',
+      alertsSub: 'Variable playful nudges that keep daily thinking exciting.',
+      nextAlertsBtn: '🎲 Preview Fresh Alert Style',
+      switchDrawerTitle: 'Switch Chapter & Unit',
+      switchDrawerSub: '10 Chapters × 10 Sub-Themes · Unlock 1 by 1 (tap locked to preview)',
       fields: ['Verbal Reasoning', 'Fluid Patterns', 'Working Memory', 'Visual Speed', '3D Spatial', 'Quantitative', 'General Knowledge', 'Long-Term Recall', 'Auditory & Sound'],
     };
+
     const OVERRIDES = {
-      hi: { welcomeTitle: 'तर्क, मेमोरी, पैटर्न और साउंड IQ रोज़ बढ़ाएँ', getStarted: 'शुरू करें', haveAccount: 'मेरा पहले से खाता है', cont: 'आगे बढ़ें', nav: ['होम', 'प्रगति', 'मित्र', 'मैं'], check: 'जाँचें', growthTitle: 'आपकी बौद्धिक प्रगति', friendsTitle: 'मित्र और प्रतियोगिताएँ', meTitle: 'प्रोफ़ाइल और सेटिंग्स' },
-      gu: { welcomeTitle: 'તર્ક, મેમોરી, પેટર્ન અને સાઉન્ડ IQ રોજ વધારો', getStarted: 'શરૂ કરો', haveAccount: 'મારું પહેલેથી ખાતું છે', cont: 'આગળ વધો', nav: ['હોમ', 'પ્રગતિ', 'મિત્રો', 'હું'], check: 'તપાસો' },
+      zh: {
+        welcomeTitle: '每天2分钟，全面提升思维力', welcomeSub: '每日益智挑战，见证你的智商飞跃。', dailyHook: '每日进阶！',
+        getStarted: '立即开始', haveAccount: '我已有账号', cont: '继续', nav: ['主页', '成长', '好友', '我的'],
+        check: '检查', growthTitle: '认知成长分析', friendsTitle: '好友与目标', meTitle: '个人资料与设置',
+        whoAreYou: '欢迎！怎么称呼你？', yourName: '你的名字', genderLbl: '性别', ageLangTitle: '年龄、语言与国家',
+        ageRange: '你的年龄 (3–99)', langLbl: '语言', countryLbl: '国家/地区', goalTitle: '每天愿意投入多少时间？',
+        goalAlertLabel: '开启连胜提醒和桌面小组件', findIqTitle: '测测你的初始IQ水平', findIqBtn: '开始IQ测评',
+        enterDash: '直接进入主页', soundSuite: '听觉与声学IQ套件', playBtn: '播放 ▶', heartsTitle: '爱心与24小时测试',
+        switchChapter: '切换 ▾', themePreview: '主题抢先预览', goCurrent: '回到当前关卡',
+        widgetTitle: '桌面连胜小组件', pinWidget: '固定小组件', widgetPinned: '已固定 ✓', alertsTitle: '每日提醒与小组件',
+        fields: ['语言推理', '流体图形', '工作记忆', '视觉速度', '3D空间', '数量推理', '百科知识', '长期回忆', '听觉声学']
+      },
+      hi: {
+        welcomeTitle: 'दिन में सिर्फ 2 मिनट में दिमाग़ तेज़ करें', welcomeSub: 'रोज़ पहेलियाँ खेलें। अपना IQ बढ़ते देखें।', dailyHook: 'रोज़ आगे बढ़ें!',
+        getStarted: 'शुरू करें', haveAccount: 'मेरा पहले से खाता है', cont: 'आगे बढ़ें', nav: ['होम', 'प्रगति', 'मित्र', 'मैं'],
+        check: 'जाँचें', great: 'शानदार तर्क!', miss: 'लगभग! पैटर्न दोबारा देखें (-1 हार्ट)।',
+        winTitle: 'चुनौती पूरी हुई!', doneToday: 'अध्याय पथ पर लौटें',
+        growthTitle: 'बौद्धिक प्रगति विश्लेषण', friendsTitle: 'मित्र और लक्ष्य', friendsSub: 'शांत साझा लक्ष्यों के साथ साथ बढ़ें।',
+        weeklyTeamGoal: 'साप्ताहिक टीम लक्ष्य', inviteFriend: 'मित्र को आमंत्रित करें', friendStreaks: 'मित्र स्ट्रीक',
+        meTitle: 'प्रोफ़ाइल और सेटिंग्स', helpTitle: 'Nova · AI ब्रेन कोच', avatarTitle: 'व्यक्तिगत पहचान',
+        whoAreYou: 'स्वागत है! आप कौन हैं?', whoSub: 'आपके लिए बना ब्रेन साथी।', yourName: 'आपका नाम', genderLbl: 'लिंग',
+        ageLangTitle: 'आयु, भाषा और देश', ageLangSub: 'अपनी आयु, भाषा और देश चुनें ताकि रोज़ के प्रश्न सही सेट हों।',
+        ageRange: 'आपकी आयु (3–99)', langLbl: 'भाषा', countryLbl: 'देश', goalTitle: 'आप रोज़ कितना समय देंगे?',
+        goalSub: 'अपनी दैनिक गति चुनें।', goalAlertLabel: 'स्ट्रीक रिमाइंडर और होम विजेट चालू करें',
+        goalAlertSub: 'रोज़ मज़ेदार नोटिफ़िकेशन + बदलते इमोजी विजेट',
+        findIqTitle: 'अपना शुरुआती IQ स्तर जानें', findIqSub: '9 कौशल • प्रत्येक से 2 प्रश्न • सटीक IQ स्कोर',
+        findIqBtn: 'मेरा IQ स्तर जानें', enterDash: 'सीधे डैशबोर्ड खोलें', soundSuite: 'साउंड और श्रवण IQ सूट',
+        playBtn: 'शुरू ▶', heartsTitle: 'हार्ट्स और 24 घंटे टेस्ट', switchChapter: 'बदलें ▾',
+        themePreview: 'थीम प्रीव्यू मोड', themePreviewSub: 'यहाँ के टास्क खेलने के लिए पिछले यूनिट पूरे करें',
+        goCurrent: 'वर्तमान पर जाएँ', widgetTitle: 'होम स्क्रीन स्ट्रीक विजेट', widgetTapHint: 'इमोजी बदलने के लिए टैप करें',
+        pinWidget: 'विजेट पिन करें', widgetPinned: 'विजेट पिन ✓', alertsTitle: 'नोटिफ़िकेशन और स्ट्रीक विजेट',
+        alertsSub: 'दिलचस्प संदेश जो रोज़ खेलने की प्रेरणा दें।', nextAlertsBtn: '🎲 नया नोटिफ़िकेशन देखें',
+        switchDrawerTitle: 'अध्याय और यूनिट चुनें', switchDrawerSub: '10 अध्याय × 10 सब-थीम · क्रम से अनलॉक करें',
+        fields: ['शाब्दिक तर्क', 'तार्किक पैटर्न', 'कार्यशील स्मृति', 'दृश्य गति', '3D स्थानिक', 'गणित व संख्या', 'सामान्य ज्ञान', 'दीर्घकालिक स्मृति', 'ध्वनि व संगीत']
+      },
+      es: {
+        welcomeTitle: 'Entrena tu mente en 2 minutos al día', welcomeSub: 'Juega retos diarios. Mira subir tu CI.', dailyHook: '¡Sube de nivel!',
+        getStarted: 'EMPEZAR', haveAccount: 'YA TENGO UNA CUENTA', cont: 'CONTINUAR', nav: ['Inicio', 'Progreso', 'Amigos', 'Yo'],
+        check: 'COMPROBAR', growthTitle: 'Analítica de Crecimiento', friendsTitle: 'Amigos y Metas', meTitle: 'Perfil y Ajustes',
+        whoAreYou: '¡Bienvenido! ¿Quién eres?', yourName: 'Tu Nombre', genderLbl: 'Género', ageLangTitle: 'Edad, Idioma y País',
+        ageRange: 'Tu Edad (3–99)', langLbl: 'Idioma', countryLbl: 'País', goalTitle: '¿Cuánto tiempo dedicarás cada día?',
+        goalAlertLabel: 'Activar alertas y Widget de Racha', findIqTitle: 'Descubre tu Nivel de CI Inicial', findIqBtn: 'MEDIR MI CI',
+        enterDash: 'Ir al Panel', soundSuite: 'Suite Acústica y de Sonido', playBtn: 'Jugar ▶', heartsTitle: 'Vidas y Pruebas 24h',
+        switchChapter: 'Cambiar ▾', themePreview: 'Vista previa del tema', goCurrent: 'Ir al activo',
+        widgetTitle: 'WIDGET DE RACHA', pinWidget: 'Fijar Widget', widgetPinned: 'Widget Fijado ✓', alertsTitle: 'Notificaciones y Widget',
+        fields: ['Razonamiento Verbal', 'Patrones Fluidos', 'Memoria Activa', 'Velocidad Visual', 'Espacial 3D', 'Cuantitativo', 'Cultura General', 'Memoria Largo Plazo', 'Auditivo']
+      },
+      ar: {
+        welcomeTitle: 'درّب تفكيرك في دقيقتين يوميًا', welcomeSub: 'العب ألغازًا يومية. شاهد ذكاءك يرتفع.', dailyHook: 'ارتقِ يوميًا!',
+        getStarted: 'ابدأ الآن', haveAccount: 'لدي حساب بالفعل', cont: 'متابعة', nav: ['الرئيسية', 'التقدم', 'الأصدقاء', 'ملفي'],
+        check: 'تحقق', growthTitle: 'تحليل التطور المعرفي', friendsTitle: 'الأصدقاء والأهداف', meTitle: 'الملف الشخصي والإعدادات',
+        whoAreYou: 'مرحبًا! من أنت؟', yourName: 'اسمك', genderLbl: 'الجنس', ageLangTitle: 'العمر واللغة والبلد',
+        ageRange: 'عمرك (3–99)', langLbl: 'اللغة', countryLbl: 'البلد', goalTitle: 'كم دقيقة ستتدرب يوميًا؟',
+        goalAlertLabel: 'تفعيل تنبيهات السلسلة وودجت الشاشة', findIqTitle: 'اكتشف مستوى ذكائك الأولي', findIqBtn: 'اكتشف مستوى ذكائي',
+        enterDash: 'الدخول مباشرة', soundSuite: 'اختبار الذكاء الصوتي', playBtn: 'تشغيل ▶', heartsTitle: 'القلوب واختبارات 24 ساعة',
+        switchChapter: 'تبديل ▾', themePreview: 'معاينة الثيم', goCurrent: 'الذهاب للحالي',
+        widgetTitle: 'ودجت السلسلة', pinWidget: 'تثبيت الودجت', widgetPinned: 'مثبّت ✓', alertsTitle: 'الإشعارات والودجت',
+        fields: ['الاستدلال اللفظي', 'الأنماط المرنة', 'الذاكرة العاملة', 'السرعة البصرية', 'المكاني ثلاثي الأبعاد', 'الحساب الكمي', 'المعرفة العامة', 'التذكر طويل المدى', 'الذكاء السمعي']
+      },
+      fr: {
+        welcomeTitle: 'Entraînez votre esprit en 2 min/jour', welcomeSub: 'Jouez chaque jour. Voyez votre QI monter.', dailyHook: 'Progressez chaque jour !',
+        getStarted: 'COMMENCER', haveAccount: 'J’AI DÉJÀ UN COMPTE', cont: 'CONTINUER', nav: ['Accueil', 'Progrès', 'Amis', 'Moi'],
+        check: 'VÉRIFIER', growthTitle: 'Analytique Cognitive', friendsTitle: 'Amis et Objectifs', meTitle: 'Profil et Paramètres',
+        whoAreYou: 'Bienvenue ! Qui êtes-vous ?', yourName: 'Votre Prénom', genderLbl: 'Genre', ageLangTitle: 'Âge, Langue & Pays',
+        ageRange: 'Votre Âge (3–99)', langLbl: 'Langue', countryLbl: 'Pays', goalTitle: 'Combien de temps par jour ?',
+        goalAlertLabel: 'Activer alertes & Widget Série', findIqTitle: 'Découvrez votre QI de départ', findIqBtn: 'TESTER MON QI',
+        soundSuite: 'Suite Audio & Acoustique', playBtn: 'Jouer ▶', heartsTitle: 'Cœurs & Tests 24h',
+        switchChapter: 'Changer ▾', themePreview: 'Aperçu du thème', goCurrent: 'Aller à l’actif',
+        widgetTitle: 'WIDGET SÉRIE ÉCRAN D’ACCUEIL', pinWidget: 'Épingler le Widget', widgetPinned: 'Épinglé ✓', alertsTitle: 'Notifications & Widget'
+      },
+      bn: {
+        welcomeTitle: 'দিনে মাত্র ২ মিনিটে মস্তিষ্ক শাণিত করুন', welcomeSub: 'প্রতিদিন ধাঁধা খেলুন। আইকিউ বাড়তে দেখুন।', dailyHook: 'প্রতিদিন এগিয়ে যান!',
+        getStarted: 'শুরু করুন', haveAccount: 'আমার অ্যাকাউন্ট আছে', cont: 'এগিয়ে যান', nav: ['হোম', 'উন্নতি', 'বন্ধু', 'আমি'],
+        check: 'যাচাই', growthTitle: 'জ্ঞানীয় উন্নতির বিশ্লেষণ', friendsTitle: 'বন্ধু ও লক্ষ্য', meTitle: 'প্রোফাইল ও সেটিংস',
+        whoAreYou: 'স্বাগতম! আপনি কে?', yourName: 'আপনার নাম', ageLangTitle: 'বয়স, ভাষা ও দেশ',
+        goalTitle: 'প্রতিদিন কত সময় দেবেন?', goalAlertLabel: 'স্ট্রিক অ্যালার্ট ও হোম উইজেট চালু করুন',
+        findIqTitle: 'আপনার শুরুর আইকিউ জানুন', findIqBtn: 'আমার আইকিউ মাপুন',
+        switchChapter: 'বদলান ▾', themePreview: 'থিম প্রিভিউ', goCurrent: 'চলমান ধাপে যান',
+        widgetTitle: 'হোম স্ক্রিন স্ট্রিক উইজেট', pinWidget: 'উইজেট পিন করুন', widgetPinned: 'পিন করা ✓', alertsTitle: 'নোটিফিকেশন ও উইজেট'
+      },
+      pt: {
+        welcomeTitle: 'Treine sua mente em 2 min/dia', welcomeSub: 'Jogue desafios diários. Veja seu QI subir.', dailyHook: 'Evolua todo dia!',
+        getStarted: 'COMEÇAR', haveAccount: 'JÁ TENHO CONTA', cont: 'CONTINUAR', nav: ['Início', 'Progresso', 'Amigos', 'Eu'],
+        check: 'VERIFICAR', growthTitle: 'Análise Cognitiva', friendsTitle: 'Amigos e Metas', meTitle: 'Perfil e Ajustes',
+        whoAreYou: 'Bem-vindo! Quem é você?', ageLangTitle: 'Idade, Idioma e País', goalTitle: 'Quanto tempo por dia?',
+        findIqTitle: 'Descubra seu QI Inicial', findIqBtn: 'DESCOBRIR MEU QI', switchChapter: 'Trocar ▾',
+        themePreview: 'Prévia do tema', goCurrent: 'Ir ao ativo', widgetTitle: 'WIDGET DE SEQUÊNCIA', pinWidget: 'Fixar Widget', widgetPinned: 'Fixado ✓', alertsTitle: 'Notificações e Widget'
+      },
+      id: {
+        welcomeTitle: 'Latih otakmu 2 menit sehari', welcomeSub: 'Main teka-teki harian. Lihat IQ naik.', dailyHook: 'Naik Level Harian!',
+        getStarted: 'MULAI SEKARANG', haveAccount: 'SUDAH PUNYA AKUN', cont: 'LANJUTKAN', nav: ['Beranda', 'Progres', 'Teman', 'Saya'],
+        check: 'CEK', growthTitle: 'Analitik Perkembangan', friendsTitle: 'Teman & Target', meTitle: 'Profil & Pengaturan',
+        whoAreYou: 'Selamat datang! Siapa kamu?', ageLangTitle: 'Usia, Bahasa & Negara', goalTitle: 'Berapa menit setiap hari?',
+        findIqTitle: 'Cek Level IQ Awalmu', findIqBtn: 'CEK LEVEL IQ', switchChapter: 'Ganti ▾',
+        themePreview: 'Pratinjau Tema', goCurrent: 'Ke Level Aktif', widgetTitle: 'WIDGET STREAK', pinWidget: 'Sematkan Widget', widgetPinned: 'Terpasang ✓', alertsTitle: 'Notifikasi & Widget'
+      },
+      ur: {
+        welcomeTitle: 'روزانہ صرف 2 منٹ میں دماغ تیز کریں', welcomeSub: 'روزانہ پہیلیاں کھیلیں۔ اپنا آئی کیو بڑھتا دیکھیں۔', dailyHook: 'روزانہ آگے بڑھیں!',
+        getStarted: 'شروع کریں', haveAccount: 'میرا پہلے سے اکاؤنٹ ہے', cont: 'جاری رکھیں', nav: ['ہوم', 'ترقی', 'دوست', 'میں'],
+        check: 'چیک کریں', growthTitle: 'ذہنی ترقی کا تجزیہ', friendsTitle: 'دوست اور اہداف', meTitle: 'پروفائل اور ترتیبات',
+        whoAreYou: 'خوش آمدید! آپ کون ہیں؟', ageLangTitle: 'عمر، زبان اور ملک', goalTitle: 'روزانہ کتنا وقت دیں گے؟',
+        findIqTitle: 'اپنا ابتدائی آئی کیو جانیں', findIqBtn: 'آئی کیو ٹیسٹ شروع کریں', switchChapter: 'تبدیل کریں ▾',
+        themePreview: 'تھیم پیش نظارہ', goCurrent: 'موجودہ مرحلے پر جائیں', widgetTitle: 'ہوم اسکرین اسٹریک وجیٹ', pinWidget: 'وجیٹ پن کریں', widgetPinned: 'پن ہو گیا ✓', alertsTitle: 'نوٹیفیکیشن اور اسٹریک وجیٹ'
+      },
+      mr: {
+        welcomeTitle: 'दररोज २ मिनिटांत बुद्धी तल्लख करा', welcomeSub: 'दररोज कोडी खेळा. तुमचा आयक्यू वाढताना पहा.', dailyHook: 'दररोज प्रगती करा!',
+        getStarted: 'सुरू करा', haveAccount: 'माझे आधीच खाते आहे', cont: 'पुढे जा', nav: ['होम', 'प्रगती', 'मित्र', 'मी'],
+        check: 'तपासा', growthTitle: 'बौद्धिक प्रगती विश्लेषण', friendsTitle: 'मित्र आणि ध्येये', meTitle: 'प्रोफाइल आणि सेटिंग्ज',
+        whoAreYou: 'स्वागत आहे! तुमचे नाव काय?', ageLangTitle: 'वय, भाषा आणि देश', goalTitle: 'दररोज किती वेळ द्याल?',
+        findIqTitle: 'तुमची सुरुवातीची IQ पातळी शोधा', findIqBtn: 'माझी IQ पातळी पहा', switchChapter: 'बदला ▾',
+        themePreview: 'थीम पूर्वावलोकन', goCurrent: 'सक्रिय पातळीवर जा', widgetTitle: 'होम स्क्रीन स्ट्रीक विजेट', pinWidget: 'विजेट पिन करा', widgetPinned: 'पिन केले ✓', alertsTitle: 'सूचना आणि स्ट्रीक विजेट'
+      },
+      te: {
+        welcomeTitle: 'రోజుకు 2 నిమిషాల్లో మేధస్సు పెంచండి', welcomeSub: 'రోజూ పజిల్స్ ఆడండి. మీ ఐక్యూ పెరగడం చూడండి.', dailyHook: 'ప్రతిరోజూ ఎదగండి!',
+        getStarted: 'ప్రారంభించండి', haveAccount: 'నాకు ఇప్పటికే ఖాతా ఉంది', cont: 'కొనసాగించు', nav: ['హోమ్', 'పురోగతి', 'స్నేహితులు', 'నేను'],
+        check: 'తనిఖీ', growthTitle: 'మేధో పురోగతి విశ్లేషణ', friendsTitle: 'స్నేహితులు & లక్ష్యాలు', meTitle: 'ప్రొఫైల్ & సెట్టింగ్స్',
+        whoAreYou: 'స్వాగతం! మీ పేరు ఏమిటి?', ageLangTitle: 'వయస్సు, భాష & దేశం', goalTitle: 'రోజుకు ఎంత సమయం కేటాయిస్తారు?',
+        findIqTitle: 'మీ ప్రారంభ IQ స్థాయిని తెలుసుకోండి', findIqBtn: 'నా IQ స్థాయిని కనుగొను', switchChapter: 'మార్చు ▾',
+        themePreview: 'థీమ్ ప్రివ్యూ', goCurrent: 'ప్రస్తుత దశకు వెళ్ళు', widgetTitle: 'స్ట్రీక్ విడ్జెట్', pinWidget: 'విడ్జెట్ పిన్ చేయండి', widgetPinned: 'పిన్ అయింది ✓', alertsTitle: 'నోటిఫికేషన్లు & విడ్జెట్'
+      },
+      ta: {
+        welcomeTitle: 'தினமும் 2 நிமிடங்களில் சிந்தனையை கூர்மையாக்குங்கள்', welcomeSub: 'தினமும் புதிர் விளையாடுங்கள். உங்கள் IQ உயர்வதைப் பாருங்கள்.', dailyHook: 'தினமும் உயருங்கள்!',
+        getStarted: 'தொடங்குக', haveAccount: 'ஏற்கனவே கணக்கு உள்ளது', cont: 'தொடர்க', nav: ['முகப்பு', 'வளர்ச்சி', 'நண்பர்கள்', 'நான்'],
+        check: 'சரிபார்', growthTitle: 'அறிவுத்திறன் வளர்ச்சி', friendsTitle: 'நண்பர்கள் & இலக்குகள்', meTitle: 'சுயவிவரம் & அமைப்புகள்',
+        whoAreYou: 'வரவேற்கிறோம்! நீங்கள் யார்?', ageLangTitle: 'வயது, மொழி & நாடு', goalTitle: 'தினமும் எவ்வளவு நேரம் ஒதுக்குவீர்கள்?',
+        findIqTitle: 'உங்கள் தொடக்க IQ நிலையை அறியுங்கள்', findIqBtn: 'என் IQ நிலையைக் கண்டறி', switchChapter: 'மாற்று ▾',
+        themePreview: 'தீம் முன்னோட்டம்', goCurrent: 'தற்போதைய நிலைக்குச் செல்', widgetTitle: 'ஸ்ட்ரீக் விட்ஜெட்', pinWidget: 'விட்ஜெட் பொருத்து', widgetPinned: 'பொருத்தப்பட்டது ✓', alertsTitle: 'அறிவிப்புகள் & விட்ஜெட்'
+      },
+      gu: {
+        welcomeTitle: 'દિવસમાં 2 મિનિટમાં મગજ તેજ બનાવો', welcomeSub: 'રોજ કોયડા રમો. તમારો IQ વધતો જુઓ.', dailyHook: 'રોજ આગળ વધો!',
+        getStarted: 'શરૂ કરો', haveAccount: 'મારું પહેલેથી ખાતું છે', cont: 'આગળ વધો', nav: ['હોમ', 'પ્રગતિ', 'મિત્રો', 'હું'],
+        check: 'તપાસો', great: 'શાનદાર તર્ક!', miss: 'લગભગ! પેટર્ન ફરી જુઓ (-1 હાર્ટ).',
+        growthTitle: 'તમારી બૌદ્ધિક પ્રગતિ', friendsTitle: 'મિત્રો અને લક્ષ્યો', meTitle: 'પ્રોફાઇલ અને સેટિંગ્સ',
+        whoAreYou: 'સ્વાગત છે! તમે કોણ છો?', yourName: 'તમારું નામ', genderLbl: 'જાતિ', ageLangTitle: 'ઉંમર, ભાષા અને દેશ',
+        ageRange: 'તમારી ઉંમર (3–99)', langLbl: 'ભાષા', countryLbl: 'દેશ', goalTitle: 'દરરોજ કેટલો સમય આપશો?',
+        goalAlertLabel: 'સ્ટ્રીક એલર્ટ અને હોમ વિજેટ ચાલુ કરો', findIqTitle: 'તમારું પ્રારંભિક IQ સ્તર જાણો', findIqBtn: 'મારો IQ સ્કોર જાણો',
+        soundSuite: 'સાઉન્ડ અને ઓડિયો IQ ટેસ્ટ', playBtn: 'રમો ▶', heartsTitle: 'હાર્ટ્સ અને 24 કલાક ટેસ્ટ',
+        switchChapter: 'બદલો ▾', themePreview: 'થીમ પ્રીવ્યૂ મોડ', goCurrent: 'ચાલુ લેવલ પર જાઓ',
+        widgetTitle: 'હોમ સ્ક્રીન સ્ટ્રીક વિજેટ', pinWidget: 'વિજેટ પિન કરો', widgetPinned: 'પિન થયું ✓', alertsTitle: 'નોટિફિકેશન અને સ્ટ્રીક વિજેટ',
+        fields: ['શાબ્દિક તર્ક', 'પેટર્ન તર્ક', 'કાર્યશીલ સ્મૃતિ', 'દ્રશ્ય ઝડપ', '3D અવકાશ', 'ગણિત અને સંખ્યા', 'સામાન્ય જ્ઞાન', 'લાંબા ગાળાની સ્મૃતિ', 'શ્રાવ્ય અને અવાજ']
+      },
+      kn: {
+        welcomeTitle: 'ದಿನಕ್ಕೆ 2 ನಿಮಿಷಗಳಲ್ಲಿ ಬುದ್ಧಿ ಚುರುಕುಗೊಳಿಸಿ', welcomeSub: 'ಪ್ರತಿದಿನ ಒಗಟುಗಳನ್ನು ಆಡಿ. ನಿಮ್ಮ ಐಕ್ಯೂ ಹೆಚ್ಚಳವನ್ನು ನೋಡಿ.', dailyHook: 'ಪ್ರತಿದಿನ ಮೇಲೇರಿ!',
+        getStarted: 'ಪ್ರಾರಂಭಿಸಿ', haveAccount: 'ನನಗೆ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ', cont: 'ಮುಂದುವರಿಸಿ', nav: ['ಮುಖಪುಟ', 'ಬೆಳವಣಿಗೆ', 'ಸ್ನೇಹಿತರು', 'ನಾನು'],
+        check: 'ಪರಿಶೀಲಿಸಿ', growthTitle: 'ಬೌದ್ಧಿಕ ಬೆಳವಣಿಗೆ', friendsTitle: 'ಸ್ನೇಹಿತರು & ಗುರಿಗಳು', meTitle: 'ಪ್ರೊಫೈಲ್ & ಸೆಟ್ಟಿಂಗ್ಸ್',
+        whoAreYou: 'ಸ್ವಾಗತ! ನಿಮ್ಮ ಹೆಸರೇನು?', ageLangTitle: 'ವಯಸ್ಸು, ಭಾಷೆ & ದೇಶ', goalTitle: 'ದಿನಕ್ಕೆ ಎಷ್ಟು ಸಮಯ ಮೀಸಲಿಡುತ್ತೀರಿ?',
+        findIqTitle: 'ನಿಮ್ಮ ಆರಂಭಿಕ IQ ಮಟ್ಟ ತಿಳಿಯಿರಿ', findIqBtn: 'ನನ್ನ IQ ಮಟ್ಟ ಹುಡುಕಿ', switchChapter: 'ಬದಲಿಸಿ ▾',
+        themePreview: 'ಥೀಮ್ ಮುನ್ನೋಟ', goCurrent: 'ಸಕ್ರಿಯ ಹಂತಕ್ಕೆ ಹೋಗಿ', widgetTitle: 'ಸ್ಟ್ರೀಕ್ ವಿಜೆಟ್', pinWidget: 'ವಿಜೆಟ್ ಪಿನ್ ಮಾಡಿ', widgetPinned: 'ಪಿನ್ ಆಗಿದೆ ✓', alertsTitle: 'ಅಧಿಸೂಚನೆಗಳು & ವಿಜೆಟ್'
+      },
+      or: {
+        welcomeTitle: 'ଦିନକୁ ମାତ୍ର ୨ ମିନିଟରେ ମସ୍ତିଷ୍କ ଶାଣିତ କରନ୍ତୁ', welcomeSub: 'ପ୍ରତିଦିନ ପଜଲ୍ ଖେଳନ୍ତୁ। ଆପଣଙ୍କ IQ ବଢ଼ୁଥିବା ଦେଖନ୍ତୁ।', dailyHook: 'ପ୍ରତିଦିନ ଆଗକୁ ବଢ଼ନ୍ତୁ!',
+        getStarted: 'ଆରମ୍ଭ କରନ୍ତୁ', haveAccount: 'ମୋର ପୂର୍ବରୁ ଆକାଉଣ୍ଟ ଅଛି', cont: 'ଆଗକୁ ବଢ଼ନ୍ତୁ', nav: ['ହୋମ୍', 'ଅଗ୍ରଗତି', 'ବନ୍ଧୁ', 'ମୁଁ'],
+        check: 'ଯାଞ୍ଚ କରନ୍ତୁ', growthTitle: 'ବୌଦ୍ଧିକ ଅଗ୍ରଗତି', friendsTitle: 'ବନ୍ଧୁ ଓ ଲକ୍ଷ୍ୟ', meTitle: 'ପ୍ରୋଫାଇଲ୍ ଓ ସେଟିଂସ୍',
+        whoAreYou: 'ସ୍ୱାଗତ! ଆପଣ କିଏ?', ageLangTitle: 'ବୟସ, ଭାଷା ଓ ଦେଶ', goalTitle: 'ପ୍ରତିଦିନ କେତେ ସମୟ ଦେବେ?',
+        findIqTitle: 'ଆପଣଙ୍କ ପ୍ରାରମ୍ଭିକ IQ ଜାଣନ୍ତୁ', findIqBtn: 'ମୋର IQ ମାପନ୍ତୁ', switchChapter: 'ବଦଳାନ୍ତୁ ▾',
+        themePreview: 'ଥିମ୍ ପ୍ରିଭ୍ୟୁ', goCurrent: 'ସକ୍ରିୟ ସ୍ତରକୁ ଯାଆନ୍ତୁ', widgetTitle: 'ଷ୍ଟ୍ରିକ୍ ୱିଜେଟ୍', pinWidget: 'ୱିଜେଟ୍ ପିନ୍ କରନ୍ତୁ', widgetPinned: 'ପିନ୍ ହୋଇଛି ✓', alertsTitle: 'ସୂଚନା ଏବଂ ୱିଜେଟ୍'
+      },
+      ml: {
+        welcomeTitle: 'ദിവസവും 2 മിനിറ്റിൽ ബുദ്ധി മൂർച്ച കൂട്ടൂ', welcomeSub: 'ദിനവും പസിലുകൾ കളിക്കൂ. നിങ്ങളുടെ IQ ഉയരുന്നത് കാണൂ.', dailyHook: 'ദിനവും മുന്നേറൂ!',
+        getStarted: 'തുടങ്ങാം', haveAccount: 'എനിക്ക് അക്കൗണ്ട് ഉണ്ട്', cont: 'തുടരുക', nav: ['ഹോം', 'വളർച്ച', 'സുഹൃത്തുക്കൾ', 'ഞാൻ'],
+        check: 'പരിശോധിക്കുക', growthTitle: 'ബൗദ്ധിക വളർച്ച', friendsTitle: 'സുഹൃത്തുക്കളും ലക്ഷ്യങ്ങളും', meTitle: 'പ്രൊഫൈലും ക്രമീകരണങ്ങളും',
+        whoAreYou: 'സ്വാഗതം! നിങ്ങൾ ആരാണ്?', ageLangTitle: 'പ്രായം, ഭാഷ & രാജ്യം', goalTitle: 'ദിവസവും എത്ര സമയം നൽകും?',
+        findIqTitle: 'നിങ്ങളുടെ പ്രാരംഭ IQ അറിയൂ', findIqBtn: 'എന്റെ IQ കണ്ടെത്തുക', switchChapter: 'മാറ്റുക ▾',
+        themePreview: 'തീം പ്രിവ്യൂ', goCurrent: 'സജീവ ഘട്ടത്തിലേക്ക് പോകുക', widgetTitle: 'സ്ട്രീക്ക് വിഡ്ജറ്റ്', pinWidget: 'വിഡ്ജറ്റ് പിൻ ചെയ്യുക', widgetPinned: 'പിൻ ചെയ്തു ✓', alertsTitle: 'അറിയിപ്പുകളും വിഡ്ജറ്റും'
+      }
     };
+    const UNIT_SUBTHEMES = ['Dawn Trail','Sunbeam Grove','Amber Canopy','Golden Ridge','Twilight Mist','Lantern Glow','Starlight Drift','Crystal Echo','Aurora Crown','Mythic Summit'];
+    const STREAK_MOODS = [
+      { emoji: '🔥', mood: 'Ignited', line: 'Keep your flame glowing with one quick puzzle today!' },
+      { emoji: '⚡', mood: 'Electric', line: '2 minutes fires up rapid neural pattern speed.' },
+      { emoji: '🧠', mood: 'Sharp', line: 'Your brain cells are warmed up and ready to soar!' },
+      { emoji: '🚀', mood: 'Launched', line: 'One step closer to unlocking the next chapter theme!' },
+      { emoji: '💎', mood: 'Diamond', line: 'Consistent daily wins forge an unbreakable habit.' },
+      { emoji: '👑', mood: 'Crowned', line: 'Champion focus — defend your daily crown today!' },
+    ];
+    function getPlayfulNotifications(lang, streak, unit) {
+      if (lang === 'hi') return [
+        { emoji: '🔥', tag: 'स्ट्रीक', title: `${streak} दिन की स्ट्रीक चमक रही है!`, body: `यूनिट ${unit} में बस 2 मिनट का राउंड आपका दिमाग तेज़ रखेगा।`, time: 'अभी' },
+        { emoji: '🧠', tag: 'Nova', title: 'Nova ने आपके लिए नया पैटर्न खोजा!', body: `अध्याय का अगला सब-थीम अनलॉक करने से सिर्फ कुछ कदम दूर हैं।`, time: '2 घंटे पहले' },
+        { emoji: '⚡', tag: 'बूस्ट', title: '60-सेकंड ब्रेन बूस्ट तैयार!', body: 'शाम होने से पहले एक त्वरित पहेली हल करें और बोनस XP पाएँ।', time: 'आज' },
+      ];
+      if (lang === 'ar') return [
+        { emoji: '🔥', tag: 'سلسلة', title: `سلسلة ${streak} أيام متوهجة!`, body: `جولة لمدة دقيقتين في الوحدة ${unit} تحافظ على تركيزك.`, time: 'الآن' },
+        { emoji: '🧠', tag: 'نوفا', title: 'نوفا جهزت لك لغزًا ممتعًا!', body: 'اقتربت من فتح المشهد الجديد في رحلتك.', time: 'اليوم' },
+      ];
+      if (lang === 'es') return [
+        { emoji: '🔥', tag: 'Racha', title: `¡Tu racha de ${streak} días brilla!`, body: `Solo 2 minutos en la Unidad ${unit} mantienen tu mente ágil.`, time: 'Ahora' },
+        { emoji: '🧠', tag: 'Nova', title: '¡Nova te guardó un reto brillante!', body: 'Completa la unidad actual para desbloquear el siguiente tema.', time: 'Hoy' },
+      ];
+      if (lang === 'gu') return [
+        { emoji: '🔥', tag: 'સ્ટ્રીક', title: `${streak} દિવસની સ્ટ્રીક ચમકે છે!`, body: `યુનિટ ${unit} માં ફક્ત 2 મિનિટ તમારું મગજ તેજ રાખશે.`, time: 'હમણાં' },
+        { emoji: '🧠', tag: 'Nova', title: 'Nova પાસે તમારા માટે નવો કોયડો છે!', body: 'નવી થીમ અનલોક કરવા માટે આજનો ટાસ્ક પૂર્ણ કરો.', time: 'આજે' },
+      ];
+      return [
+        { emoji: '🔥', tag: 'Streak', title: `Protect that ${streak}🔥 streak before midnight whispers goodbye!`, body: `Just 2 minutes in Unit ${unit} keeps your daily momentum humming.`, time: 'Just now' },
+        { emoji: '🧠', tag: 'Nova', title: 'Nova spotted an intriguing pattern with your name on it 👀', body: `Finish your current puzzles to unlock the next evolving sub-theme!`, time: '2h ago' },
+        { emoji: '⚡', tag: 'Boost', title: '60-Second Brain Spark is charged & waiting!', body: 'A quick round boosts memory retention & unlocks your next stage.', time: 'Today' },
+        { emoji: '🚀', tag: 'Unlock', title: `Almost ready for Unit ${Math.min(10, unit + 1)} preview!`, body: 'Peek at upcoming chapters anytime, then clear current tasks to play them.', time: 'Daily' },
+      ];
+    }
+    function isRtlLang(code) { return code === 'ar' || code === 'ur'; }
     function getT(code) { return { ...BASE_EN, ...(OVERRIDES[code] || {}) }; }
 
     // 10 Rich Atmospheric Multi-Stop Color-Graded Chapters
@@ -546,9 +921,11 @@
 
     const STORE_KEY = 'knowiq_v6_runtime';
     const defaultState = {
-      lang: 'en', country: 'IN', gender: 'Female', nickname: '', age: null,
+      lang: 'en', country: 'IN', gender: '', nickname: '', age: null,
+      langPicked: false, countryPicked: false, dailyGoal: '', calculatedIq: 112, setupError: '',
       iqLevel: 1, calibrated: false, onboarded: false, step: 'welcome',
       dark: false, sound: true, streak: 1, xp: 0, sessions: 0,
+      widgetPinned: true, remindersOn: true, widgetMoodIdx: 0, notifIdx: 0, lockToast: '',
       hearts: 5, heartAnchorMs: null, testTimestamps: [],
       activeChapter: 1, activeUnit: 1, growthTimeframe: 'Daily',
       tab: 'home', subView: null,
@@ -556,7 +933,10 @@
       fieldDeltas: [4, 7, 11, 5, 6, 3, 8, 12, 14],
       friends: DEFAULT_FRIENDS,
       questionsAsked: [],
-      avatar: { gender: 'female', bg: 0, skin: 1, hair: 0, hairStyle: 0, outfit: 0, glasses: true, exp: 0, usePhoto: false, cartoonDataUrl: '', matchedFromPhoto: false },
+      coachTimestamps: [],
+      coachThread: [],
+      coachTopic: '',
+      avatar: { gender: 'female', bg: 0, skin: 1, hair: 0, hairStyle: 0, outfit: 0, outfitStyle: 0, glasses: true, glassesStyle: 1, eyeColor: 0, beardStyle: 0, hatStyle: 0, earringStyle: 1, exp: 0, frame: 0, presetId: 'fem_0', studioMode: 'presets', customTab: 'hair', usePhoto: false, cartoonDataUrl: '', rawPhotoDataUrl: '', filterCartoon: true, matchedFromPhoto: false },
     };
 
     let state = loadState();
@@ -612,10 +992,40 @@
 
     function applyEraVisuals() {
       const ch = CHAPTERS[(state.activeChapter - 1) % CHAPTERS.length];
+      const uShift = ((state.activeUnit || 1) - 1);
+      const deg = uShift * 14;
+      const sat = (1 + uShift * 0.04).toFixed(2);
+      document.documentElement.dir = isRtlLang(state.lang) ? 'rtl' : 'ltr';
       document.documentElement.style.setProperty('--chapter-accent', ch.accent);
       document.documentElement.style.setProperty('--bg-grad', state.dark ? ch.darkGrad : ch.lightGrad);
+      const shell = document.querySelector('.app-shell');
+      if (shell) shell.style.filter = uShift > 0 ? `hue-rotate(${deg * 0.35}deg) saturate(${sat})` : '';
+      const sc = document.getElementById('eraScenery');
+      if (sc) sc.style.filter = uShift > 0 ? `hue-rotate(${deg}deg) saturate(${sat})` : '';
       renderEraScenerySvg(ch);
     }
+
+    (function initScrollParallax() {
+      let ticking = false;
+      window.addEventListener('DOMContentLoaded', () => {
+        const pane = document.getElementById('scrollPane');
+        if (!pane) return;
+        pane.addEventListener('scroll', () => {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(() => {
+            const sy = pane.scrollTop || 0;
+            const sc = document.getElementById('eraScenery');
+            const orb1 = document.querySelector('.era-orb.one');
+            const orb2 = document.querySelector('.era-orb.two');
+            if (sc) sc.style.transform = `translate3d(0, ${-Math.min(90, sy * 0.14)}px, 0) scale(${(1 + Math.min(0.06, sy * 0.00012)).toFixed(4)})`;
+            if (orb1) orb1.style.transform = `translate3d(${Math.min(40, sy * 0.05)}px, ${-Math.min(70, sy * 0.12)}px, 0)`;
+            if (orb2) orb2.style.transform = `translate3d(${-Math.min(36, sy * 0.04)}px, ${-Math.min(55, sy * 0.09)}px, 0)`;
+            ticking = false;
+          });
+        }, { passive: true });
+      });
+    })();
 
     function saveState() {
       applyHeartAndCycleLogic();
@@ -629,7 +1039,10 @@
       return found.code === 'en' ? 'English' : `${found.native} (${found.name})`;
     }
     function renderLangDropdown(idPrefix) {
-      return `<select class="lang-select" id="${idPrefix}LangSelect" onchange="setLang(this.value)">${LANGS.map(l => `<option value="${l.code}" ${state.lang===l.code?'selected':''}>${l.code==='en' ? 'English' : `${l.native} (${l.name})`}</option>`).join('')}</select>`;
+      const placeholder = (idPrefix === 'setup' && !state.langPicked)
+        ? `<option value="" selected disabled>Select your language</option>`
+        : '';
+      return `<select class="lang-select" id="${idPrefix}LangSelect" onchange="state.langPicked=true; state.setupError=''; setLang(this.value)">${placeholder}${LANGS.map(l => `<option value="${l.code}" ${(idPrefix!=='setup'||state.langPicked)&&state.lang===l.code?'selected':''}>${l.code==='en' ? 'English' : `${l.native} (${l.name})`}</option>`).join('')}</select>`;
     }
     const SCENE_PROPS = {
       jungle: [['🦜','Canopy Guide'],['🌿','Emerald Vine'],['🧭','Trail Compass']],
@@ -644,7 +1057,10 @@
       cosmic: [['🪐','Saturn Ring'],['🛰️','Deep Probe'],['✨','Nebula Star']],
     };
     function renderCountryDropdown(idPrefix) {
-      return `<select class="lang-select" id="${idPrefix}CountrySelect" onchange="sfxTap(); state.country=this.value; saveState();">${COUNTRIES.map(([code, name]) => `<option value="${code}" ${state.country===code?'selected':''}>${flagEmoji(code)} ${name}</option>`).join('')}</select>`;
+      const placeholder = (idPrefix === 'setup' && !state.countryPicked)
+        ? `<option value="" selected disabled>Select your country</option>`
+        : '';
+      return `<select class="lang-select" id="${idPrefix}CountrySelect" onchange="sfxTap(); state.countryPicked=true; state.setupError=''; state.country=this.value; saveState(); render();">${placeholder}${COUNTRIES.map(([code, name]) => `<option value="${code}" ${(idPrefix!=='setup'||state.countryPicked)&&state.country===code?'selected':''}>${flagEmoji(code)} ${name}</option>`).join('')}</select>`;
     }
 
     // Studio Web Audio Harmonic Synthesizer (multi-oscillator chime + envelope)
@@ -725,16 +1141,38 @@
     }
 
     function buildCalibrationQuiz() {
-      const seqMem = ['K', '7', 'M', '3'];
-      const grid = ['★','▲','★','●','■','★','▲','★','●','■','★','●'];
+      const seqMemA = ['K', '7', 'M', '3'];
+      const seqMemB = ['9', 'B', '4', 'Z'];
+      const gridA = ['★','▲','★','●','■','★','▲','★','●','■','★','●'];
+      const gridB = ['◆','●','◆','▲','◆','■','●','◆','■','▲','◆','●'];
       return [
-        { field: '🧩 Fluid Patterns (Matrix)', type: 'matrix', domainIdx: 1, prompt: 'Which symbol group completes the 3×3 Raven Matrix?', matrix: ['▲','▲▲','▲▲▲','■','■■','■■■','●','●●','?'], options: ['●●●','▲▲▲','●●','■■■'], ans: '●●●', hint: 'Each row keeps one shape and counts 1 → 2 → 3.', exp: 'Row 3 uses ● so column 3 completes with ●●●.' },
-        { field: '⚖️ Analytical Logic (Syllogism)', type: 'logic', domainIdx: 8, prompt: 'All Kips are Zoms. No Zoms are Bels. Which statement MUST be true?', options: ['No Kips are Bels','All Bels are Kips','Some Kips are Bels','All Zoms are Kips'], ans: 'No Kips are Bels', hint: 'Visualize Kips strictly inside Zoms, outside Bels.', exp: 'Because Kips sit inside Zoms and Zoms cannot touch Bels, no Kip is a Bel.' },
-        { field: '🧊 Visual-Spatial (3D Rotation)', type: 'rotate', domainIdx: 4, prompt: 'Rotate the 3D Prism ▲ 90° clockwise. Which direction does it point?', prism: '▲', options: ['▶ Right','▼ Down','◀ Left','▲ Up'], ans: '▶ Right', hint: '12 o’clock turns 90° clockwise to 3 o’clock.', exp: '90° clockwise puts the top tip at 3 o’clock (▶ Right).' },
-        { field: '💬 Verbal Reasoning (Analogy)', type: 'verbal', domainIdx: 0, prompt: 'Telescope is to Stars as Microscope is to ____?', options: ['Cells','Planets','Oceans','Mountains'], ans: 'Cells', hint: 'Telescope magnifies huge distant objects; microscope magnifies tiny life.', exp: 'Telescopes reveal stars; microscopes reveal cells.' },
-        { field: '🧠 Working Memory (Reverse Span)', type: 'memory', domainIdx: 2, tokens: seqMem, prompt: 'Memorize the flashed tokens and tap their REVERSE order:', options: ['3 M 7 K','K 7 M 3','M 3 K 7','3 7 M K'], ans: '3 M 7 K', hint: 'Start from the last symbol flashed.', exp: 'K 7 M 3 reversed is 3 M 7 K.', flashing: true },
-        { field: '⚡ Processing Speed (Scan)', type: 'hunt', domainIdx: 3, target: '★', grid, prompt: 'Tap every ★ in the visual grid:', ansCount: 5, hint: 'Scan row by row.', exp: 'There are 5 stars (★).' },
-        { field: '🎧 Auditory Processing (Sound)', type: 'sound', domainIdx: 8, tonesA: [1, 2, 4, 3], prompt: 'Tap Play to hear the acoustic chime. Which pitch contour matches it?', options: ['Low → Mid → Peak → High','Peak → High → Mid → Low','Low → Low → Peak → Low','Flat Tone'], ans: 'Low → Mid → Peak → High', hint: 'Listen for the rising climb into the 3rd peak note.', exp: 'Tones progressed 1 → 2 → 4 → 3.' }
+        // 0. Verbal Reasoning (2)
+        { field: '💬 Verbal Reasoning (1/2)', type: 'verbal', domainIdx: 0, prompt: 'Telescope is to Stars as Microscope is to ____?', options: ['Cells','Planets','Oceans','Mountains'], ans: 'Cells', hint: 'Telescope magnifies distant sky objects; microscope magnifies tiny life.', exp: 'Telescopes reveal stars; microscopes reveal cells.' },
+        { field: '💬 Verbal Reasoning (2/2)', type: 'verbal', domainIdx: 0, prompt: 'Pick the word OPPOSITE in meaning to SCARCE:', options: ['Abundant','Tiny','Distant','Ancient'], ans: 'Abundant', hint: 'Scarce means hard to find; think plenty.', exp: 'Abundant means plentiful, opposite of scarce.' },
+        // 1. Fluid Patterns (2)
+        { field: '🧩 Fluid Patterns (1/2)', type: 'matrix', domainIdx: 1, prompt: 'Which symbol group completes the 3×3 Raven Matrix?', matrix: ['▲','▲▲','▲▲▲','■','■■','■■■','●','●●','?'], options: ['●●●','▲▲▲','●●','■■■'], ans: '●●●', hint: 'Each row keeps one shape and counts 1 → 2 → 3.', exp: 'Row 3 uses ● so column 3 completes with ●●●.' },
+        { field: '🧩 Fluid Patterns (2/2)', type: 'matrix', domainIdx: 1, prompt: 'Complete the sequence: 3 → 6 → 12 → 24 → ?', sub: '3  •  6  •  12  •  24  •  ?', options: ['48','36','32','42'], ans: '48', hint: 'Each term doubles the previous number.', exp: '24 × 2 = 48.' },
+        // 2. Working Memory (2)
+        { field: '🧠 Working Memory (1/2)', type: 'memory', domainIdx: 2, tokens: seqMemA, prompt: 'Memorize the flashed tokens and tap their REVERSE order:', options: ['3 M 7 K','K 7 M 3','M 3 K 7','3 7 M K'], ans: '3 M 7 K', hint: 'Start from the last symbol flashed.', exp: 'K 7 M 3 reversed is 3 M 7 K.', flashing: true },
+        { field: '🧠 Working Memory (2/2)', type: 'memory', domainIdx: 2, tokens: seqMemB, prompt: 'Remember the sequence, then select the SECOND and LAST tokens combined:', options: ['B Z','9 4','4 B','Z 9'], ans: 'B Z', hint: 'Hold index #2 and #4 from the 4 flashes.', exp: '9, B, 4, Z → 2nd is B, last is Z → B Z.', flashing: true },
+        // 3. Visual Speed (2)
+        { field: '⚡ Visual Speed (1/2)', type: 'hunt', domainIdx: 3, target: '★', grid: gridA, prompt: 'Tap every ★ in the visual grid:', ansCount: 5, hint: 'Scan cleanly row by row.', exp: 'There are 5 stars (★).' },
+        { field: '⚡ Visual Speed (2/2)', type: 'hunt', domainIdx: 3, target: '◆', grid: gridB, prompt: 'Tap every ◆ in the visual grid:', ansCount: 5, hint: 'Count diamonds left-to-right per row.', exp: 'There are 5 diamonds (◆).' },
+        // 4. 3D Spatial (2)
+        { field: '🧊 3D Spatial (1/2)', type: 'rotate', domainIdx: 4, prompt: 'Rotate the 3D Prism ▲ 90° clockwise. Which direction does it point?', prism: '▲', options: ['▶ Right','▼ Down','◀ Left','▲ Up'], ans: '▶ Right', hint: '12 o’clock turns 90° clockwise to 3 o’clock.', exp: '90° clockwise puts the top tip at 3 o’clock (▶ Right).' },
+        { field: '🧊 3D Spatial (2/2)', type: 'rotate', domainIdx: 4, prompt: 'How many total corner vertices does a standard 3D cube have?', prism: '🧊', options: ['8 vertices','6 vertices','12 vertices','10 vertices'], ans: '8 vertices', hint: '4 corners on the top face + 4 corners on the bottom face.', exp: 'A cube has 8 corner vertices, 6 faces, and 12 edges.' },
+        // 5. Quantitative (2)
+        { field: '🔢 Quantitative (1/2)', type: 'math', domainIdx: 5, prompt: 'Compute: (14 × 3) − 17 = ?', sub: '(14 × 3) − 17 = ?', options: ['25','27','23','31'], ans: '25', hint: 'Multiply 14 × 3 first (= 42), then subtract 17.', exp: '42 − 17 = 25.' },
+        { field: '🔢 Quantitative (2/2)', type: 'math', domainIdx: 5, prompt: 'If 4 notebooks cost ₹120, what do 7 notebooks cost?', sub: '4 → ₹120  |  7 → ?', options: ['₹210','₹180','₹240','₹195'], ans: '₹210', hint: 'Find unit price: 120 ÷ 4 = 30, then × 7.', exp: 'Each notebook is ₹30; 7 × 30 = ₹210.' },
+        // 6. General Knowledge (2)
+        { field: '🌍 General Knowledge (1/2)', type: 'gk', domainIdx: 6, prompt: 'Which gas makes up ~78% of Earth’s atmosphere?', options: ['Nitrogen','Oxygen','Carbon Dioxide','Argon'], ans: 'Nitrogen', hint: 'More abundant than Oxygen (~21%).', exp: 'Earth’s air is roughly 78% Nitrogen and 21% Oxygen.' },
+        { field: '🌍 General Knowledge (2/2)', type: 'gk', domainIdx: 6, prompt: 'Which organ pumps oxygenated blood through the entire body?', options: ['Heart','Liver','Lung','Kidney'], ans: 'Heart', hint: 'Beats ~70 times per minute.', exp: 'The Heart circulates blood continuously throughout the body.' },
+        // 7. Long-Term Recall (2)
+        { field: '📚 Long-Term Recall (1/2)', type: 'recall', domainIdx: 7, prompt: 'In geography, which planet is known for its prominent icy ring system?', options: ['Saturn','Mars','Mercury','Venus'], ans: 'Saturn', hint: 'The sixth planet from the Sun.', exp: 'Saturn is famous for its bright planetary rings.' },
+        { field: '📚 Long-Term Recall (2/2)', type: 'recall', domainIdx: 7, prompt: 'Which element has the chemical symbol "Au"?', options: ['Gold','Silver','Aluminum','Iron'], ans: 'Gold', hint: 'Comes from the Latin word "Aurum".', exp: 'Au stands for Gold (Ag is Silver).' },
+        // 8. Auditory & Sound / Logic (2)
+        { field: '🎧 Auditory & Logic (1/2)', type: 'sound', domainIdx: 8, tonesA: [1, 2, 4, 3], prompt: 'Tap Play to hear the 4-tone chime. Which pitch contour matches it?', options: ['Low → Mid → Peak → High','Peak → High → Mid → Low','Low → Low → Peak → Low','Flat Tone'], ans: 'Low → Mid → Peak → High', hint: 'Listen for the rising climb into the 3rd peak note.', exp: 'Tones progressed 1 → 2 → 4 → 3.' },
+        { field: '⚖️ Auditory & Logic (2/2)', type: 'logic', domainIdx: 8, prompt: 'All Kips are Zoms. No Zoms are Bels. Which statement MUST be true?', options: ['No Kips are Bels','All Bels are Kips','Some Kips are Bels','All Zoms are Kips'], ans: 'No Kips are Bels', hint: 'Visualize Kips strictly inside Zoms, outside Bels.', exp: 'Because Kips sit inside Zoms and Zoms cannot touch Bels, no Kip is a Bel.' }
       ];
     }
 
@@ -770,28 +1208,273 @@
       return items;
     }
 
-    function renderAvatarSvg(size = 60) {
-      const av = state.avatar || defaultState.avatar;
-      if (av.usePhoto && av.cartoonDataUrl) {
-        return `<img src="${av.cartoonDataUrl}" alt="Cartoon Portrait" style="width:${size}px; height:${size}px; border-radius:50%; object-fit:cover; border:2.5px solid var(--violet);" />`;
-      }
-      const bgs = ['#EFEAFE', '#BCEFD7', '#FFF0ED', '#FEF1DF', '#E5EEFF'];
-      const skins = ['#FAD7C0', '#F1C29B', '#D69A6A', '#A76D45', '#75472B'];
-      const hairs = ['#282042', '#6B3E26', '#D19A45', '#9C3D28', '#7B8296'];
-      const outfits = ['#5C11ED', '#128C63', '#FF6B57', '#4E8DF5', '#2A2A42'];
-      const bg = bgs[av.bg % bgs.length], sk = skins[av.skin % skins.length], hr = hairs[av.hair % hairs.length], of = outfits[av.outfit % outfits.length];
-      const isFem = av.gender !== 'male', hs = av.hairStyle % 4;
+    const AVATAR_FRAMES = [
+      { name: 'IQ Horizon', tag: '#THINK SHARP', colors: ['#059669', '#10B981', '#CEF818'], ink: '#062E22' },
+      { name: 'Neural Glow', tag: '#IQ PRO', colors: ['#5C11ED', '#9333EA', '#F472B6'], ink: '#FFFFFF' },
+      { name: 'Solar Streak', tag: '#DAILY 1%', colors: ['#EA580C', '#F59E0B', '#FDE047'], ink: '#331802' },
+      { name: 'Cyber Pulse', tag: '#LOGIC LAB', colors: ['#1D4ED8', '#06B6D4', '#67E8F9'], ink: '#05203C' },
+      { name: 'Cosmic Aura', tag: '#GENIUS', colors: ['#311068', '#C026D3', '#FB7185'], ink: '#FFFFFF' },
+    ];
+
+    const AV_BGS = ['#EDE9FE','#D1FAE5','#FFE4E6','#FEF3C7','#DBEAFE','#F3E8FF','#CFFAFE','#1E1B4B'];
+    const AV_SKINS = [
+      { base:'#FFE0CC', shadow:'#E3B398', glow:'#FFF2E8' },
+      { base:'#F6C7A3', shadow:'#D69D73', glow:'#FFE1C8' },
+      { base:'#E0A377', shadow:'#B8784E', glow:'#F0BD96' },
+      { base:'#C68652', shadow:'#9B5F32', glow:'#DC9F6F' },
+      { base:'#9F643A', shadow:'#754321', glow:'#B87D52' },
+      { base:'#7B4928', shadow:'#542D14', glow:'#96613E' },
+      { base:'#5A341C', shadow:'#3B1E0D', glow:'#74492E' },
+      { base:'#F8D8D8', shadow:'#D4A8AB', glow:'#FFF0F0' },
+    ];
+    const AV_HAIRS = [
+      { base:'#1E1B3A', shade:'#0E0C20', hi:'#4B4678' },
+      { base:'#532E1C', shade:'#31180B', hi:'#87573E' },
+      { base:'#8E4D29', shade:'#5B2C12', hi:'#C17B51' },
+      { base:'#D99B3D', shade:'#A16B19', hi:'#F6C978' },
+      { base:'#A63429', shade:'#6E1B13', hi:'#D96559' },
+      { base:'#8E95A8', shade:'#5C6375', hi:'#CBD5E1' },
+      { base:'#6D28D9', shade:'#431291', hi:'#A78BFA' },
+      { base:'#0F766E', shade:'#084C47', hi:'#2DD4BF' },
+    ];
+    const AV_OUTFITS = [
+      { base:'#5C11ED', dark:'#380799', hi:'#8E5CFF' },
+      { base:'#059669', dark:'#046345', hi:'#34D399' },
+      { base:'#E11D48', dark:'#9F1239', hi:'#FB7185' },
+      { base:'#2563EB', dark:'#1E40AF', hi:'#60A5FA' },
+      { base:'#1F243D', dark:'#0F1222', hi:'#475569' },
+      { base:'#D97706', dark:'#92400E', hi:'#FBBF24' },
+      { base:'#0891B2', dark:'#155E75', hi:'#22D3EE' },
+      { base:'#9333EA', dark:'#581C87', hi:'#C084FC' },
+    ];
+    const AV_EYES = ['#2B1C19','#6E4726','#1D4ED8','#047857','#6D28D9','#334155'];
+    const FEM_HAIRS = ['Long Waves','High Ponytail','Parisian Bob','Space Buns','Braided Crown','Curly Puff','Side Glamour','Layered Lob'];
+    const MALE_HAIRS = ['Textured Quiff','Fade Crop','Side Part','Curly Top','Messy Fringe','Slick Executive','Buzz Fade','Top Knot'];
+    const OUTFIT_STYLES = ['Hoodie','Crewneck Tee','Smart Blazer','Turtleneck','Varsity','Denim Collar'];
+    const GLASSES_STYLES = ['None','Round Scholar','Wayfarer','Cat-Eye','Aviator Shades'];
+    const BEARD_STYLES = ['Clean Shaven','Stubble','Goatee','Mustache','Trim Beard','Executive'];
+    const HAT_STYLES = ['None','Cozy Beanie','Snapback','Headphones','Headband'];
+    const EARRING_STYLES = ['None','Gold Studs','Silver Hoops','Gem Drops'];
+    const EXPRESSIONS = ['Warm Smile','Cheerful Grin','Playful Wink','Smirk','Scholar Calm'];
+
+    const FEM_PRESETS = [
+      ['Maya','Tech Lead'],['Aria','Scholar'],['Zoya','Cyber Ace'],['Chloe','Artist'],['Diya','Thinker'],['Sora','Starlight'],['Elena','Strategist'],['Noor','Architect'],
+      ['Hana','Musician'],['Kavya','Scientist'],['Lina','Explorer'],['Freya','Polymath'],['Mira','Creator'],['Sana','Analyst'],['Tara','Visionary'],['Yuna','Prodigy'],
+      ['Riya','Founder'],['Clara','Editor'],['Nadia','Mentor'],['Aanya','Innovator'],['Eva','Puzzle Pro'],['Zara','Designer'],['Kira','Pilot'],['Leila','Linguist'],
+      ['Meera','Financier'],['Ruby','Champion'],['Neha','Coder'],['Sofia','Director']
+    ].map(([name, role], i) => ({
+      id: `fem_${i}`, name, role, gender: 'female',
+      bg: i % 8, skin: (i * 3) % 7, hair: (i * 5) % 8, hairStyle: i % 8,
+      outfit: (i * 2 + 1) % 8, outfitStyle: i % 6,
+      glasses: i % 3 === 0, glassesStyle: i % 3 === 0 ? ((i % 4) + 1) : 0,
+      eyeColor: i % 6, beardStyle: 0, hatStyle: (i % 5 === 4) ? ((i % 4) + 1) : 0,
+      earringStyle: i % 4, frame: i % 5, exp: i % 5,
+    }));
+
+    const MALE_PRESETS = [
+      ['Aarav','Founder'],['Liam','Strategist'],['Kenji','Hacker'],['Mateo','Creator'],['Omar','Architect'],['Noah','Professor'],['Rohan','Athlete'],['Theo','Designer'],
+      ['Kai','Voyager'],['Dev','Analyst'],['Julian','Musician'],['Tariq','Scholar'],['Arjun','Engineer'],['Lucas','Scientist'],['Ethan','Champion'],['Vikram','Mentor'],
+      ['Leo','Innovator'],['Soren','Polymath'],['Kabir','Filmmaker'],['Marco','Chef'],['Caleb','Researcher'],['Zayn','Gamer'],['Hugo','Thinker'],['Nikhil','Builder'],
+      ['Axel','Director'],['Rishi','Tactician'],['Owen','Navigator'],['Dante','Visionary']
+    ].map(([name, role], i) => ({
+      id: `male_${i}`, name, role, gender: 'male',
+      bg: (i + 2) % 8, skin: (i * 2 + 1) % 7, hair: (i * 3) % 8, hairStyle: i % 8,
+      outfit: (i * 3 + 2) % 8, outfitStyle: (i + 1) % 6,
+      glasses: i % 2 === 0, glassesStyle: i % 2 === 0 ? ((i % 4) + 1) : 0,
+      eyeColor: (i + 1) % 6, beardStyle: i % 6, hatStyle: (i % 6 === 5) ? ((i % 4) + 1) : 0,
+      earringStyle: (i % 7 === 0) ? 1 : 0, frame: (i + 1) % 5, exp: i % 5,
+    }));
+
+    function applyAvatarPreset(gender, idx) {
+      sfxTap();
+      const src = gender === 'male' ? MALE_PRESETS[idx] : FEM_PRESETS[idx];
+      if (!src) return;
+      state.avatar = { ...state.avatar, ...src, presetId: src.id, usePhoto: false };
+      render();
+    }
+
+    function randomizeAvatar() {
+      sfxTap();
+      const r = (n) => Math.floor(Math.random() * n);
+      const isMale = state.avatar.gender === 'male';
+      const gs = r(5);
+      state.avatar = {
+        ...state.avatar, usePhoto: false, presetId: '',
+        bg: r(8), skin: r(7), hair: r(8), hairStyle: r(8),
+        outfit: r(8), outfitStyle: r(6), glasses: gs > 0, glassesStyle: gs,
+        eyeColor: r(6), beardStyle: isMale ? r(6) : 0, hatStyle: r(5), earringStyle: r(4), exp: r(5),
+      };
+      render();
+    }
+
+    let _avSeq = 0;
+    function renderCartoonPortraitSvg(av, size = 64) {
+      const pid = `av${++_avSeq}`;
+      const bg = AV_BGS[(av.bg || 0) % AV_BGS.length];
+      const sk = AV_SKINS[(av.skin ?? 1) % AV_SKINS.length];
+      const hr = AV_HAIRS[(av.hair || 0) % AV_HAIRS.length];
+      const of = AV_OUTFITS[(av.outfit || 0) % AV_OUTFITS.length];
+      const iris = AV_EYES[(av.eyeColor || 0) % AV_EYES.length];
+      const isFem = av.gender !== 'male';
+      const hs = (av.hairStyle || 0) % 8;
+      const os = (av.outfitStyle || 0) % 6;
+      const gs = av.glasses ? ((av.glassesStyle || 1) % 5 || 1) : 0;
+      const bs = (av.beardStyle || 0) % 6;
+      const hat = (av.hatStyle || 0) % 5;
+      const ear = (av.earringStyle || 0) % 4;
+      const exp = (av.exp || 0) % 5;
+
       let backHair = '';
       if (isFem) {
-        if (hs === 0) backHair = `<rect x="13" y="18" width="38" height="30" rx="17" fill="${hr}" opacity="0.88" />`;
-        else if (hs === 1) backHair = `<ellipse cx="46" cy="18" rx="7.5" ry="11" fill="${hr}" opacity="0.9" />`;
-        else if (hs === 2) backHair = `<rect x="15" y="15" width="34" height="26" rx="15" fill="${hr}" opacity="0.9" />`;
-        else backHair = `<circle cx="17" cy="16" r="7.5" fill="${hr}" /><circle cx="47" cy="16" r="7.5" fill="${hr}" />`;
+        if (hs === 0 || hs === 6) backHair = `<rect x="26" y="34" width="68" height="68" rx="30" fill="${hr.shade}" />`;
+        else if (hs === 1) backHair = `<ellipse cx="86" cy="40" rx="14" ry="22" transform="rotate(14 86 40)" fill="${hr.shade}" />`;
+        else if (hs === 2 || hs === 7) backHair = `<rect x="28" y="32" width="64" height="52" rx="26" fill="${hr.shade}" />`;
+        else if (hs === 3) backHair = `<circle cx="30" cy="30" r="14" fill="${hr.shade}" /><circle cx="90" cy="30" r="14" fill="${hr.shade}" />`;
+        else backHair = `<circle cx="60" cy="46" r="38" fill="${hr.shade}" />`;
+      } else if (hs === 7) {
+        backHair = `<circle cx="60" cy="20" r="10.5" fill="${hr.shade}" />`;
       }
-      let frontHair = isFem
-        ? ((hs===0||hs===2) ? `<path d="M17 29 C17 14 26 11 32 12 C39 11 47 15 47 29 Q37 19 32 22 Q26 19 17 29 Z" fill="${hr}" />` : `<path d="M18 26 A14 14 0 0 1 46 26 Z" fill="${hr}" />`)
-        : (hs===0 ? `<path d="M18 28 C17 12 29 8 42 12 C48 15 47 23 46 28 Q35 19 18 28 Z" fill="${hr}" />` : (hs===1 ? `<polygon points="18,26 22,12 28,17 33,9 39,16 44,12 46,26 32,20" fill="${hr}" />` : `<path d="M18 27 A14 14 0 0 1 46 27 Z" fill="${hr}" />`));
-      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="border-radius:50%; border:2px solid var(--border); flex-shrink:0;"><rect width="64" height="64" rx="32" fill="${bg}" />${backHair}<rect x="27" y="40" width="10" height="10" rx="4" fill="${sk}" /><path d="M9 64 Q15 44 32 44 Q49 44 55 64 Z" fill="${of}" /><circle cx="32" cy="30" r="14" fill="${sk}" />${frontHair}<circle cx="26.8" cy="29.5" r="2.6" fill="#171725" /><circle cx="27.5" cy="28.6" r="0.9" fill="#fff" /><circle cx="37.2" cy="29.5" r="2.6" fill="#171725" /><circle cx="38" cy="28.6" r="0.9" fill="#fff" />${av.glasses ? `<rect x="21.5" y="25.8" width="9.5" height="7.5" rx="3.5" fill="none" stroke="#171725" stroke-width="1.7"/><rect x="33" y="25.8" width="9.5" height="7.5" rx="3.5" fill="none" stroke="#171725" stroke-width="1.7"/><line x1="31" y1="29.5" x2="33" y2="29.5" stroke="#171725" stroke-width="1.7"/>` : ''}<path d="M27.5 36.2 Q32 40 36.5 36.2" fill="none" stroke="#171725" stroke-width="2" stroke-linecap="round"/></svg>`;
+
+      let frontHair = '';
+      if (isFem) {
+        if (hs === 0 || hs === 2 || hs === 6) frontHair = `<path d="M32 52 C31 24 50 20 62 23 C76 20 90 29 88 52 Q70 36 60 41 Q48 36 32 52 Z" fill="url(#${pid}_hair)" />`;
+        else if (hs === 4 || hs === 5) frontHair = [40,52,68,80].map(cx => `<circle cx="${cx}" cy="31" r="10.5" fill="url(#${pid}_hair)" />`).join('');
+        else frontHair = `<path d="M33 48 A27 25 0 0 1 87 48 Q68 34 60 38 Q50 34 33 48 Z" fill="url(#${pid}_hair)" />`;
+      } else {
+        if (hs === 0 || hs === 5) frontHair = `<path d="M33 50 C31 21 54 16 79 22 C89 26 89 40 87 50 Q66 34 33 50 Z" fill="url(#${pid}_hair)" />`;
+        else if (hs === 1 || hs === 4) frontHair = `<polygon points="33,48 41,22 52,32 61,19 72,31 82,23 87,48 60,36" fill="url(#${pid}_hair)" />`;
+        else if (hs === 3) frontHair = [41,53,67,79].map(cx => `<circle cx="${cx}" cy="31" r="11" fill="url(#${pid}_hair)" />`).join('');
+        else frontHair = `<path d="M33 49 A27 26 0 0 1 87 49 Q60 36 33 49 Z" fill="url(#${pid}_hair)" />`;
+      }
+
+      let outfitDetail = `<path d="M44 88 Q60 99 76 88" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3.5" stroke-linecap="round"/>`;
+      if (os === 0) outfitDetail = `<path d="M41 85 Q60 100 79 85" fill="none" stroke="${of.dark}" stroke-width="5" stroke-linecap="round"/><line x1="51" y1="93" x2="51" y2="112" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><line x1="69" y1="93" x2="69" y2="112" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>`;
+      else if (os === 2) outfitDetail = `<polygon points="48,86 60,109 72,86" fill="#fff"/><line x1="45" y1="86" x2="57" y2="108" stroke="${of.dark}" stroke-width="4"/><line x1="75" y1="86" x2="63" y2="108" stroke="${of.dark}" stroke-width="4"/>`;
+      else if (os === 3) outfitDetail = `<rect x="44" y="80" width="32" height="12" rx="6" fill="${of.dark}"/>`;
+      else if (os === 4) outfitDetail = `<line x1="25" y1="103" x2="43" y2="88" stroke="rgba(255,255,255,0.8)" stroke-width="4" stroke-linecap="round"/><line x1="95" y1="103" x2="77" y2="88" stroke="rgba(255,255,255,0.8)" stroke-width="4" stroke-linecap="round"/>`;
+
+      let earringsHtml = '';
+      if (ear === 1) earringsHtml = `<circle cx="32" cy="65" r="2.8" fill="#FACC15"/><circle cx="88" cy="65" r="2.8" fill="#FACC15"/>`;
+      else if (ear === 2) earringsHtml = `<circle cx="32" cy="67" r="4.2" fill="none" stroke="#fff" stroke-width="2"/><circle cx="88" cy="67" r="4.2" fill="none" stroke="#fff" stroke-width="2"/>`;
+      else if (ear === 3) earringsHtml = `<ellipse cx="32" cy="68" rx="2.4" ry="4.2" fill="#38BDF8"/><ellipse cx="88" cy="68" rx="2.4" ry="4.2" fill="#38BDF8"/>`;
+
+      let beardHtml = '';
+      if (bs === 1) beardHtml = `<path d="M37 59 Q60 92 83 59" fill="none" stroke="${hr.shade}" stroke-width="6" opacity="0.26" stroke-linecap="round"/>`;
+      else if (bs === 2) beardHtml = `<path d="M50 68 Q60 88 70 68 Z" fill="${hr.shade}"/>`;
+      else if (bs === 3) beardHtml = `<rect x="49" y="64" width="22" height="4.5" rx="2.2" fill="${hr.shade}"/>`;
+      else if (bs >= 4) beardHtml = `<path d="M36 58 Q36 86 60 89 Q84 86 84 58 Q72 72 60 66 Q48 72 36 58 Z" fill="${bs===5?hr.base:hr.shade}"/>`;
+
+      const eyeSvg = (cx) => `
+        <ellipse cx="${cx}" cy="54" rx="5.8" ry="4.8" fill="#fff"/>
+        <circle cx="${cx}" cy="54" r="3.8" fill="${iris}"/>
+        <circle cx="${cx}" cy="54" r="2.0" fill="#171725"/>
+        <circle cx="${cx - 1.3}" cy="52.4" r="1.35" fill="#fff"/>
+        <circle cx="${cx + 1.2}" cy="55.6" r="0.65" fill="#fff"/>
+        <path d="M${cx - 5.6} 53.2 Q${cx} 48.2 ${cx + 5.6} 53.2" fill="none" stroke="#171725" stroke-width="2.1" stroke-linecap="round"/>`;
+
+      const rightEye = exp === 2
+        ? `<path d="M65.5 54.5 Q71 49.5 76.5 54.5" fill="none" stroke="#171725" stroke-width="3.0" stroke-linecap="round"/>`
+        : eyeSvg(71);
+
+      let glassesHtml = '';
+      if (gs > 0) {
+        const gStroke = gs === 3 ? '#9D174D' : '#171725';
+        const gFill = gs === 4 ? 'rgba(15,23,42,0.72)' : 'rgba(255,255,255,0.22)';
+        const rx = gs === 1 ? 8 : 5;
+        glassesHtml = `
+          <rect x="39.5" y="47" width="19" height="14" rx="${rx}" fill="${gFill}" stroke="${gStroke}" stroke-width="2.6"/>
+          <rect x="61.5" y="47" width="19" height="14" rx="${rx}" fill="${gFill}" stroke="${gStroke}" stroke-width="2.6"/>
+          <line x1="58.5" y1="53.5" x2="61.5" y2="53.5" stroke="${gStroke}" stroke-width="2.6"/>
+          <line x1="43" y1="50" x2="47" y2="54" stroke="rgba(255,255,255,0.55)" stroke-width="1.6" stroke-linecap="round"/>
+          <line x1="65" y1="50" x2="69" y2="54" stroke="rgba(255,255,255,0.55)" stroke-width="1.6" stroke-linecap="round"/>`;
+      }
+
+      let mouthHtml = `<path d="M51 67.5 Q60 75 69 67.5" fill="none" stroke="#171725" stroke-width="3.0" stroke-linecap="round"/>`;
+      if (exp === 1) mouthHtml = `<path d="M50 67 Q60 77 70 67 Z" fill="#BE123C"/><rect x="52.5" y="67.2" width="15" height="3.2" rx="1.4" fill="#fff"/>`;
+      else if (exp === 3) mouthHtml = `<path d="M52 70 Q62 72.5 69 67" fill="none" stroke="#171725" stroke-width="2.9" stroke-linecap="round"/>`;
+      else if (exp === 4) mouthHtml = `<line x1="53" y1="69" x2="67" y2="69" stroke="#171725" stroke-width="2.9" stroke-linecap="round"/>`;
+
+      let hatHtml = '';
+      if (hat === 1) hatHtml = `<path d="M31 35 A29 22 0 0 1 89 35 Z" fill="${of.base}"/><rect x="29" y="32" width="62" height="8.5" rx="4.2" fill="${of.dark}"/>`;
+      else if (hat === 2) hatHtml = `<path d="M31 36 A29 20 0 0 1 89 36 Z" fill="${of.base}"/><rect x="28" y="34" width="68" height="6.5" rx="3.2" fill="${of.dark}"/>`;
+      else if (hat === 3) hatHtml = `<path d="M27 54 A33 34 0 0 1 93 54" fill="none" stroke="${of.dark}" stroke-width="5.2" stroke-linecap="round"/><rect x="24" y="48" width="9" height="18" rx="4.5" fill="${of.base}"/><rect x="87" y="48" width="9" height="18" rx="4.5" fill="${of.base}"/>`;
+      else if (hat === 4) hatHtml = `<path d="M33 41 A28 24 0 0 1 87 41" fill="none" stroke="#CEF818" stroke-width="4.5" stroke-linecap="round"/>`;
+
+      return `<svg width="${size}" height="${size}" viewBox="0 0 120 120" style="border-radius:50%; display:block;">
+        <defs>
+          <radialGradient id="${pid}_bg" cx="35%" cy="28%" r="72%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/><stop offset="55%" stop-color="${bg}"/><stop offset="100%" stop-color="${of.base}" stop-opacity="0.22"/>
+          </radialGradient>
+          <radialGradient id="${pid}_skin" cx="40%" cy="34%" r="68%">
+            <stop offset="0%" stop-color="${sk.glow}"/><stop offset="68%" stop-color="${sk.base}"/><stop offset="100%" stop-color="${sk.shadow}"/>
+          </radialGradient>
+          <linearGradient id="${pid}_hair" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="${hr.hi}"/><stop offset="55%" stop-color="${hr.base}"/><stop offset="100%" stop-color="${hr.shade}"/>
+          </linearGradient>
+          <linearGradient id="${pid}_outfit" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="${of.hi}"/><stop offset="55%" stop-color="${of.base}"/><stop offset="100%" stop-color="${of.dark}"/>
+          </linearGradient>
+        </defs>
+        <rect width="120" height="120" rx="60" fill="${bg}"/><rect width="120" height="120" rx="60" fill="url(#${pid}_bg)"/>
+        <circle cx="60" cy="56" r="43" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+        ${backHair}
+        <rect x="49.5" y="73" width="21" height="22" rx="8" fill="${sk.shadow}"/>
+        <ellipse cx="60" cy="79" rx="11" ry="4" fill="rgba(0,0,0,0.14)"/>
+        <path d="M14 120 Q24 83 60 83 Q96 83 106 120 Z" fill="url(#${pid}_outfit)"/>
+        ${outfitDetail}
+        <circle cx="32.5" cy="58" r="6.2" fill="${sk.shadow}"/><circle cx="87.5" cy="58" r="6.2" fill="${sk.shadow}"/>
+        ${earringsHtml}
+        <rect x="33" y="28" width="54" height="57" rx="26.5" fill="url(#${pid}_skin)"/>
+        <ellipse cx="42" cy="60.5" rx="5.6" ry="3.0" fill="rgba(255,107,139,0.28)"/><ellipse cx="78" cy="60.5" rx="5.6" ry="3.0" fill="rgba(255,107,139,0.28)"/>
+        <path d="M59.5 54 Q57.2 61 60.5 62" fill="none" stroke="${sk.shadow}" stroke-width="2.2" stroke-linecap="round"/>
+        ${beardHtml}
+        ${frontHair}
+        <path d="M44 33 A24 14 0 0 1 76 33" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="2.6" stroke-linecap="round"/>
+        <line x1="43" y1="45" x2="53.5" y2="43.8" stroke="${hr.shade}" stroke-width="${isFem?2.6:3.6}" stroke-linecap="round"/>
+        <line x1="66.5" y1="43.8" x2="77" y2="45" stroke="${hr.shade}" stroke-width="${isFem?2.6:3.6}" stroke-linecap="round"/>
+        ${eyeSvg(49)}
+        ${rightEye}
+        ${isFem ? `<line x1="43" y1="51.5" x2="40.5" y2="49.5" stroke="#171725" stroke-width="2" stroke-linecap="round"/>${exp!==2?`<line x1="77" y1="51.5" x2="79.5" y2="49.5" stroke="#171725" stroke-width="2" stroke-linecap="round"/>`:''}` : ''}
+        ${glassesHtml}
+        ${mouthHtml}
+        ${hatHtml}
+      </svg>`;
+    }
+
+    function renderAvatarSvg(size = 60, showCamera = false) {
+      const av = state.avatar || defaultState.avatar;
+      const fr = AVATAR_FRAMES[(av.frame || 0) % AVATAR_FRAMES.length];
+      const uid = `kf_${++_avSeq}`;
+      const arcSvg = `
+        <svg viewBox="0 0 100 100" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible;">
+          <defs>
+            <linearGradient id="${uid}_grad" x1="0%" y1="50%" x2="100%" y2="50%">
+              <stop offset="0%" stop-color="${fr.colors[0]}" />
+              <stop offset="50%" stop-color="${fr.colors[1]}" />
+              <stop offset="100%" stop-color="${fr.colors[2]}" />
+            </linearGradient>
+            <path id="${uid}_txtArc" d="M 8 56 A 44 44 0 0 0 82 86" />
+          </defs>
+          <circle cx="50" cy="50" r="47" fill="none" stroke="url(#${uid}_grad)" stroke-width="5" opacity="0.55" />
+          <path d="M 10 66 A 44 44 0 0 0 78 86" fill="none" stroke="url(#${uid}_grad)" stroke-width="11" stroke-linecap="round" />
+          ${size >= 76 ? `<text font-size="6.8" font-weight="900" letter-spacing="0.45" fill="${fr.ink}"><textPath href="#${uid}_txtArc" startOffset="44%" text-anchor="middle">${fr.tag}</textPath></text>` : ''}
+        </svg>`;
+
+      let inner = '';
+      const photoSrc = (av.filterCartoon === false && av.rawPhotoDataUrl) ? av.rawPhotoDataUrl : av.cartoonDataUrl;
+      if (av.usePhoto && photoSrc) {
+        inner = `<img src="${photoSrc}" alt="Portrait" style="width:86%; height:86%; border-radius:50%; object-fit:cover;" />`;
+      } else if (av.usePhoto) {
+        const init = ((state.nickname || 'E').trim()[0] || 'E').toUpperCase();
+        inner = `<div style="width:86%; height:86%; border-radius:50%; background:linear-gradient(135deg, ${fr.colors[0]}, ${fr.colors[1]}); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:${Math.round(size*0.36)}px;">${init}</div>`;
+      } else {
+        inner = `<div style="width:86%; height:86%; border-radius:50%; overflow:hidden;">${renderCartoonPortraitSvg(av, '100%')}</div>`;
+      }
+
+      const camBadge = showCamera
+        ? `<span style="position:absolute; right:-4px; bottom:10px; width:${Math.round(size*0.3)}px; height:${Math.round(size*0.3)}px; border-radius:999px; background:var(--surface); border:2px solid ${fr.colors[0]}; display:flex; align-items:center; justify-content:center; font-size:${Math.round(size*0.16)}px; box-shadow:0 4px 10px rgba(0,0,0,0.2);">📷</span>`
+        : '';
+      return `<div style="position:relative; width:${size}px; height:${size}px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">${arcSvg}${inner}${camBadge}</div>`;
     }
 
     function handlePhotoUpload(input) {
@@ -803,6 +1486,7 @@
           const cv = document.createElement('canvas'), sz = 192; cv.width = sz; cv.height = sz;
           const ctx = cv.getContext('2d'), minSide = Math.min(img.width, img.height);
           ctx.drawImage(img, (img.width - minSide)/2, (img.height - minSide)/2, minSide, minSide, 0, 0, sz, sz);
+          state.avatar.rawPhotoDataUrl = cv.toDataURL('image/png');
           const data = ctx.getImageData(0, 0, sz, sz), d = data.data;
           for (let i = 0; i < d.length; i += 4) { d[i]=Math.min(255,Math.round(d[i]/38)*38+10); d[i+1]=Math.min(255,Math.round(d[i+1]/38)*38+8); d[i+2]=Math.min(255,Math.round(d[i+2]/38)*38+12); }
           ctx.putImageData(data, 0, 0);
@@ -829,6 +1513,150 @@
     }
 
     let session = null;
+    let chapterModalOpen = false;
+    let coachTyping = false;
+
+    function coachRemaining24h() {
+      const now = Date.now();
+      state.coachTimestamps = (state.coachTimestamps || []).filter(ts => now - ts < 24 * 3600 * 1000);
+      return Math.max(0, 3 - state.coachTimestamps.length);
+    }
+    function nextCoachSlotText() {
+      const recent = (state.coachTimestamps || []).filter(ts => Date.now() - ts < 24 * 3600 * 1000).sort((a,b)=>a-b);
+      if (recent.length < 3) return '';
+      const msLeft = Math.max(0, 24 * 3600 * 1000 - (Date.now() - recent[0]));
+      return `${Math.floor(msLeft/3600000)}h ${Math.floor((msLeft%3600000)/60000)}m`;
+    }
+    function formatChatTime(ms = Date.now()) {
+      return new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+    function generateHumanCoachReply(prompt) {
+      const text = prompt.trim();
+      const lower = text.toLowerCase();
+      const name = (state.nickname || 'Explorer').trim() || 'Explorer';
+      const cleaned = lower.replace(/[^a-z\s]/g, '').trim();
+
+      if (['hi','hello','hey','hii','hola','namaste','yo','sup','good morning','good afternoon','good evening'].some(g => cleaned === g || cleaned.startsWith(g + ' '))) {
+        state.coachTopic = 'greeting';
+        return `Hey ${name}! 😊 Great to see you here. You're currently at <strong>Level ${state.iqLevel}</strong> with <strong>${state.xp} XP</strong>.<br><br>What can I help you crack today? Paste a math problem or number pattern, ask about your IQ score, or ask for memory & sound strategies!`;
+      }
+      if (lower.includes('who are you') || lower.includes('your name') || lower.includes('how are you')) {
+        state.coachTopic = 'persona';
+        return `I'm <strong>Nova</strong>, your personal AI Brain Coach here on KnowIQ?! Think of me as your study buddy — ready to walk through tricky math, patterns, spatial rotation, memory, or acoustic puzzles step by step.`;
+      }
+      if (['thank','thx','tysm','helpful','awesome','cool','bye'].some(k => lower.includes(k))) {
+        return `Anytime, ${name}! 😊 Keep that <strong>${state.streak}d</strong> streak alive — come back whenever you want another walkthrough!`;
+      }
+
+      // Live sequence detector (before math operator check)
+      if (!/[*×/÷]/.test(text)) {
+        const nums = (text.match(/-?\d+/g) || []).map(Number);
+        if (nums.length >= 3) {
+          const diffs = nums.slice(1).map((n, i) => n - nums[i]);
+          if (new Set(diffs).size === 1) {
+            state.coachTopic = 'sequence';
+            const d = diffs[0];
+            return `Nice pattern, ${name}! Notice how every step adds <strong>${d >= 0 ? '+' + d : d}</strong> (${nums.join(' → ')}).<br><br>So the next number is <strong>${nums[nums.length-1]} + (${d}) = ${nums[nums.length-1] + d}</strong>!`;
+          }
+          if (diffs.length >= 2) {
+            const d2 = diffs.slice(1).map((n, i) => n - diffs[i]);
+            if (new Set(d2).size === 1) {
+              state.coachTopic = 'sequence';
+              const nextJump = diffs[diffs.length - 1] + d2[0];
+              return `Ooh, layered pattern! Look at the gaps between your numbers: <strong>${diffs.map(x=>x>=0?'+'+x:x).join(', ')}</strong>.<br>Each gap grows by <strong>${d2[0]>=0?'+'+d2[0]:d2[0]}</strong>, so the next gap is <strong>${nextJump>=0?'+'+nextJump:nextJump}</strong> → <strong>${nums[nums.length-1] + nextJump}</strong>!`;
+            }
+          }
+          if (nums.every(n => n !== 0)) {
+            const ratios = nums.slice(1).map((n, i) => n / nums[i]);
+            if (new Set(ratios).size === 1 && Number.isInteger(ratios[0])) {
+              state.coachTopic = 'sequence';
+              return `Look closely — each number multiplies by <strong>×${ratios[0]}</strong>!<br>${nums.join(' → ')} → <strong>${nums[nums.length-1] * ratios[0]}</strong>!`;
+            }
+          }
+        }
+      }
+
+      // Live arithmetic solver
+      const norm = text.replace(/×|x/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+      const mExpr = norm.match(/[\d(][\d\s+\-*/().]{2,}[\d)]/);
+      if (mExpr && /[+\-*/]/.test(mExpr[0])) {
+        try {
+          const cleanExpr = mExpr[0].replace(/\s+/g, '');
+          const val = Function(`"use strict"; return (${cleanExpr});`)();
+          if (typeof val === 'number' && isFinite(val)) {
+            state.coachTopic = 'math';
+            const out = Number.isInteger(val) ? val : val.toFixed(2);
+            return `Let's evaluate <strong>${cleanExpr}</strong> cleanly using order of operations (Brackets → ×/÷ → +/−):<br><br>Step-by-step result = <strong>${out}</strong>! Want to try a harder one next?`;
+          }
+        } catch {}
+      }
+
+      // Follow-up context memory
+      if (['more','another','example','simpler','why','detail'].some(k => lower.includes(k)) && state.coachTopic) {
+        if (state.coachTopic === 'memory') {
+          return `Quick concrete example! If tokens flash <strong>K · 7 · M · 3</strong>, pair them in your head as <strong>"K7"</strong> and <strong>"M3"</strong> — flipping pairs backward gives <strong>3 · M · 7 · K</strong> effortlessly!`;
+        }
+        return `Sure! Take a sequence like <strong>2 → 5 → 9 → 14 → ?</strong>. Write the gaps first: <strong>+3, +4, +5</strong>. Seeing the gaps rise by +1 makes <strong>+6 → 20</strong> jump right off the screen!`;
+      }
+
+      if (['hard','difficult','stuck','confus',"don't get",'frustrat'].some(k => lower.includes(k))) {
+        state.coachTopic = 'empathy';
+        return `I hear you, ${name} — feeling stuck means your brain is genuinely stretching! Slow down to just one rule at a time, and paste the exact question right here so we can solve it together.`;
+      }
+      if (['memory','remember','recall','reverse','flash'].some(k => lower.includes(k))) {
+        state.coachTopic = 'memory';
+        return `Working memory loves <strong>chunking</strong>! Group 4 flashing symbols into pairs (e.g., <code>K7</code> + <code>M3</code>), whisper them once, and lock onto the final symbol first when reversing.`;
+      }
+      if (['rotat','spatial','3d','cube','prism','mirror'].some(k => lower.includes(k))) {
+        state.coachTopic = 'spatial';
+        return `Never try to rotate the whole 3D shape in one jump! Pick <strong>one arrow tip or corner</strong> on a clock face (12 → 3 → 6 → 9) and move just that anchor point 90°.`;
+      }
+      if (['sound','music','pitch','tone','audio','acoustic','cadence'].some(k => lower.includes(k))) {
+        state.coachTopic = 'sound';
+        return `In the <strong>Acoustic & Sound IQ Suite</strong>, focus purely on pitch contour — silently hum whether each note goes <strong>Up (↑)</strong> or <strong>Down (↓)</strong> relative to the first chime!`;
+      }
+      if (['iq','score','level','improve','better'].some(k => lower.includes(k))) {
+        state.coachTopic = 'iq';
+        return `Your current <strong>Calculated KnowIQ Score is ${state.calculatedIq || 112}</strong> (<strong>Level ${state.iqLevel}</strong> · <strong>${state.xp} XP</strong>). Practicing your weakest domains will lift your composite score fastest!`;
+      }
+      if (['heart','life','lives','refill','limit','24h'].some(k => lower.includes(k))) {
+        return `You have <strong>${state.hearts}/5 hearts ❤️</strong> right now. Hearts recover <strong>+1 every 5 hours</strong> plus <strong>+1 bonus heart for every 5 tasks completed</strong>, alongside 3 chapter tests per 24h!`;
+      }
+      if (['why','miss','pattern','matrix','logic','verbal'].some(k => lower.includes(k))) {
+        state.coachTopic = 'matrix';
+        return `Check puzzle rules in 3 calm passes: <strong>1) Count</strong> (+ or × changes), <strong>2) Rotation / Position</strong> (clockwise steps), and <strong>3) Eliminate</strong> impossible choices first. Paste any puzzle here and I'll guide you!`;
+      }
+      return `Great question, ${name}! Paste a specific <strong>math expression</strong> (like <code>14 * 6 - 12</code>), a <strong>number pattern</strong> (like <code>2, 6, 12, 20, ?</code>), or ask me for tips on <strong>Memory, Spatial, Verbal, or Sound IQ</strong>!`;
+    }
+
+    function sendCoachMessage(rawText) {
+      const text = (rawText || '').trim();
+      if (!text || coachTyping) return;
+      if (coachRemaining24h() <= 0) return;
+      sfxTap();
+      state.coachTimestamps = [...(state.coachTimestamps || []), Date.now()];
+      if (!Array.isArray(state.coachThread)) state.coachThread = [];
+      state.coachThread.push({ isUser: true, text, time: formatChatTime() });
+      const inp = document.getElementById('coachInput');
+      if (inp) inp.value = '';
+      coachTyping = true;
+      render();
+      setTimeout(() => {
+        const tr = document.getElementById('coachThread');
+        if (tr) tr.scrollTop = tr.scrollHeight;
+      }, 20);
+      setTimeout(() => {
+        coachTyping = false;
+        const reply = generateHumanCoachReply(text);
+        state.coachThread.push({ isUser: false, text: reply, time: formatChatTime() });
+        sfxCorrect();
+        render();
+        setTimeout(() => {
+          const tr = document.getElementById('coachThread');
+          if (tr) tr.scrollTop = tr.scrollHeight;
+        }, 30);
+      }, 720);
+    }
     function testsRemaining24h() { return Math.max(0, 3 - (state.testTimestamps || []).filter(ts => Date.now() - ts < 24 * 3600 * 1000).length); }
     function nextHeartText() {
       if (state.hearts >= 5 || !state.heartAnchorMs) return 'Full (5/5 ♥)';
@@ -838,7 +1666,7 @@
 
     function startCalibrationQuiz() {
       sfxTap();
-      session = { isCalibration: true, title: 'Multi-Domain IQ Calibration', items: buildCalibrationQuiz(), idx: 0, correct: 0, combo: 0, selected: null, huntPicked: new Set(), showHint: false, feedback: null, done: false, outOfHearts: false };
+      session = { isCalibration: true, title: 'Multi-Domain IQ Calibration', items: buildCalibrationQuiz(), idx: 0, correct: 0, combo: 0, domainCorrect: Array(9).fill(0), domainTotal: Array(9).fill(0), selected: null, huntPicked: new Set(), showHint: false, feedback: null, done: false, outOfHearts: false };
       triggerItemMedia(); render();
     }
 
@@ -848,8 +1676,27 @@
       triggerItemMedia(); render();
     }
 
+    function getUnlockProgress() {
+      const s = state.sessions || 0;
+      const unlockedCh = Math.min(10, Math.floor(s / 100) + 1);
+      const unlockedUn = Math.min(10, Math.floor((s % 100) / 10) + 1);
+      const unlockedTaskInUnit = (s % 10) + 1;
+      return { unlockedCh, unlockedUn, unlockedTaskInUnit };
+    }
+
     function startSession(chIdx, unitIdx, taskIdx, isMega, title) {
       applyHeartAndCycleLogic();
+      const prog = getUnlockProgress();
+      const chLocked = chIdx > prog.unlockedCh;
+      const unitLocked = chIdx === prog.unlockedCh && unitIdx > prog.unlockedUn;
+      const taskLocked = chIdx === prog.unlockedCh && unitIdx === prog.unlockedUn && taskIdx > prog.unlockedTaskInUnit;
+      if (chLocked || unitLocked || taskLocked) {
+        sfxWrong();
+        state.lockToast = `🔒 Finish Ch.${prog.unlockedCh} · Unit ${prog.unlockedUn} · Task ${prog.unlockedTaskInUnit} first to unlock this challenge!`;
+        render();
+        return;
+      }
+      state.lockToast = '';
       if (testsRemaining24h() <= 0) { alert('24h limit reached (3/3 tests completed).'); return; }
       if (state.hearts <= 0) { alert('0 Hearts left! Wait for 5h regeneration or refill below.'); return; }
       sfxTap();
@@ -908,7 +1755,7 @@
       const ch = CHAPTERS[(state.activeChapter - 1) % CHAPTERS.length];
       document.getElementById('splashTag').textContent = t.tagline;
       const root = document.getElementById('appRoot'), bottomNav = document.getElementById('bottomNav'), sidebar = document.getElementById('sidebar');
-      const showShell = state.onboarded && !session;
+      const showShell = state.onboarded && !session && !state.subView;
       bottomNav.style.display = showShell ? '' : 'none';
       sidebar.style.display = showShell ? '' : 'none';
 
@@ -928,7 +1775,44 @@
         }
         if (session.done) {
           if (session.isCalibration) {
-            root.innerHTML = `<div style="text-align:center; padding-top:14px;"><div class="showcase-3d" style="margin-bottom:14px;"><img src="../assets/images/trophy_3d_cup.png" alt="3D IQ Trophy" class="art-3d" /></div><h1>Calibration Complete!</h1><p style="color:var(--muted);">Assessed across Fluid Matrix, Logic, 3D Spatial, Verbal, Memory, Speed &amp; Sound</p><div class="card"><div style="font-size:12px; font-weight:900; color:var(--violet);">STARTING IQ LEVEL</div><div style="font-size:28px; font-weight:900; margin:6px 0;">Level ${state.iqLevel} · ${levelTitle(state.iqLevel)}</div><div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:10px;"><span class="pill xp-pill num-tab">⚡ ${state.xp} XP</span><span class="pill num-tab">🔥 ${state.streak}d Streak</span><span class="pill num-tab" style="color:#E11D48;">❤️ ${state.hearts}/5</span></div></div><button class="btn-3d btn-lime" onclick="sfxWin(); state.onboarded=true; state.calibrated=true; session=null; render();">ENTER KNOWIQ? DASHBOARD</button></div>`;
+            const goalMap = { '1-3': '1–3 min/day', '3-9': '3–9 min/day', '10-30': '10–30 min/day' };
+            const goalLbl = goalMap[state.dailyGoal] || '3–9 min/day';
+            const calcIq = state.calculatedIq || 112;
+            const dCorrect = session.domainCorrect || Array(9).fill(1);
+            const dTotal = session.domainTotal || Array(9).fill(2);
+            root.innerHTML = `
+              <div style="text-align:center; padding-top:8px;">
+                <div class="hero-mascot-stage" style="width:136px; height:136px; margin-bottom:8px;">
+                  <img src="../assets/images/knowiq_hero_mascot.png" alt="KnowIQ? Mascot" style="width:128px; height:128px; border-radius:999px; object-fit:contain;" />
+                </div>
+                <h1 style="margin:4px 0 4px;">Your KnowIQ? Score Is Ready!</h1>
+                <p style="color:var(--muted); margin:0 0 12px;">Assessed across all 9 cognitive domains (${session.correct}/${session.items.length} solved)</p>
+                <div class="iq-score-hero">
+                  <div style="font-size:11.5px; font-weight:900; color:var(--lime); letter-spacing:1.1px;">CALCULATED IQ NUMBER · LEVEL ${state.iqLevel}</div>
+                  <div class="iq-big-num num-tab">${calcIq}</div>
+                  <div style="font-size:16px; font-weight:800; opacity:0.95;">${levelTitle(state.iqLevel)} · Band ${calcIq - 5}–${calcIq + 5}</div>
+                  <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:12px;">
+                    <span class="pill xp-pill num-tab">⚡ ${state.xp} XP</span>
+                    <span class="pill num-tab">⏱️ ${goalLbl}</span>
+                    <span class="pill num-tab" style="color:#E11D48;">❤️ ${state.hearts}/5</span>
+                  </div>
+                </div>
+                <div class="card" style="text-align:left;">
+                  <div style="font-weight:900; font-size:15px; margin-bottom:10px;">9-Domain Skill Breakdown (2 Questions Each)</div>
+                  ${t.fields.map((fn, di) => {
+                    const tot = Math.max(1, dTotal[di] || 2);
+                    const cor = dCorrect[di] || 0;
+                    const pctBar = Math.round((cor / tot) * 100);
+                    const barCol = cor >= 2 ? 'var(--lime-lip)' : (cor === 1 ? 'var(--violet)' : '#F59E0B');
+                    return `
+                      <div class="domain-row">
+                        <div class="domain-meta"><span>${fn}</span><span class="num-tab" style="color:var(--violet);">${cor}/${tot}</span></div>
+                        <div class="domain-track"><div class="domain-fill" style="width:${Math.max(12, pctBar)}%; background:${barCol};"></div></div>
+                      </div>`;
+                  }).join('')}
+                </div>
+                <button class="btn-3d btn-lime" onclick="sfxWin(); state.onboarded=true; state.calibrated=true; session=null; render();">START MY DAILY PATH</button>
+              </div>`;
             return;
           }
           const socialApps = [{n:'WhatsApp',ic:'💬'},{n:'Instagram',ic:'📸'},{n:'Facebook',ic:'👍'},{n:'LinkedIn',ic:'💼'},{n:'X',ic:'𝕏'},{n:'YouTube',ic:'▶️'},{n:'Telegram',ic:'✈️'},{n:'Threads',ic:'🧵'},{n:'Reddit',ic:'👽'},{n:'Discord',ic:'🎮'}];
@@ -945,6 +1829,7 @@
             <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
               <button onclick="sfxTap(); session=null; render();" style="border:none; background:transparent; font-size:21px; cursor:pointer; color:var(--text);">✕</button>
               <div class="progress-track" style="flex:1;"><div class="progress-fill" style="width:${pct}%"></div></div>
+              <span class="pill num-tab">${session.idx + 1}/${session.items.length}</span>
               <span class="pill num-tab" style="color:#E11D48;">❤️ ${state.hearts}/5</span>
               <button class="pill" onclick="openSubView('help')">💬</button>
             </div>
@@ -982,28 +1867,351 @@
       // Onboarding Flow
       if (!state.onboarded) {
         if (state.step === 'welcome') {
-          root.innerHTML = `<div style="text-align:center; padding-top:16px;"><div class="showcase-3d" style="margin-bottom:14px;"><img src="../assets/images/knowiq_logo.png" alt="KnowIQ? Logo" class="art-3d" /><img src="../assets/images/hero_3d_iq.png" alt="KnowIQ? 3D Cubes" class="art-3d" /></div><h1 style="color:var(--violet); margin:8px 0;">KnowIQ?</h1><h2 style="margin:0 0 8px;">${t.welcomeTitle}</h2><p style="color:var(--muted); margin:0 0 18px;">${t.welcomeSub}</p><div class="overview-box"><div style="color:var(--violet); font-size:12px; font-weight:900; margin-bottom:4px;">✨ MULTI-DOMAIN COGNITIVE TRAINING</div>${OVERVIEWS[state.lang] || OVERVIEWS.en}</div><button class="btn-3d" onclick="sfxTap(); state.step='identity'; render();">${t.getStarted}</button><div style="height:10px;"></div><button class="btn-outline" onclick="sfxTap(); state.nickname=state.nickname||'Explorer'; state.age=24; state.iqLevel=2; state.xp=65; state.onboarded=true; render();">${t.haveAccount}</button></div>`;
+          root.innerHTML = `
+            <div style="text-align:center; padding-top:16px;">
+              <div class="hero-mascot-stage">
+                <img src="../assets/images/knowiq_hero_mascot.png" alt="KnowIQ? Brain Mascot" class="hero-mascot-img" />
+              </div>
+              <h1 style="color:var(--violet); margin:4px 0 8px;">KnowIQ?</h1>
+              <h2 style="margin:0 0 8px;">${t.welcomeTitle}</h2>
+              <p style="color:var(--muted); font-size:15.5px; font-weight:600; margin:0 0 24px;">${t.welcomeSub}</p>
+              <button class="btn-3d" onclick="sfxTap(); state.setupError=''; state.step='identity'; render();">${t.getStarted}</button>
+              <div style="height:10px;"></div>
+              <button class="btn-outline" onclick="sfxTap(); state.nickname=state.nickname||'Explorer'; state.gender=state.gender||'Female'; state.age=24; state.langPicked=true; state.countryPicked=true; state.iqLevel=2; state.xp=65; state.onboarded=true; render();">${t.haveAccount}</button>
+            </div>`;
         } else if (state.step === 'identity') {
           const genders = [{ id: 'Female', ic: '👩', sub: '3D Female Cartoon' }, { id: 'Male', ic: '👨', sub: '3D Male Cartoon' }, { id: 'Other', ic: '✨', sub: 'Custom Look' }];
-          root.innerHTML = `<div class="progress-track" style="margin-bottom:18px;"><div class="progress-fill" style="width:33%"></div></div><h2>Welcome! What is your name?</h2><p style="color:var(--muted);">Enter your name and gender to personalize your 3D KnowIQ? character.</p><div class="card"><label style="font-size:13px; font-weight:800; display:block; margin-bottom:6px;">Your Name</label><input id="onbName" class="input-box" value="${state.nickname}" placeholder="e.g. Aarav / Priya" oninput="state.nickname=this.value;" /></div><div style="font-weight:800; margin:12px 0 8px;">Gender</div>${genders.map(g => `<button class="opt-tile ${state.gender===g.id?'selected':''}" onclick="sfxTap(); state.gender='${g.id}'; state.avatar.gender='${g.id==='Male'?'male':'female'}'; render();"><span class="opt-badge" style="font-size:18px;">${g.ic}</span><span><strong>${g.id}</strong><div style="font-size:12px; color:var(--muted);">${g.sub}</div></span></button>`).join('')}<div style="height:10px;"></div><button class="btn-3d" onclick="sfxTap(); if(!state.nickname.trim()) state.nickname='Explorer'; state.step='setup'; render();">${t.cont}</button>`;
+          root.innerHTML = `
+            <div class="step-topbar">
+              <button class="pill" onclick="sfxTap(); state.setupError=''; state.step='welcome'; render();">←</button>
+              <div class="progress-track" style="flex:1;"><div class="progress-fill" style="width:25%"></div></div>
+              <span class="step-badge">1 / 4</span>
+            </div>
+            <div style="text-align:center; margin-bottom:14px;">
+              <img src="../assets/images/knowiq_hero_mascot.png" alt="KnowIQ? Mascot" style="width:82px; height:82px; border-radius:999px; object-fit:contain;" />
+              <h2 style="margin:6px 0 4px;">${t.whoAreYou}</h2>
+              <p style="color:var(--muted); margin:0;">${t.whoSub}</p>
+            </div>
+            <div class="card"><label style="font-size:13px; font-weight:800; display:block; margin-bottom:6px;">${t.yourName}</label><input id="onbName" class="input-box" value="${state.nickname}" placeholder="e.g. Aarav / Priya" oninput="state.nickname=this.value; state.setupError='';" /></div>
+            <div style="font-weight:800; margin:12px 0 8px;">${t.genderLbl}</div>
+            ${genders.map(g => `<button class="opt-tile ${state.gender===g.id?'selected':''}" onclick="sfxTap(); state.gender='${g.id}'; state.avatar.gender='${g.id==='Male'?'male':'female'}'; state.setupError=''; render();"><span class="opt-badge" style="font-size:18px;">${g.ic}</span><span><strong>${g.id}</strong><div style="font-size:12px; color:var(--muted);">${g.sub}</div></span></button>`).join('')}
+            ${state.setupError ? `<div class="validation-msg">${state.setupError}</div>` : ''}
+            <div style="height:10px;"></div>
+            <button class="btn-3d" onclick="sfxTap(); if(!state.nickname.trim() || !state.gender){ state.setupError='Please enter your name and select a gender to continue.'; render(); return; } state.setupError=''; state.step='setup'; render();">${t.cont}</button>`;
         } else if (state.step === 'setup') {
-          const modes = [[5,'Little 3–6'],[8,'Junior 7–9'],[11,'Explorer 10–12'],[15,'Teen 13–17'],[28,'Adult 18–49'],[58,'50+ Comfort']];
-          root.innerHTML = `<div class="progress-track" style="margin-bottom:18px;"><div class="progress-fill" style="width:66%"></div></div><h2>Age, Language &amp; Country</h2><p style="color:var(--muted);">Personalize your age, language, and country.</p><div class="card" style="text-align:center;"><div style="background:var(--subtle); border-radius:16px; padding:12px; margin-bottom:12px;"><div class="num-tab" style="font-size:38px; font-weight:900; color:${state.age?'var(--violet)':'var(--muted)'};">${state.age ?? '--'}</div></div><div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">${modes.map(([a,lbl]) => `<button class="lang-chip ${state.age===a?'active':''}" onclick="sfxTap(); state.age=${a}; render();">${lbl}</button>`).join('')}</div></div><div class="card"><label style="font-size:13px; font-weight:800; display:block; margin-bottom:6px;">Language = ${getLangDisplay(state.lang)}</label>${renderLangDropdown('setup')}<div style="height:12px;"></div><label style="font-size:13px; font-weight:800; display:block; margin-bottom:6px;">Country (${COUNTRIES.length} Countries)</label>${renderCountryDropdown('setup')}</div><button class="btn-3d" ${!state.age?'disabled':''} onclick="sfxTap(); state.step='calibrate'; render();">${t.cont}</button>`;
+          const validAge = state.age !== null && Number(state.age) >= 3 && Number(state.age) <= 99;
+          root.innerHTML = `
+            <div class="step-topbar">
+              <button class="pill" onclick="sfxTap(); state.setupError=''; state.step='identity'; render();">←</button>
+              <div class="progress-track" style="flex:1;"><div class="progress-fill" style="width:50%"></div></div>
+              <span class="step-badge">2 / 4</span>
+            </div>
+            <h2 style="margin:0 0 4px;">${t.ageLangTitle}</h2>
+            <p style="color:var(--muted); margin:0 0 14px;">${t.ageLangSub}</p>
+            <div class="card">
+              <label style="font-size:13.5px; font-weight:800; display:block; margin-bottom:10px;">${t.ageRange}</label>
+              <div class="age-stepper-row" style="border-color:${validAge?'var(--violet)':'var(--border)'};">
+                <button type="button" class="age-step-btn" onclick="sfxTap(); const cur=state.age||18; state.age=Math.max(3, cur-1); state.setupError=''; render();">−</button>
+                <input id="ageInput" type="number" min="3" max="99" class="age-num-input num-tab" value="${state.age ?? ''}" placeholder="--" oninput="const v=parseInt(this.value,10); state.age=(v>=3&&v<=99)?v:null; state.setupError='';" />
+                <button type="button" class="age-step-btn" onclick="sfxTap(); const cur=state.age||17; state.age=Math.min(99, cur+1); state.setupError=''; render();">+</button>
+              </div>
+            </div>
+            <div class="card">
+              <label style="font-size:13.5px; font-weight:800; display:block; margin-bottom:8px;">${t.langLbl}</label>
+              ${renderLangDropdown('setup')}
+              <div style="height:14px;"></div>
+              <label style="font-size:13.5px; font-weight:800; display:block; margin-bottom:8px;">${t.countryLbl}</label>
+              ${renderCountryDropdown('setup')}
+            </div>
+            <div style="text-align:center; font-weight:900; font-size:15.5px; color:var(--violet); margin:8px 0 6px;">✨ ${t.dailyHook || 'Level Up Daily!'}</div>
+            ${state.setupError ? `<div class="validation-msg">${state.setupError}</div>` : ''}
+            <div style="height:6px;"></div>
+            <button class="btn-3d" onclick="sfxTap(); const okAge=state.age!==null&&Number(state.age)>=3&&Number(state.age)<=99; if(!okAge || !state.langPicked || !state.countryPicked){ const miss=[]; if(!okAge) miss.push('Age (3–99)'); if(!state.langPicked) miss.push('Language'); if(!state.countryPicked) miss.push('Country'); state.setupError='Please fill '+miss.join(', ')+' to continue.'; render(); return; } state.setupError=''; state.step='goal'; render();">${t.cont}</button>`;
+        } else if (state.step === 'goal') {
+          const timeOpts = [
+            { id: '1-3', ic: '⚡', title: '1–3 minutes per day', sub: 'Quick brain sparks that turn spare seconds into smart daily wins!' },
+            { id: '3-9', ic: '🔥', title: '3–9 minutes per day', sub: 'The sweet spot — sharper memory, focus, and logic every single week!' },
+            { id: '10-30', ic: '🚀', title: '10–30 minutes per day', sub: 'Deep genius mode — unlock fast IQ breakthroughs and mastery streaks!' },
+          ];
+          root.innerHTML = `
+            <div class="step-topbar">
+              <button class="pill" onclick="sfxTap(); state.setupError=''; state.step='setup'; render();">←</button>
+              <div class="progress-track" style="flex:1;"><div class="progress-fill" style="width:75%"></div></div>
+              <span class="step-badge">3 / 4</span>
+            </div>
+            <div style="text-align:center; margin-bottom:14px;">
+              <img src="../assets/images/knowiq_hero_mascot.png" alt="KnowIQ? Mascot" style="width:82px; height:82px; border-radius:999px; object-fit:contain;" />
+              <h2 style="margin:6px 0 4px;">${t.goalTitle}</h2>
+              <p style="color:var(--muted); margin:0;">${t.goalSub}</p>
+            </div>
+            ${timeOpts.map(o => `<button class="opt-tile ${state.dailyGoal===o.id?'selected':''}" onclick="sfxTap(); state.dailyGoal='${o.id}'; state.setupError=''; render();"><span class="opt-badge" style="font-size:18px;">${o.ic}</span><span><strong>${o.title}</strong><div style="font-size:12.5px; color:var(--muted); margin-top:2px;">${o.sub}</div></span></button>`).join('')}
+            <button class="opt-tile ${state.remindersOn?'selected':''}" style="margin-top:4px;" onclick="sfxTap(); state.remindersOn=!state.remindersOn; state.widgetPinned=state.remindersOn; render();">
+              <span class="opt-badge" style="font-size:18px;">🔔</span>
+              <span style="flex:1;"><strong>${t.goalAlertLabel}</strong><div style="font-size:12px; color:var(--muted); margin-top:2px;">${t.goalAlertSub}</div></span>
+              <span class="pill">${state.remindersOn ? 'ON ✓' : 'OFF'}</span>
+            </button>
+            ${state.setupError ? `<div class="validation-msg">${state.setupError}</div>` : ''}
+            <div style="height:10px;"></div>
+            <button class="btn-3d" onclick="sfxTap(); if(!state.dailyGoal){ state.setupError='Please select one daily time option to continue.'; render(); return; } state.setupError=''; state.step='calibrate'; render();">${t.cont}</button>`;
         } else {
-          root.innerHTML = `<div class="progress-track" style="margin-bottom:18px;"><div class="progress-fill" style="width:92%"></div></div><div style="text-align:center;"><div class="showcase-3d" style="margin-bottom:14px;"><img src="../assets/images/trophy_3d_cup.png" alt="3D Calibration" class="art-3d" /></div><h2>Find Your Starting IQ Level</h2><p style="color:var(--muted);">Calibrates across <strong>Patterns, Logic, 3D Spatial, Verbal, Memory, Speed &amp; Sound</strong> — never math-only.</p></div><div class="card" style="display:flex; flex-wrap:wrap; gap:7px; justify-content:center;">${t.fields.map(fn => `<span class="pill" style="cursor:default;">✨ ${fn}</span>`).join('')}</div><button class="btn-3d btn-lime" onclick="startCalibrationQuiz()">FIND MY IQ LEVEL</button><div style="height:10px;"></div><button class="btn-outline" onclick="sfxTap(); state.iqLevel=1; state.xp=40; state.onboarded=true; render();">Enter Dashboard Directly</button>`;
+          root.innerHTML = `
+            <div class="step-topbar">
+              <button class="pill" onclick="sfxTap(); state.setupError=''; state.step='goal'; render();">←</button>
+              <div class="progress-track" style="flex:1;"><div class="progress-fill" style="width:100%"></div></div>
+              <span class="step-badge">4 / 4</span>
+            </div>
+            <div style="text-align:center;"><div class="hero-mascot-stage" style="width:128px; height:128px;"><img src="../assets/images/trophy_3d_cup.png" alt="3D Calibration" style="width:108px; height:108px; border-radius:26px;" /></div><h2>${t.findIqTitle}</h2><p style="color:var(--muted);">${t.findIqSub}</p></div>
+            <div class="card" style="display:flex; flex-wrap:wrap; gap:7px; justify-content:center;">${t.fields.map(fn => `<span class="pill" style="cursor:default;">✨ ${fn}</span>`).join('')}</div>
+            <button class="btn-3d btn-lime" onclick="startCalibrationQuiz()">${t.findIqBtn}</button><div style="height:10px;"></div><button class="btn-outline" onclick="sfxTap(); state.iqLevel=1; state.xp=40; state.onboarded=true; render();">${t.enterDash}</button>`;
         }
+        return;
+      }
+
+      if (state.subView === 'notifications') {
+        const mood = STREAK_MOODS[(state.widgetMoodIdx || 0) % STREAK_MOODS.length];
+        const alerts = getPlayfulNotifications(state.lang, state.streak, state.activeUnit);
+        const startShift = (state.notifIdx || 0) % alerts.length;
+        const rotatedAlerts = [...alerts.slice(startShift), ...alerts.slice(0, startShift)];
+        root.innerHTML = `
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+            <button class="pill" onclick="closeSubView()">←</button>
+            <div>
+              <h2 style="margin:0;">${t.alertsTitle}</h2>
+              <div style="font-size:12.5px; color:var(--muted);">${t.alertsSub}</div>
+            </div>
+          </div>
+          <div class="streak-widget-card reveal">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <button class="widget-emoji-btn" onclick="sfxTap(); state.widgetMoodIdx=((state.widgetMoodIdx||0)+1)%STREAK_MOODS.length; render();">${mood.emoji}</button>
+              <div style="flex:1; min-width:0;">
+                <div style="font-size:10.5px; font-weight:900; color:var(--lime); letter-spacing:0.8px;">${t.widgetTitle} · ${mood.mood.toUpperCase()}</div>
+                <div style="font-size:20px; font-weight:900;">${state.streak}🔥 · ${state.xp} XP</div>
+                <div style="font-size:12px; opacity:0.88;">${t.widgetTapHint}</div>
+              </div>
+            </div>
+            <div style="font-size:13px; margin:10px 0 12px; opacity:0.95;">${mood.line}</div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn-3d btn-lime" style="padding:10px 14px; font-size:13px;" onclick="sfxTap(); state.widgetPinned=!state.widgetPinned; render();">${state.widgetPinned ? t.widgetPinned : t.pinWidget}</button>
+              <button class="pill" style="background:rgba(255,255,255,0.16); color:#fff; border-color:rgba(255,255,255,0.35);" onclick="sfxTap(); state.notifIdx=((state.notifIdx||0)+1)%getPlayfulNotifications(state.lang,state.streak,state.activeUnit).length; render();">${t.nextAlertsBtn}</button>
+            </div>
+          </div>
+          ${rotatedAlerts.map((a, ai) => `
+            <div class="card reveal" style="display:flex; align-items:flex-start; gap:12px; border-color:${ai===0?'var(--violet)':'var(--border)'};">
+              <div class="opt-badge" style="width:42px; height:42px; font-size:20px; border-radius:14px;">${a.emoji}</div>
+              <div style="flex:1;">
+                <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:4px;">
+                  <span class="pill" style="padding:2px 8px; font-size:11px;">${a.tag}</span>
+                  <span style="font-size:11.5px; color:var(--muted); font-weight:700;">${a.time}</span>
+                </div>
+                <div style="font-weight:900; font-size:14.5px; margin-bottom:2px;">${a.title}</div>
+                <div style="font-size:13px; color:var(--muted);">${a.body}</div>
+              </div>
+            </div>`).join('')}`;
+        setTimeout(setupScrollReveal, 20);
         return;
       }
 
       // Avatar Studio
       if (state.subView === 'avatar') {
-        const av = state.avatar, styles = av.gender === 'male' ? ['Quiff','Spiky','Part','Curly'] : ['Wavy','Ponytail','Bob','Twin Buns'];
-        root.innerHTML = `<div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;"><button class="pill" onclick="closeSubView()">← Back</button><h2 style="margin:0;">${t.avatarTitle}</h2></div><div class="card" style="text-align:center;"><div style="display:flex; justify-content:center; margin-bottom:12px;">${renderAvatarSvg(104)}</div><input class="input-box" style="margin-bottom:12px; text-align:center;" value="${state.nickname || 'Explorer'}" onchange="state.nickname=this.value; saveState();" /><div style="display:flex; gap:8px; justify-content:center; margin-bottom:12px;"><button class="lang-chip ${av.gender==='female'?'active':''}" onclick="sfxTap(); state.avatar.usePhoto=false; state.avatar.gender='female'; render();">👩 Female Cartoon</button><button class="lang-chip ${av.gender==='male'?'active':''}" onclick="sfxTap(); state.avatar.usePhoto=false; state.avatar.gender='male'; render();">👨 Male Cartoon</button></div><div style="display:flex; flex-wrap:wrap; gap:7px; justify-content:center; margin-bottom:12px;">${styles.map((st, idx) => `<button class="lang-chip ${av.hairStyle===idx && !av.usePhoto?'active':''}" onclick="sfxTap(); state.avatar.usePhoto=false; state.avatar.hairStyle=${idx}; render();">${st}</button>`).join('')}</div><div style="display:flex; flex-wrap:wrap; gap:7px; justify-content:center; margin-bottom:14px;"><button class="lang-chip" onclick="sfxTap(); state.avatar.usePhoto=false; state.avatar.glasses=!state.avatar.glasses; render();">👓 Glasses: ${av.glasses?'On':'Off'}</button><button class="lang-chip" onclick="sfxTap(); state.avatar.usePhoto=false; state.avatar.hair=(state.avatar.hair+1)%5; render();">💇 Hair Color</button><button class="lang-chip" onclick="sfxTap(); state.avatar.usePhoto=false; state.avatar.skin=(state.avatar.skin+1)%5; render();">🎨 Skin Tone</button><button class="lang-chip" onclick="sfxTap(); state.avatar.usePhoto=false; state.avatar.outfit=(state.avatar.outfit+1)%5; render();">👕 Outfit</button></div><label class="btn-outline" style="width:auto; display:inline-block; padding:10px 16px; cursor:pointer;">📸 Upload Photo → Auto Cartoon<input type="file" accept="image/*" style="display:none;" onchange="handlePhotoUpload(this)" /></label></div><button class="btn-3d" onclick="closeSubView()">Save Look</button>`;
+        const av = state.avatar;
+        const isMale = av.gender === 'male';
+        const hairs = isMale ? MALE_HAIRS : FEM_HAIRS;
+        const presets = isMale ? MALE_PRESETS : FEM_PRESETS;
+        const studioMode = av.studioMode || 'presets';
+        const cTab = av.customTab || 'hair';
+        const curFrame = av.frame || 0;
+        const cats = [
+          ['hair','💇 Hair'],['skin','🎨 Skin & Ears'],['eyes','👀 Eyes & Mood'],
+          ['outfit','👕 Outfit'],['glasses','👓 Glasses'],['beard','🧔 Beard'],
+          ['hat','🎧 Headgear'],['bg','✨ Backdrop']
+        ];
+        let customHtml = '';
+        if (cTab === 'hair') {
+          customHtml = `
+            <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:6px;">HAIRSTYLE (8)</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:12px;">
+              ${hairs.map((st, idx) => `<button class="lang-chip ${(av.hairStyle||0)===idx?'active':''}" onclick="sfxTap(); state.avatar.hairStyle=${idx}; state.avatar.presetId=''; render();">${st}</button>`).join('')}
+            </div>
+            <div style="font-size:12px; font-weight:800; color:var(--muted);">HAIR COLOR</div>
+            <div class="swatch-row">${AV_HAIRS.map((h, i) => `<button class="swatch-dot ${(av.hair||0)===i?'selected':''}" style="background:${h.base};" onclick="sfxTap(); state.avatar.hair=${i}; state.avatar.presetId=''; render();"></button>`).join('')}</div>`;
+        } else if (cTab === 'skin') {
+          customHtml = `
+            <div style="font-size:12px; font-weight:800; color:var(--muted);">SKIN TONE (8)</div>
+            <div class="swatch-row">${AV_SKINS.map((s, i) => `<button class="swatch-dot ${(av.skin??1)===i?'selected':''}" style="background:${s.base};" onclick="sfxTap(); state.avatar.skin=${i}; state.avatar.presetId=''; render();"></button>`).join('')}</div>
+            <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:6px;">EARRINGS</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center;">
+              ${EARRING_STYLES.map((er, idx) => `<button class="lang-chip ${(av.earringStyle||0)===idx?'active':''}" onclick="sfxTap(); state.avatar.earringStyle=${idx}; state.avatar.presetId=''; render();">${er}</button>`).join('')}
+            </div>`;
+        } else if (cTab === 'eyes') {
+          customHtml = `
+            <div style="font-size:12px; font-weight:800; color:var(--muted);">EYE IRIS COLOR</div>
+            <div class="swatch-row">${AV_EYES.map((e, i) => `<button class="swatch-dot ${(av.eyeColor||0)===i?'selected':''}" style="background:${e};" onclick="sfxTap(); state.avatar.eyeColor=${i}; state.avatar.presetId=''; render();"></button>`).join('')}</div>
+            <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:6px;">EXPRESSION</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center;">
+              ${EXPRESSIONS.map((ex, idx) => `<button class="lang-chip ${(av.exp||0)===idx?'active':''}" onclick="sfxTap(); state.avatar.exp=${idx}; state.avatar.presetId=''; render();">${ex}</button>`).join('')}
+            </div>`;
+        } else if (cTab === 'outfit') {
+          customHtml = `
+            <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:6px;">OUTFIT STYLE (6)</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:12px;">
+              ${OUTFIT_STYLES.map((os, idx) => `<button class="lang-chip ${(av.outfitStyle||0)===idx?'active':''}" onclick="sfxTap(); state.avatar.outfitStyle=${idx}; state.avatar.presetId=''; render();">${os}</button>`).join('')}
+            </div>
+            <div style="font-size:12px; font-weight:800; color:var(--muted);">OUTFIT COLOR</div>
+            <div class="swatch-row">${AV_OUTFITS.map((o, i) => `<button class="swatch-dot ${(av.outfit||0)===i?'selected':''}" style="background:${o.base};" onclick="sfxTap(); state.avatar.outfit=${i}; state.avatar.presetId=''; render();"></button>`).join('')}</div>`;
+        } else if (cTab === 'glasses') {
+          const curGs = av.glasses ? ((av.glassesStyle || 1) % 5 || 1) : 0;
+          customHtml = `
+            <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:8px;">EYEWEAR STYLE</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center;">
+              ${GLASSES_STYLES.map((g, idx) => `<button class="lang-chip ${curGs===idx?'active':''}" onclick="sfxTap(); state.avatar.glasses=${idx>0}; state.avatar.glassesStyle=${idx}; state.avatar.presetId=''; render();">${g}</button>`).join('')}
+            </div>`;
+        } else if (cTab === 'beard') {
+          customHtml = `
+            <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:8px;">FACIAL HAIR</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center;">
+              ${BEARD_STYLES.map((b, idx) => `<button class="lang-chip ${(av.beardStyle||0)===idx?'active':''}" onclick="sfxTap(); state.avatar.beardStyle=${idx}; state.avatar.presetId=''; render();">${b}</button>`).join('')}
+            </div>`;
+        } else if (cTab === 'hat') {
+          customHtml = `
+            <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:8px;">HEADGEAR &amp; AUDIO GEAR</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center;">
+              ${HAT_STYLES.map((h, idx) => `<button class="lang-chip ${(av.hatStyle||0)===idx?'active':''}" onclick="sfxTap(); state.avatar.hatStyle=${idx}; state.avatar.presetId=''; render();">${h}</button>`).join('')}
+            </div>`;
+        } else {
+          customHtml = `
+            <div style="font-size:12px; font-weight:800; color:var(--muted);">STUDIO BACKDROP GLOW</div>
+            <div class="swatch-row">${AV_BGS.map((b, i) => `<button class="swatch-dot ${(av.bg||0)===i?'selected':''}" style="background:${b};" onclick="sfxTap(); state.avatar.bg=${i}; state.avatar.presetId=''; render();"></button>`).join('')}</div>`;
+        }
+
+        root.innerHTML = `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <button class="pill" onclick="closeSubView()">← Back</button>
+              <h2 style="margin:0;">${t.avatarTitle}</h2>
+            </div>
+            <button class="pill xp-pill" onclick="randomizeAvatar()">🎲 Randomize</button>
+          </div>
+          <div style="text-align:center; margin-bottom:14px;">
+            <input id="avatarUploadInput" type="file" accept="image/*" style="display:none;" onchange="handlePhotoUpload(this)" />
+            <div style="display:inline-flex; flex-direction:column; align-items:center; cursor:pointer;" onclick="document.getElementById('avatarUploadInput').click()">
+              ${renderAvatarSvg(134, true)}
+              <span style="font-size:12px; font-weight:800; color:var(--violet); margin-top:6px;">Tap portrait or camera to upload photo</span>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:12px;">
+            <button class="lang-chip ${!av.usePhoto?'active':''}" onclick="sfxTap(); state.avatar.usePhoto=false; render();">✨ 3D Cartoon Studio</button>
+            <button class="lang-chip ${av.usePhoto?'active':''}" onclick="sfxTap(); state.avatar.usePhoto=true; render();">📷 Photo Identity</button>
+          </div>
+          <div class="card">
+            <label style="font-size:13px; font-weight:800; display:block; margin-bottom:6px;">Display Name</label>
+            <input class="input-box" value="${state.nickname || 'Explorer'}" onchange="state.nickname=this.value; saveState(); render();" />
+          </div>
+          ${!av.usePhoto ? `
+            <div class="card">
+              <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:10px;">
+                <button class="lang-chip ${av.gender==='female'?'active':''}" onclick="sfxTap(); state.avatar.gender='female'; state.avatar.beardStyle=0; render();">👩 Female (28)</button>
+                <button class="lang-chip ${av.gender==='male'?'active':''}" onclick="sfxTap(); state.avatar.gender='male'; render();">👨 Male (28)</button>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:12px;">
+                <button class="lang-chip ${studioMode==='presets'?'active':''}" onclick="sfxTap(); state.avatar.studioMode='presets'; render();">🌟 28 Studio Presets</button>
+                <button class="lang-chip ${studioMode==='custom'?'active':''}" onclick="sfxTap(); state.avatar.studioMode='custom'; render();">🎨 Build Your Own</button>
+              </div>
+              ${studioMode === 'presets' ? `
+                <div style="font-size:12px; color:var(--muted); text-align:center; font-weight:700;">Pick any ${isMale?'Male':'Female'} character below or customize every detail</div>
+                <div class="preset-grid">
+                  ${presets.map((p, idx) => `
+                    <button type="button" class="preset-card ${av.presetId===p.id?'selected':''}" onclick="applyAvatarPreset('${p.gender}', ${idx})">
+                      ${renderCartoonPortraitSvg(p, 56)}
+                      <div style="font-size:12px; font-weight:900; line-height:1.15;">${p.name}</div>
+                      <div style="font-size:10px; color:var(--muted); font-weight:700;">${p.role}</div>
+                    </button>`).join('')}
+                </div>
+                <div style="margin-top:12px; text-align:center;">
+                  <button class="btn-outline" onclick="sfxTap(); state.avatar.studioMode='custom'; render();">🎨 Fine-Tune Selected Cartoon →</button>
+                </div>
+              ` : `
+                <div class="h-scroll" style="margin-bottom:12px;">
+                  ${cats.map(([cid, clbl]) => `<button class="lang-chip ${cTab===cid?'active':''}" onclick="sfxTap(); state.avatar.customTab='${cid}'; render();">${clbl}</button>`).join('')}
+                </div>
+                <div style="text-align:center;">${customHtml}</div>
+              `}
+            </div>` : ''}
+          <div class="card">
+            <div style="font-weight:900; margin-bottom:10px;">Select Color-Graded Frame</div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              ${AVATAR_FRAMES.map((fr, fi) => `
+                <button class="lang-chip ${curFrame===fi?'active':''}" style="display:inline-flex; align-items:center; gap:7px;" onclick="sfxTap(); state.avatar.frame=${fi}; render();">
+                  <span style="width:16px; height:16px; border-radius:999px; background:linear-gradient(135deg, ${fr.colors.join(',')}); display:inline-block;"></span>
+                  <span>${fr.name}</span>
+                </button>`).join('')}
+            </div>
+            ${av.usePhoto && av.cartoonDataUrl ? `
+              <div style="margin-top:12px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                <button class="lang-chip ${av.filterCartoon!==false?'active':''}" onclick="sfxTap(); state.avatar.filterCartoon=${av.filterCartoon===false?'true':'false'}; render();">🎨 Cartoon Filter: ${av.filterCartoon!==false?'On':'Off'}</button>
+                <button class="lang-chip" style="color:var(--rose-ink);" onclick="sfxTap(); state.avatar.cartoonDataUrl=''; state.avatar.rawPhotoDataUrl=''; render();">Remove Photo</button>
+              </div>` : ''}
+          </div>
+          <button class="btn-3d" onclick="closeSubView()">Save Identity</button>`;
         return;
       }
 
       if (state.subView === 'help') {
-        root.innerHTML = `<div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;"><button class="pill" onclick="closeSubView()">← Back</button><h2 style="margin:0;">${t.helpTitle}</h2></div><div class="card"><div style="font-weight:900; margin-bottom:8px;">💬 Ask Any Question About Chapters, Sound Suite or IQ</div><textarea id="helpMsg" rows="3" class="input-box" placeholder="Ask any question..."></textarea><div style="height:10px;"></div><button class="btn-3d" onclick="const v=document.getElementById('helpMsg').value.trim(); if(v){ state.questionsAsked.unshift({q:v, a:'Saved! Every task adapts across all 9 domains including the Sound IQ Suite.'}); document.getElementById('helpMsg').value=''; sfxCorrect(); render(); }">Ask Question</button>${(state.questionsAsked||[]).map(item => `<div style="margin-top:12px; padding:10px; border-radius:12px; background:var(--violet-soft);"><strong>Q: ${item.q}</strong><div style="font-size:13px; color:var(--muted); margin-top:4px;">${item.a}</div></div>`).join('')}</div>`;
+        const leftCoach = coachRemaining24h();
+        const unlockTxt = nextCoachSlotText();
+        const name = (state.nickname || 'Explorer').trim() || 'Explorer';
+        if (!Array.isArray(state.coachThread) || state.coachThread.length === 0) {
+          state.coachThread = [{
+            isUser: false,
+            text: `Hey ${name}! I'm <strong>Nova</strong>, your AI Brain Coach 🧠<br>You have <strong>3 questions every 24 hours</strong> — ask me anything, paste a tricky math/pattern puzzle, or tap a topic below!`,
+            time: formatChatTime()
+          }];
+        }
+        const quickPrompts = ['Hi Nova!', 'Solve 14 × 6 − 12', '2, 6, 12, 20, ?', 'Memory tricks', 'How is my IQ score?', 'Why did I miss that?'];
+        root.innerHTML = `
+          <div class="coach-shell">
+            <div class="coach-header">
+              <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                <button class="pill" onclick="closeSubView()">←</button>
+                <div class="coach-avatar-wrap">
+                  <img src="../assets/images/knowiq_hero_mascot.png" alt="Nova Coach" class="coach-avatar-img" />
+                  <span class="online-dot"></span>
+                </div>
+                <div style="min-width:0;">
+                  <div style="font-weight:900; font-size:15.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Nova · AI Brain Coach</div>
+                  <div style="font-size:11.5px; font-weight:800; color:${coachTyping ? 'var(--violet)' : '#10B981'};">${coachTyping ? 'typing...' : '● Online · Cognitive Mentor'}</div>
+                </div>
+              </div>
+              <span class="pill num-tab" style="${leftCoach===0?'color:var(--rose-ink); border-color:var(--rose-ink);':'color:var(--violet);'}">${leftCoach}/3 Today</span>
+            </div>
+            <div class="coach-thread" id="coachThread">
+              ${state.coachThread.map(m => `
+                <div class="msg-row ${m.isUser ? 'user' : 'bot'}">
+                  ${!m.isUser ? `<img src="../assets/images/knowiq_hero_mascot.png" alt="Nova" style="width:26px; height:26px; border-radius:999px; object-fit:contain; flex-shrink:0;" />` : ''}
+                  <div class="msg-bubble ${m.isUser ? 'user' : 'bot'}">
+                    <div>${m.text}</div>
+                    <div class="msg-meta"><span>${m.time || ''}</span>${m.isUser ? '<span style="color:var(--lime);">✓✓</span>' : ''}</div>
+                  </div>
+                </div>
+              `).join('')}
+              ${coachTyping ? `
+                <div class="msg-row bot">
+                  <img src="../assets/images/knowiq_hero_mascot.png" alt="Nova" style="width:26px; height:26px; border-radius:999px; object-fit:contain; flex-shrink:0;" />
+                  <div class="msg-bubble bot"><div class="typing-dots"><span></span><span></span><span></span></div></div>
+                </div>` : ''}
+            </div>
+            ${leftCoach <= 0 ? `
+              <div class="card" style="margin-bottom:8px; padding:11px 14px; background:var(--rose-bg); color:var(--rose-ink); text-align:center; font-weight:800; font-size:13px;">
+                Daily 3/3 Coach questions used! Next question unlocks in ${unlockTxt || '24h'}.
+              </div>` : `
+              <div class="h-scroll" style="padding:6px 0 8px;">
+                ${quickPrompts.map(qp => `<button class="lang-chip" ${coachTyping?'disabled':''} onclick="sendCoachMessage('${qp.replace(/'/g,"\\'")}')">${qp}</button>`).join('')}
+              </div>`}
+            <div class="coach-composer">
+              <input id="coachInput" class="coach-input" ${leftCoach<=0||coachTyping?'disabled':''} placeholder="${leftCoach>0 ? `Message Nova (${leftCoach} left today)...` : 'Daily 3/3 limit reached'}" onkeydown="if(event.key==='Enter'){ sendCoachMessage(this.value); }" />
+              <button class="coach-send-btn" ${leftCoach<=0||coachTyping?'disabled':''} onclick="sendCoachMessage(document.getElementById('coachInput').value)">➤</button>
+            </div>
+          </div>`;
+        setTimeout(() => { const tr = document.getElementById('coachThread'); if (tr) tr.scrollTop = tr.scrollHeight; }, 10);
         return;
       }
 
@@ -1011,8 +2219,14 @@
       if (state.tab === 'home') {
         const left24h = testsRemaining24h();
         const unitName = ch.units[(state.activeUnit - 1) % 10];
-        const nextTaskNo = ((state.sessions % 10) + 1);
+        const subTheme = UNIT_SUBTHEMES[(state.activeUnit - 1) % 10];
+        const prog = getUnlockProgress();
+        const isChLocked = state.activeChapter > prog.unlockedCh;
+        const isUnLocked = state.activeChapter === prog.unlockedCh && state.activeUnit > prog.unlockedUn;
+        const isPreviewLocked = isChLocked || isUnLocked;
+        const nextTaskNo = isPreviewLocked ? 1 : ((state.sessions % 10) + 1);
         const props = SCENE_PROPS[ch.scene] || SCENE_PROPS.jungle;
+        const mood = STREAK_MOODS[(state.widgetMoodIdx || 0) % STREAK_MOODS.length];
 
         // Smooth mathematical sine-wave stepping stone coordinates + continuous SVG Bezier trail
         const stepOffsets = Array.from({length: 10}, (_, i) => Math.round(Math.sin(i * 0.88) * 62));
@@ -1022,23 +2236,38 @@
           const x1 = 160 + stepOffsets[i], y1 = 56 + i * stepY;
           const x2 = 160 + stepOffsets[i + 1], y2 = 56 + (i + 1) * stepY;
           const midY = (y1 + y2) / 2;
-          const doneSeg = state.sessions >= ((state.activeChapter - 1) * 100 + (state.activeUnit - 1) * 10 + i + 1);
+          const doneSeg = !isPreviewLocked && state.sessions >= ((state.activeChapter - 1) * 100 + (state.activeUnit - 1) * 10 + i + 1);
           trailSegments += `<path d="M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}" fill="none" stroke="${doneSeg ? 'var(--lime)' : ch.accent}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${doneSeg ? 'none' : '12 10'}" opacity="${doneSeg ? '0.92' : '0.35'}" />`;
         }
+
+        const stageActivities = [
+          { icon: '💬', label: 'Word Spark' },
+          { icon: '🧩', label: 'Matrix Link' },
+          { icon: '🧠', label: 'Memory Echo' },
+          { icon: '⚡', label: 'Flash Scan' },
+          { icon: '🏆', label: 'Silver Cup' },
+          { icon: '🧊', label: '3D Spin' },
+          { icon: '🔢', label: 'Number Rush' },
+          { icon: '🎧', label: 'Sound Wave' },
+          { icon: '⚖️', label: 'Logic Leap' },
+          { icon: '👑', label: 'Gold Crown' },
+        ];
 
         let pathHtml = `<div class="open-world-path"><svg class="path-svg-trail" viewBox="0 0 320 ${10 * stepY}">${trailSegments}</svg>`;
         for (let tIdx = 1; tIdx <= 10; tIdx++) {
           const i = tIdx - 1;
+          const act = stageActivities[i];
           const globalTask = (state.activeChapter - 1) * 100 + (state.activeUnit - 1) * 10 + tIdx;
           const isMega = tIdx === 5 || tIdx === 10;
-          const done = state.sessions >= globalTask;
-          const curr = !done && (state.sessions + 1 === globalTask || (state.sessions < 10 && i === state.sessions));
+          const done = !isPreviewLocked && state.sessions >= globalTask;
+          const curr = !isPreviewLocked && !done && (state.sessions + 1 === globalTask);
+          const lockedNode = isPreviewLocked || globalTask > (state.sessions + 1);
           const bg = done ? 'linear-gradient(180deg,#DCFF3C,#CEF818)' : (curr ? `linear-gradient(180deg,${ch.accent},${ch.accent})` : (isMega ? 'linear-gradient(180deg,#FFB72B,#FF9F43)' : 'var(--surface)'));
           const lip = done ? '#96BA08' : (curr ? '#1E0B5C' : (isMega ? '#C26100' : 'var(--border-strong)'));
           const fg = (done || isMega) ? '#1E0B5C' : (curr ? '#fff' : 'var(--text)');
-          const compName = isMega ? `${ch.cup} · Unit ${state.activeUnit}` : `${unitName} · Stage ${tIdx}`;
+          const compName = isMega ? `${ch.cup} · U${state.activeUnit}` : `${act.label} · U${state.activeUnit}`;
 
-          // Alternate floating themed vignette props at i=1, 4, 7 opposite the node curve
+          // Alternate floating themed vignette props at i=1, 4, 7 and KnowIQ? Hero Mascot companion at i=2, 6
           let propHtml = '';
           if (i === 1 || i === 4 || i === 7) {
             const pIdx = i === 1 ? 0 : (i === 4 ? 1 : 2);
@@ -1049,75 +2278,143 @@
                 <span style="font-size:28px; line-height:1;">${pIcon}</span>
                 <span style="font-size:10px; font-weight:800; margin-top:3px;">${pTitle}</span>
               </div>`;
+          } else if (i === 2 || i === 6) {
+            const onLeft = stepOffsets[i] >= 0;
+            const cheer = i === 2 ? `Go Unit ${state.activeUnit}!` : 'Almost 🏆!';
+            propHtml = `
+              <div class="era-vignette-prop" style="${onLeft ? 'left: 10px;' : 'right: 10px;'} width:84px; height:auto; padding:6px; border-radius:26px; background:radial-gradient(circle, rgba(92,17,237,0.18), rgba(255,255,255,0.28));">
+                <img src="../assets/images/knowiq_hero_mascot.png" alt="KnowIQ? Companion" style="width:58px; height:58px; border-radius:999px; object-fit:contain;" />
+                <span style="font-size:10px; font-weight:900; margin-top:2px; white-space:nowrap;">${cheer}</span>
+              </div>`;
           }
 
           pathHtml += `
             <div class="path-step-row" style="min-height:${stepY - 34}px;">
               ${propHtml}
               <div class="path-node-group" style="transform:translateX(${stepOffsets[i]}px);">
-                ${curr ? `<div class="start-bubble">START ${tIdx} · UNIT ${state.activeUnit}</div>` : ''}
-                <button class="path-node ${isMega?'mega':''} ${curr?'active-ring':''}" style="background:${bg}; color:${fg}; --node-lip:${lip};" onclick="startSession(${state.activeChapter}, ${state.activeUnit}, ${tIdx}, ${isMega}, '${compName.replace(/'/g,'')}')">${isMega ? '🏆' : (done ? '✓' : (curr ? '★' : tIdx))}</button>
-                <div class="node-pill-label">Start ${tIdx} · Unit ${state.activeUnit}</div>
+                ${curr ? `<div class="start-bubble">START ${tIdx} · ${act.label.toUpperCase()}</div>` : ''}
+                <div style="position:relative; display:inline-block;">
+                  <button class="path-node ${isMega?'mega':''} ${curr?'active-ring':''} ${lockedNode?'locked-node':''}" style="background:${bg}; color:${fg}; --node-lip:${lip};" onclick="startSession(${state.activeChapter}, ${state.activeUnit}, ${tIdx}, ${isMega}, '${compName.replace(/'/g,'')}')">${act.icon}</button>
+                  ${done ? `<span style="position:absolute; right:-4px; top:-4px; width:22px; height:22px; border-radius:999px; background:#10B981; color:#fff; border:2px solid #fff; font-size:12px; font-weight:900; display:flex; align-items:center; justify-content:center;">✓</span>` : (lockedNode ? `<span style="position:absolute; right:-4px; top:-4px; width:22px; height:22px; border-radius:999px; background:var(--surface); color:var(--text); border:2px solid var(--border-strong); font-size:11px; display:flex; align-items:center; justify-content:center;">🔒</span>` : '')}
+                </div>
+                <div class="node-pill-label" style="white-space:nowrap;">${tIdx} · ${act.label}</div>
               </div>
             </div>`;
         }
         pathHtml += `</div>`;
 
         root.innerHTML = `
-          <div class="status-strip reveal">
-            <span class="pill" style="padding:3px 10px 3px 4px;" onclick="openSubView('avatar')">${renderAvatarSvg(26)} <span>${flagEmoji(state.country)} ${state.nickname || 'Explorer'}</span></span>
+          <div class="status-strip reveal" style="gap:5px; margin-bottom:8px;">
+            <span class="pill" style="padding:3px 9px 3px 4px;" onclick="openSubView('avatar')">${renderAvatarSvg(24)} <span>${flagEmoji(state.country)} ${state.nickname || 'Explorer'}</span></span>
             <span class="pill xp-pill num-tab">⚡ ${state.xp} XP</span>
             <span class="pill num-tab">🔥 ${state.streak}d</span>
             <span class="pill num-tab" style="color:#E11D48;">❤️ ${state.hearts}/5</span>
             <span class="pill num-tab">🛡️ Lv.${state.iqLevel} · ${left24h}/3</span>
-            <button class="pill" onclick="toggleTheme()">${state.dark ? '☀️ White' : '🌙 Dark'}</button>
-            <button class="pill" onclick="openSubView('help')">💬 Ask</button>
-          </div>
-          <div class="h-scroll reveal">
-            ${CHAPTERS.map(c => `<button class="lang-chip ${c.idx===state.activeChapter?'active':''}" onclick="sfxTap(); state.activeChapter=${c.idx}; state.activeUnit=1; render();">${c.icon} Chapter ${c.idx}: ${c.title}</button>`).join('')}
+            <button class="pill" onclick="openSubView('notifications')" title="Notifications & Widget">🔔</button>
+            <button class="pill" onclick="toggleTheme()">${state.dark ? '☀️' : '🌙'}</button>
+            <button class="pill" onclick="openSubView('help')">💬</button>
           </div>
           <div class="unit-banner reveal">
-            <div>
-              <div style="font-size:11.5px; font-weight:900; opacity:0.9;">CHAPTER ${ch.idx}: ${ch.title.toUpperCase()}</div>
-              <div style="font-size:20px; font-weight:900;">Unit ${state.activeUnit}: ${unitName}</div>
-              <div style="font-size:12.5px; opacity:0.92;">${ch.era} · ${ch.cup}</div>
-            </div>
-            <span style="font-size:34px;">${ch.icon}</span>
-          </div>
-          <div class="hero-card reveal">
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
-              <div style="flex:1;">
-                <div style="font-size:12.5px; font-weight:800; color:var(--lime);">${ch.title} · Start ${nextTaskNo} with Unit ${state.activeUnit}</div>
-                <div style="font-size:22px; font-weight:900; margin:4px 0;">${unitName}</div>
-                <div style="font-size:13px; opacity:0.88; margin-bottom:14px;">Sharpen Logic, Memory, Speed &amp; Spatial · ${nextHeartText()}</div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer;" onclick="sfxTap(); chapterModalOpen=true; render();">
+              <div style="display:flex; align-items:center; gap:11px; min-width:0;">
+                <div style="position:relative; width:48px; height:48px; flex-shrink:0;">
+                  <div style="width:46px; height:46px; border-radius:999px; background:radial-gradient(circle, rgba(255,255,255,0.34), rgba(255,255,255,0.12)); border:1.5px solid rgba(255,255,255,0.45); display:flex; align-items:center; justify-content:center; animation:floatBob 3.2s ease-in-out infinite;">
+                    <img src="../assets/images/knowiq_hero_mascot.png" alt="KnowIQ?" style="width:40px; height:40px; border-radius:999px; object-fit:contain;" />
+                  </div>
+                  <span style="position:absolute; right:-2px; bottom:-2px; width:20px; height:20px; border-radius:999px; background:var(--chapter-accent); border:1.5px solid #fff; display:flex; align-items:center; justify-content:center; font-size:11px;">${ch.icon}</span>
+                </div>
+                <div style="min-width:0;">
+                  <div style="font-size:10.5px; font-weight:900; opacity:0.86; letter-spacing:0.6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">CHAPTER ${ch.idx}: ${ch.title.toUpperCase()}</div>
+                  <div style="font-size:17px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Unit ${state.activeUnit}: ${unitName}</div>
+                  <div style="font-size:11.5px; opacity:0.88; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">🎨 ${subTheme} · ${ch.era}</div>
+                </div>
               </div>
-              <img src="../assets/images/hero_3d_iq.png" alt="3D IQ" style="width:76px; height:76px; border-radius:18px; box-shadow:0 8px 18px rgba(0,0,0,0.35); flex-shrink:0;" />
+              <button type="button" class="switch-pill" onclick="event.stopPropagation(); sfxTap(); chapterModalOpen=true; render();">${t.switchChapter}</button>
             </div>
-            <button class="btn-3d btn-lime" onclick="startSession(${state.activeChapter}, ${state.activeUnit}, ${nextTaskNo}, false, '${ch.cup}')">${left24h > 0 && state.hearts > 0 ? `START ${nextTaskNo} · UNIT ${state.activeUnit}` : (state.hearts <= 0 ? 'REFILL HEARTS BELOW' : '24H LIMIT REACHED')}</button>
+            ${isPreviewLocked
+              ? `<button class="btn-3d btn-lime" style="padding:12px 16px; font-size:14.5px;" onclick="sfxTap(); state.activeChapter=${prog.unlockedCh}; state.activeUnit=${prog.unlockedUn}; state.lockToast=''; render();">🚀 ${t.goCurrent.toUpperCase()} (CH.${prog.unlockedCh} · U${prog.unlockedUn})</button>`
+              : `<button class="btn-3d btn-lime" style="padding:12px 16px; font-size:15px;" onclick="startSession(${state.activeChapter}, ${state.activeUnit}, ${prog.unlockedTaskInUnit}, false, '${ch.cup}')">${left24h > 0 && state.hearts > 0 ? `START ${prog.unlockedTaskInUnit} · UNIT ${state.activeUnit}` : (state.hearts <= 0 ? 'REFILL HEARTS BELOW' : '24H LIMIT REACHED')}</button>`
+            }
+          </div>
+          ${isPreviewLocked ? `
+            <div class="preview-lock-banner reveal">
+              <div style="min-width:0;">
+                <div style="font-weight:900; font-size:14px; color:var(--violet);">🔒 ${t.themePreview} · ${subTheme}</div>
+                <div style="font-size:12px; color:var(--muted);">${t.themePreviewSub}</div>
+              </div>
+              <button class="pill xp-pill" onclick="sfxTap(); state.activeChapter=${prog.unlockedCh}; state.activeUnit=${prog.unlockedUn}; state.lockToast=''; render();">${t.goCurrent}</button>
+            </div>` : ''}
+          ${state.lockToast ? `
+            <div class="card reveal" style="background:var(--rose-bg); color:var(--rose-ink); padding:11px 14px; font-weight:800; font-size:13px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span>${state.lockToast}</span>
+              <button class="pill" style="padding:3px 9px;" onclick="state.lockToast=''; render();">✕</button>
+            </div>` : ''}
+          <div class="reveal">${pathHtml}</div>
+          <div class="streak-widget-card reveal">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <button class="widget-emoji-btn" onclick="sfxTap(); state.widgetMoodIdx=((state.widgetMoodIdx||0)+1)%STREAK_MOODS.length; render();">${mood.emoji}</button>
+              <div style="flex:1; min-width:0;">
+                <div style="font-size:10.5px; font-weight:900; color:var(--lime); letter-spacing:0.8px;">${t.widgetTitle} · ${mood.mood.toUpperCase()}</div>
+                <div style="font-size:18px; font-weight:900;">${state.streak}🔥 · ${state.xp} XP</div>
+                <div style="font-size:12px; opacity:0.9;">${mood.line}</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+              <button class="pill xp-pill" onclick="sfxTap(); state.widgetPinned=!state.widgetPinned; render();">${state.widgetPinned ? t.widgetPinned : t.pinWidget}</button>
+              <button class="pill" style="background:rgba(255,255,255,0.16); color:#fff; border-color:rgba(255,255,255,0.35);" onclick="openSubView('notifications')">🔔 ${t.alertsTitle}</button>
+            </div>
           </div>
           <div class="card reveal" style="display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer;" onclick="startSoundTest()">
             <div style="display:flex; align-items:center; gap:12px;">
               <div class="cube-3d" style="width:48px; height:48px; font-size:22px;">🎧</div>
               <div>
-                <div style="font-weight:900; font-size:16px;">Acoustic &amp; Sound IQ Suite</div>
-                <div style="font-size:12.5px; color:var(--muted);">Harmonic pitch contour, cadence &amp; echo discrimination</div>
+                <div style="font-weight:900; font-size:16px;">${t.soundSuite}</div>
+                <div style="font-size:12.5px; color:var(--muted);">${t.soundSuiteSub}</div>
               </div>
             </div>
-            <span class="pill xp-pill">Play ▶</span>
+            <span class="pill xp-pill">${t.playBtn}</span>
           </div>
-          <div class="h-scroll reveal">
-            ${ch.units.map((u, ui) => `<button class="lang-chip ${ui+1===state.activeUnit?'active':''}" onclick="sfxTap(); state.activeUnit=${ui+1}; render();">Unit ${ui+1}: ${u}</button>`).join('')}
-          </div>
-          <div class="reveal">${pathHtml}</div>
           <div class="card reveal">
             <div style="display:flex; justify-content:space-between; font-weight:800; margin-bottom:6px;">
-              <span>❤️ Hearts &amp; 24h Tests</span><span class="num-tab" style="color:var(--violet);">${left24h}/3 tests available</span>
+              <span>❤️ ${t.heartsTitle}</span><span class="num-tab" style="color:var(--violet);">${left24h}/3</span>
             </div>
             <div style="font-size:13.5px; color:var(--muted); margin-bottom:10px;">
-              ${'❤️'.repeat(state.hearts)}${'🤍'.repeat(5 - state.hearts)} · ⚡ ${state.xp} XP · 🔥 ${state.streak}d · ${nextHeartText()}
+              ${'❤️'.repeat(state.hearts)}${'🤍'.repeat(5 - state.hearts)} · ⚡ ${state.xp} XP · ${state.streak}🔥 · ${nextHeartText()}
             </div>
             ${state.hearts < 5 ? `<button class="btn-outline" onclick="refillOneHeartViaAd()">❤️ Refill +1 Heart</button>` : ''}
-          </div>`;
+          </div>
+          ${chapterModalOpen ? `
+            <div class="feedback-overlay" onclick="if(event.target===this){ chapterModalOpen=false; render(); }">
+              <div class="feedback-sheet" style="background:var(--surface); color:var(--text); max-height:82vh; overflow-y:auto; box-shadow:0 -12px 34px rgba(18,7,54,0.28);">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+                  <div style="display:flex; align-items:center; gap:10px;">
+                    <img src="../assets/images/knowiq_hero_mascot.png" alt="KnowIQ?" style="width:42px; height:42px; border-radius:999px; object-fit:contain;" />
+                    <div>
+                      <div style="font-size:18px; font-weight:900;">${t.switchDrawerTitle}</div>
+                      <div style="font-size:12px; color:var(--muted);">${t.switchDrawerSub}</div>
+                    </div>
+                  </div>
+                  <button class="pill" onclick="chapterModalOpen=false; render();">✕</button>
+                </div>
+                <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:6px;">CHAPTERS (🔒 = THEME PREVIEW)</div>
+                <div class="drawer-chapter-grid">
+                  ${CHAPTERS.map(c => {
+                    const lockedC = c.idx > prog.unlockedCh;
+                    return `<button class="lang-chip ${c.idx===state.activeChapter?'active':''}" style="text-align:left; overflow:hidden; text-overflow:ellipsis;" onclick="sfxTap(); state.activeChapter=${c.idx}; state.activeUnit=1; state.lockToast=''; render();">${lockedC?'🔒 ':''}${c.icon} Ch.${c.idx}: ${c.title}</button>`;
+                  }).join('')}
+                </div>
+                <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:6px;">UNITS IN CHAPTER ${ch.idx}: ${ch.title.toUpperCase()}</div>
+                <div class="drawer-unit-grid">
+                  ${ch.units.map((u, ui) => {
+                    const uNo = ui + 1;
+                    const lockedU = ch.idx > prog.unlockedCh || (ch.idx === prog.unlockedCh && uNo > prog.unlockedUn);
+                    return `<button class="lang-chip ${uNo===state.activeUnit?'active':''}" style="text-align:left; overflow:hidden; text-overflow:ellipsis;" onclick="sfxTap(); state.activeUnit=${uNo}; chapterModalOpen=false; state.lockToast=''; render();">${lockedU?'🔒 ':''}U${uNo} · ${UNIT_SUBTHEMES[ui]}</button>`;
+                  }).join('')}
+                </div>
+                <div style="height:12px;"></div>
+                <button class="btn-outline" onclick="chapterModalOpen=false; startSoundTest();">🎧 Launch Acoustic &amp; Sound IQ Suite</button>
+              </div>
+            </div>` : ''}`;
       } else if (state.tab === 'growth') {
         const tf = state.growthTimeframe || 'Daily';
         const metricsByTf = {
@@ -1174,24 +2471,48 @@
           </div>`;
       } else if (state.tab === 'friends') {
         const friends = state.friends || DEFAULT_FRIENDS;
+        const teamSessions = 1 + friends.length * 7;
+        const teamTarget = Math.max(15, (friends.length + 1) * 10);
+        const pctTeam = Math.min(100, Math.round((teamSessions / teamTarget) * 100));
+        const teamLeft = Math.max(0, teamTarget - teamSessions);
         root.innerHTML = `
-          <h1 style="margin:0 0 14px;">${t.friendsTitle}</h1>
+          <h1 style="margin:0 0 4px;">${t.friendsTitle}</h1>
+          <p style="color:var(--muted); margin:0 0 14px;">${t.friendsSub}</p>
           <div class="hero-card reveal">
-            <div style="font-weight:800;">Global &amp; Synthetic Arena (${friends.length} Rivals)</div>
-            <div style="font-size:22px; font-weight:900; color:var(--lime); margin:6px 0;">${ch.cup}</div>
-            <div style="font-size:13px; opacity:0.86;">You: ${flagEmoji(state.country)} ${state.nickname || 'Explorer'} · Level ${state.iqLevel} · ${state.xp} XP · ${state.streak}d streak</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+              <strong style="font-size:17px;">${t.weeklyTeamGoal}</strong>
+              <span class="pill xp-pill num-tab">${teamSessions} / ${teamTarget} sessions</span>
+            </div>
+            <div class="progress-track" style="height:9px; background:rgba(255,255,255,0.2); margin-bottom:10px;">
+              <div class="progress-fill" style="width:${pctTeam}%; background:var(--lime);"></div>
+            </div>
+            <div style="font-size:13px; opacity:0.9;">${teamLeft === 0 ? 'Weekly goal reached together! Keep the streak alive.' : `${teamLeft} more sessions together to reach this week's goal.`}</div>
           </div>
           <div class="card reveal">
+            <div style="font-weight:900; font-size:16px;">${t.inviteFriend}</div>
+            <div style="font-size:12.5px; color:var(--muted); margin:4px 0 12px;">Share this simple code so friends can practice alongside you.</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; background:var(--violet-soft); border-radius:14px; padding:10px 14px; margin-bottom:12px;">
+              <span class="num-tab" style="font-size:20px; font-weight:900; color:var(--violet); letter-spacing:1.2px;">KNOW-9042</span>
+              <button class="pill" onclick="sfxTap(); try{navigator.clipboard.writeText('Join me on KnowIQ?! Invite code: KNOW-9042');}catch{} document.getElementById('inviteMsg').textContent='✓ Friendly invite copied!';">🔗 Copy Invite</button>
+            </div>
+            <div id="inviteMsg" style="font-size:12px; color:var(--violet); font-weight:800; min-height:16px; margin-bottom:6px;"></div>
+            <div style="display:flex; gap:8px;">
+              <input id="friendCodeInput" class="input-box" style="padding:10px 12px; font-size:14px;" placeholder="Friend name or code" />
+              <button class="btn-3d" style="width:auto; padding:10px 18px;" onclick="sfxTap(); const v=document.getElementById('friendCodeInput').value.trim(); if(v){ state.friends.unshift({id:'f_'+Date.now(), name:v, cc:state.country||'IN', xp:120, streak:1, lv:1, ch:'Ch.1 Emerald Jungle', cup:'Joined today', nudged:false}); document.getElementById('friendCodeInput').value=''; render(); }">Join</button>
+            </div>
+          </div>
+          <div class="card reveal">
+            <div style="font-weight:900; font-size:15px; margin-bottom:6px;">Friend Streaks</div>
             ${friends.map((fr, idx) => `
               <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:${idx<friends.length-1?'1px solid var(--border)':'none'};">
-                <div style="display:flex; align-items:center; gap:10px;">
+                <div style="display:flex; align-items:center; gap:10px; min-width:0;">
                   <div class="opt-badge">${fr.name[0]}</div>
-                  <div>
-                    <strong>${flagEmoji(fr.cc)} ${fr.name}</strong> <span style="font-size:12px; color:var(--violet); font-weight:800;">Lv.${fr.lv}</span>
-                    <div style="font-size:12px; color:var(--muted);">${fr.ch} · 🔥 ${fr.streak}d · ⚡ ${fr.xp} XP</div>
+                  <div style="min-width:0;">
+                    <div style="font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${flagEmoji(fr.cc)} ${fr.name}</div>
+                    <div class="num-tab" style="font-size:13px; color:var(--violet); font-weight:800;">${fr.streak}🔥 · ${fr.xp} XP</div>
                   </div>
                 </div>
-                <button class="pill" onclick="sfxTap(); state.friends[${idx}].nudged=!state.friends[${idx}].nudged; render();">${fr.nudged ? '✓ Challenged' : 'Challenge'}</button>
+                <button class="pill" onclick="sfxTap(); state.friends[${idx}].nudged=!state.friends[${idx}].nudged; render();">${fr.nudged ? '✓ Cheered' : 'Cheer'}</button>
               </div>`).join('')}
           </div>`;
       } else {
@@ -1208,15 +2529,16 @@
             <button class="pill" onclick="openSubView('avatar')">Edit 3D Look</button>
           </div>
           <div class="card reveal">
-            <div style="font-weight:800; margin-bottom:8px;">Language = ${getLangDisplay(state.lang)}</div>
+            <div style="font-weight:800; margin-bottom:8px;">${t.langLbl} = ${getLangDisplay(state.lang)}</div>
             ${renderLangDropdown('me')}
             <div style="height:12px;"></div>
-            <div style="font-weight:800; margin-bottom:8px;">Country = ${cObj[1]}</div>
+            <div style="font-weight:800; margin-bottom:8px;">${t.countryLbl} = ${cObj[1]}</div>
             ${renderCountryDropdown('me')}
           </div>
           <div class="card reveal" style="display:flex; flex-direction:column; gap:10px;">
-            <button class="btn-outline" onclick="startSoundTest()">🎧 Open Sound Cognitive Suite</button>
-            <button class="btn-outline" onclick="startCalibrationQuiz()">🎯 Re-run Multi-Domain IQ Calibration</button>
+            <button class="btn-outline" onclick="openSubView('notifications')">🔔 ${t.alertsTitle}</button>
+            <button class="btn-outline" onclick="startSoundTest()">🎧 ${t.soundSuite}</button>
+            <button class="btn-outline" onclick="startCalibrationQuiz()">🎯 ${t.findIqTitle}</button>
             <button class="btn-outline" onclick="openSubView('avatar')">🎨 ${t.avatarTitle}</button>
             <button class="btn-outline" onclick="openSubView('help')">💬 ${t.helpTitle}</button>
             <button class="btn-outline" onclick="toggleTheme()">${state.dark ? '☀️ Switch to White Mode' : '🌙 Switch to Dark Mode'}</button>
@@ -1232,9 +2554,13 @@
       const ok = q.type === 'hunt'
         ? (session.huntPicked.size === q.ansCount && [...session.huntPicked].every(i => q.grid[i] === q.target))
         : (session.selected === q.ans);
+      if (q.domainIdx !== undefined && session.domainTotal) {
+        session.domainTotal[q.domainIdx] = (session.domainTotal[q.domainIdx] || 0) + 1;
+      }
       if (ok) {
         sfxCorrect(); session.correct++; session.combo++; session.feedback = 'correct';
         if (q.domainIdx !== undefined) {
+          if (session.domainCorrect) session.domainCorrect[q.domainIdx] = (session.domainCorrect[q.domainIdx] || 0) + 1;
           state.fieldScores[q.domainIdx] = Math.min(99, state.fieldScores[q.domainIdx] + 3);
           state.fieldDeltas[q.domainIdx] = Math.min(24, state.fieldDeltas[q.domainIdx] + 2);
         }
@@ -1259,6 +2585,7 @@
         if (session.isCalibration) {
           const ratio = session.correct / session.items.length;
           state.iqLevel = Math.max(1, Math.min(5, 1 + Math.round(ratio * 4)));
+          state.calculatedIq = Math.max(85, Math.min(144, Math.round(86 + ratio * 56)));
           state.xp += 35 + session.correct * 10; state.hearts = 5;
           sfxWin(); launchConfetti();
         } else if (session.isSoundSuite) {

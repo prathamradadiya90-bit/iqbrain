@@ -66,6 +66,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
   bool _isMemoryFlashing = false;
   bool _memoryRevealed = false;
   int _memorySpotlightIdx = 0;
+  int _combo = 0;
   int _secondsLeft = _paceSeconds;
   bool _paceElapsed = false;
   bool _isSubmitting = false;
@@ -98,6 +99,9 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
         _outcomeHistory.add(ok);
         if (ok) {
           _correctCount++;
+          _combo++;
+        } else {
+          _combo = 0;
         }
         _resultsByField.putIfAbsent(item.field, () => []).add(
               ObservedResponse(
@@ -282,7 +286,9 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
     int remainingHearts = state.tryEconomy.heartsRemaining;
     if (isCorrect) {
       _correctCount++;
+      _combo++;
     } else {
+      _combo = 0;
       _missedItems.add(item);
       if (widget.countsAsTry) {
         remainingHearts = controller.loseHeartOnMistake();

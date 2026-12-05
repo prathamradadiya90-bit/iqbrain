@@ -17,7 +17,7 @@ void main() {
     test('buildPlacementQuiz spans all 9 cognitive domains (not math-only)', () {
       final repo = ItemRepository();
       final placement = repo.buildPlacementQuiz(sessionSeed: 42);
-      expect(placement.length, 9);
+      expect(placement.length, 18);
       expect(placement.map((q) => q.field).toSet().length, 9);
     });
     test('CurriculumCatalog defines 10 themed chapters x 10 units x 10 tasks x 10 questions',

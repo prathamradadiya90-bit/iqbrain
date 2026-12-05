@@ -567,15 +567,19 @@ abstract final class ProceduralGenerators {
 
     final int deltaDeg;
     final String turnLabel;
+    final String turnLabelHi;
     if (t >= 3 && rng.nextInt(2) == 0) {
       deltaDeg = 270;
       turnLabel = '90° counter-clockwise (270° clockwise)';
+      turnLabelHi = '90° वामावर्त (घड़ी की उल्टी दिशा)';
     } else if (rng.nextInt(2) == 0) {
       deltaDeg = 90;
       turnLabel = '90° clockwise';
+      turnLabelHi = '90° दक्षिणावर्त (घड़ी की दिशा)';
     } else {
       deltaDeg = 180;
       turnLabel = '180° half-turn';
+      turnLabelHi = '180° आधा घुमाव';
     }
 
     final targetRot = (baseRot + deltaDeg) % 360;

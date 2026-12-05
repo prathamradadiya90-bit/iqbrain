@@ -347,6 +347,49 @@ abstract final class CurriculumCatalog {
     return chapters[idx];
   }
 
+  /// 10 progressive atmospheric sub-themes inside each main Chapter (Unit 1 -> Unit 10).
+  static String unitSubThemeLabel(int unitIndex) => switch (unitIndex.clamp(1, 10)) {
+        1 => 'Dawn Overlook',
+        2 => 'Sunlit Clearing',
+        3 => 'Windward Crossing',
+        4 => 'Luminous Midday',
+        5 => 'Amber Cup Horizon',
+        6 => 'Cobalt Shadow',
+        7 => 'Bioluminescent Dusk',
+        8 => 'Sonic Twilight',
+        9 => 'Aurora Surge',
+        _ => 'Apex Crown Arena',
+      };
+
+  /// Color-grades each Chapter gradient subtly across all 10 Units (100 unique sub-themes).
+  static List<Color> unitGradient(
+    ChapterThemeSpec chapter,
+    int unitIndex,
+    bool isDark,
+  ) {
+    final base = isDark ? chapter.darkGradient : chapter.lightGradient;
+    final shift = (unitIndex.clamp(1, 10) - 1) * 8.5;
+    if (shift == 0) return base;
+    return [
+      for (final col in base)
+        () {
+          final hsl = HSLColor.fromColor(col);
+          final nextHue = (hsl.hue + shift) % 360.0;
+          final sat = (hsl.saturation + (unitIndex.clamp(1, 10) - 1) * 0.012)
+              .clamp(0.08, 0.92);
+          return hsl.withHue(nextHue).withSaturation(sat).toColor();
+        }(),
+    ];
+  }
+
+  /// Distinct Unit accent tint correlated to Unit 1..10 progression.
+  static Color unitAccent(ChapterThemeSpec chapter, int unitIndex) {
+    final shift = (unitIndex.clamp(1, 10) - 1) * 7.5;
+    if (shift == 0) return chapter.accentColor;
+    final hsl = HSLColor.fromColor(chapter.accentColor);
+    return hsl.withHue((hsl.hue + shift) % 360.0).toColor();
+  }
+
   static List<CurriculumUnitSpec> unitsForChapter(int chapterIndex) {
     final chapter = chapterAt(chapterIndex);
     final fields = CognitiveField.values;
@@ -356,30 +399,27 @@ abstract final class CurriculumCatalog {
       final tasks = List<CurriculumTaskSpec>.generate(tasksPerUnit, (tIdx) {
         final taskNumber = tIdx + 1;
         final isMega = taskNumber == 5 || taskNumber == 10;
-        final field = fields[(chapterIndex + uIdx + tIdx) % fields.length];
-        final taskVerb = switch (taskNumber) {
-          1 => 'Warmup',
-          2 => 'Sprint',
-          3 => 'Pattern Drill',
-          4 => 'Speed Check',
-          5 => 'Mid-Unit Mega Boss',
-          6 => 'Logic Twist',
-          7 => 'Cross-Field Mix',
-          8 => 'Precision Run',
-          9 => 'Qualifier Heat',
-          _ => '${chapter.competitionTitle} (Mega)',
+        final stageSpec = switch (taskNumber) {
+          1 => (name: 'Word Spark', field: CognitiveField.verbalComprehension),
+          2 => (name: 'Matrix Link', field: CognitiveField.fluidReasoning),
+          3 => (name: 'Memory Echo', field: CognitiveField.workingMemory),
+          4 => (name: 'Flash Scan', field: CognitiveField.processingSpeed),
+          5 => (name: 'Silver Cup', field: CognitiveField.fluidReasoning),
+          6 => (name: '3D Spin', field: CognitiveField.visualSpatial),
+          7 => (name: 'Number Rush', field: CognitiveField.quantitativeReasoning),
+          8 => (name: 'Sound Wave', field: CognitiveField.crystallizedKnowledge),
+          9 => (name: 'Logic Leap', field: CognitiveField.logicalAbstract),
+          _ => (name: 'Gold Crown', field: CognitiveField.logicalAbstract),
         };
         return CurriculumTaskSpec(
           chapterIndex: chapter.chapterIndex,
           unitIndex: unitNumber,
           taskIndex: taskNumber,
-          title: '$unitName • $taskVerb',
-          competitionName: isMega
-              ? '${chapter.competitionTitle} • U$unitNumber'
-              : '$unitName Challenge #$taskNumber',
+          title: '$unitName • ${stageSpec.name}',
+          competitionName: stageSpec.name,
           isMegaTask: isMega,
           questionCount: questionsPerTask,
-          field: field,
+          field: stageSpec.field,
         );
       });
       return CurriculumUnitSpec(

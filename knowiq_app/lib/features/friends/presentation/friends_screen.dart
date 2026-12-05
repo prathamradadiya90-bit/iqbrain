@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -72,7 +73,8 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
 
     final coopSessions = state.weeklyActiveDays +
         state.friendsList.fold<int>(0, (s, f) => s + f.weeklySessions);
-    const coopTarget = 15;
+    final coopTarget = math.max(15, (state.friendsList.length + 1) * 10);
+    final coopLeft = (coopTarget - coopSessions).clamp(0, coopTarget);
 
     return SafeArea(
       child: Center(
@@ -86,7 +88,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
               Text('Friends & Goals', style: theme.textTheme.headlineMedium),
               const SizedBox(height: 4),
               Text(
-                'Cooperate on weekly practice goals without open chat or pressure.',
+                'Grow smarter together with calm shared goals.',
                 style: theme.textTheme.bodyMedium,
               ),
               const SizedBox(height: 16),
@@ -103,14 +105,11 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            'Weekly Cooperative Goal',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                            'Weekly Team Goal',
                             style: theme.textTheme.titleMedium
                                 ?.copyWith(color: c.heroForeground),
                           ),
                         ),
-                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 4),
@@ -138,7 +137,9 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Friends with a shared streak keep the habit calmer and more consistent.',
+                      coopLeft == 0
+                          ? 'Weekly goal reached together! Keep the streak alive.'
+                          : '$coopLeft more sessions together to complete this week\'s goal.',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: c.heroForeground.withValues(alpha: 0.85),
                       ),
@@ -148,48 +149,57 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Invite code
+              // Invite Friend Card (friendly & simple)
               KnowSurfaceCard(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Your invite code',
-                                  style: theme.textTheme.labelSmall),
-                              const SizedBox(height: 2),
-                              Text(
-                                state.inviteCode,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  color: c.primary,
-                                  letterSpacing: 1.0,
-                                ),
-                              ),
-                            ],
+                    Text('Invite a Friend', style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Share this simple code so friends can practice alongside you.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: c.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: c.primarySoft,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            state.inviteCode,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: c.primary,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.2,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        OutlinedButton.icon(
-                          onPressed: () {
-                            Clipboard.setData(
-                                ClipboardData(text: state.inviteCode));
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content: Text('Invite code copied!')),
-                            );
-                          },
-                          icon: const Icon(Icons.copy_rounded, size: 16),
-                          label: const Text('Copy'),
-                        ),
-                      ],
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              Clipboard.setData(
+                                ClipboardData(
+                                  text: 'Join me on KnowIQ?! Use my invite code: ${state.inviteCode}',
+                                ),
+                              );
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Friendly invite link copied!'),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.share_rounded, size: 16),
+                            label: const Text('Copy Invite'),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Row(
@@ -198,7 +208,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                           child: TextField(
                             controller: _inviteCtrl,
                             decoration: const InputDecoration(
-                              hintText: 'Add friend by nickname or code',
+                              hintText: 'Friend name or code',
                             ),
                           ),
                         ),
@@ -209,7 +219,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                             ctrl.addFriendByCode(_inviteCtrl.text);
                             _inviteCtrl.clear();
                           },
-                          child: const Text('Add'),
+                          child: const Text('Join'),
                         ),
                       ],
                     ),
@@ -218,7 +228,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
               ),
               const SizedBox(height: 18),
 
-              const KnowSectionHeader(label: 'Shared Friend Streaks'),
+              const KnowSectionHeader(label: 'Friend Streaks'),
               const SizedBox(height: 10),
               if (state.friendsList.isEmpty)
                 const KnowEmptyState(
@@ -249,11 +259,21 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(f.nickname,
-                                    style: theme.textTheme.titleMedium),
                                 Text(
-                                  '${f.sharedStreakDays}d shared streak · ${f.weeklySessions} this week',
-                                  style: theme.textTheme.bodyMedium,
+                                  f.nickname,
+                                  style: theme.textTheme.titleMedium,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${f.sharedStreakDays}🔥  ·  ${f.weeklySessions} this week',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: c.primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ],
                             ),
@@ -262,10 +282,10 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                             onPressed: f.nudgedToday
                                 ? null
                                 : () => ctrl.nudgeFriend(f.id),
-                            child: Text(f.nudgedToday ? 'Nudged' : 'Nudge'),
+                            child: Text(f.nudgedToday ? 'Cheered' : 'Cheer'),
                           ),
                           IconButton(
-                            tooltip: 'Block or remove',
+                            tooltip: 'Remove',
                             onPressed: () => ctrl.blockOrRemoveFriend(f.id),
                             icon: Icon(Icons.more_vert_rounded,
                                 color: c.textSecondary),

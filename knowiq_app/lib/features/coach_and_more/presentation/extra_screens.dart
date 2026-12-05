@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -16,6 +17,7 @@ import '../../cognitive_engine/domain/question_item.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
 import '../../profile/presentation/cartoon_photo.dart';
 import '../../session/presentation/question_canvas_screen.dart';
+import '../domain/ai_coach_engine.dart';
 
 /// Notifications & Reminders Center + Schedule preferences.
 class NotificationsCenterScreen extends ConsumerWidget {
@@ -161,6 +163,14 @@ class NotificationsCenterScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 20),
+              KnowStreakWidgetCard(
+                streakDays: state.streakDays,
+                totalXp: state.totalXp,
+                isPinned: state.widgetPromptShown,
+                onTogglePin: () => ctrl.markWidgetPromptShown(),
+                onQuickStart: () => Navigator.of(context).pop(),
+              ),
+              const SizedBox(height: 20),
               const KnowSectionHeader(label: 'Inbox'),
               const SizedBox(height: 10),
               if (state.dynamicNotifications.isEmpty)
@@ -233,6 +243,31 @@ class _IdentityEditorScreenState extends ConsumerState<IdentityEditorScreen> {
   late String _cartoonPhotoBase64;
   late bool _preferCartoonPhoto;
   bool _pickingPhoto = false;
+  String _cartoonMode = 'presets'; // 'presets' (28+28 gallery) or 'custom'
+  String _customTab = 'hair';
+
+  void _randomizeDraft() {
+    final rng = math.Random();
+    setState(() {
+      _draft = _draft.copyWith(
+        usePhoto: false,
+        bgIndex: rng.nextInt(KnowAvatarConfig.bgPalette.length),
+        skinIndex: rng.nextInt(KnowAvatarConfig.skinPalette.length),
+        hairIndex: rng.nextInt(KnowAvatarConfig.hairPalette.length),
+        hairStyle: rng.nextInt(8),
+        outfitIndex: rng.nextInt(KnowAvatarConfig.outfitPalette.length),
+        outfitStyle: rng.nextInt(6),
+        glassesStyle: rng.nextInt(5),
+        glasses: rng.nextBool(),
+        eyeColor: rng.nextInt(KnowAvatarConfig.eyePalette.length),
+        beardStyle: _draft.genderStyle == 'male' ? rng.nextInt(6) : 0,
+        hatStyle: rng.nextInt(5),
+        earringStyle: rng.nextInt(4),
+        expression: rng.nextInt(5),
+        presetId: '',
+      );
+    });
+  }
 
   @override
   void initState() {
@@ -337,11 +372,27 @@ class _IdentityEditorScreenState extends ConsumerState<IdentityEditorScreen> {
             padding: const EdgeInsets.all(20),
             children: [
               Center(
-                child: KnowAvatar(
-                  config: _draft,
-                  displayName: _nameCtrl.text.isEmpty ? 'Player' : _nameCtrl.text,
-                  photoBase64: _previewPhotoBase64,
-                  size: 104,
+                child: Column(
+                  children: [
+                    KnowAvatar(
+                      config: _draft,
+                      displayName: _nameCtrl.text.isEmpty ? 'Player' : _nameCtrl.text,
+                      photoBase64: _previewPhotoBase64,
+                      size: 118,
+                      showCameraBadge: true,
+                      onTap: _pickingPhoto ? null : _pickPhoto,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _pickingPhoto
+                          ? 'Analyzing & cartoonizing portrait...'
+                          : 'Tap portrait or camera icon to upload from device',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 16),
@@ -378,178 +429,477 @@ class _IdentityEditorScreenState extends ConsumerState<IdentityEditorScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Customize Male / Female Cartoon Avatar',
-                          style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '3D Cartoon Studio',
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: _randomizeDraft,
+                            icon: const Icon(Icons.casino_rounded, size: 18),
+                            label: const Text('Randomize'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
                       SegmentedButton<String>(
                         segments: const [
                           ButtonSegment(
                             value: 'female',
                             icon: Icon(Icons.female_rounded),
-                            label: Text('Female Cartoon'),
+                            label: Text('Female (28)'),
                           ),
                           ButtonSegment(
                             value: 'male',
                             icon: Icon(Icons.male_rounded),
-                            label: Text('Male Cartoon'),
+                            label: Text('Male (28)'),
                           ),
                         ],
                         selected: {_draft.genderStyle},
                         onSelectionChanged: (sel) => setState(
-                          () => _draft = _draft.copyWith(genderStyle: sel.first),
+                          () => _draft = _draft.copyWith(
+                            genderStyle: sel.first,
+                            beardStyle: sel.first == 'female' ? 0 : _draft.beardStyle,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text('Quick Presets', style: theme.textTheme.labelSmall),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: [
-                          for (final preset in [
-                            (label: 'Scholar', bg: 0, hair: 0, style: 0, outfit: 0, glasses: true, exp: 0),
-                            (label: 'Champion', bg: 1, hair: 1, style: 1, outfit: 1, glasses: false, exp: 1),
-                            (label: 'Genius', bg: 4, hair: 2, style: 2, outfit: 3, glasses: true, exp: 2),
-                            (label: 'Creator', bg: 2, hair: 3, style: 3, outfit: 2, glasses: false, exp: 1),
-                          ])
-                            ActionChip(
-                              label: Text(preset.label),
-                              onPressed: () => setState(
-                                () => _draft = _draft.copyWith(
-                                  bgIndex: preset.bg,
-                                  hairIndex: preset.hair,
-                                  hairStyle: preset.style,
-                                  outfitIndex: preset.outfit,
-                                  glasses: preset.glasses,
-                                  expression: preset.exp,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Eyewear / Glasses'),
-                        value: _draft.glasses,
-                        onChanged: (v) =>
-                            setState(() => _draft = _draft.copyWith(glasses: v)),
-                      ),
-                      const SizedBox(height: 6),
-                      Text('Expression', style: theme.textTheme.labelSmall),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 8,
-                        children: ['Bright Smile', 'Genius Grin', 'Playful Wink']
-                            .asMap()
-                            .entries
-                            .map((e) => ChoiceChip(
-                                  label: Text(e.value),
-                                  selected: _draft.expression == e.key,
-                                  onSelected: (_) => setState(
-                                    () => _draft =
-                                        _draft.copyWith(expression: e.key),
-                                  ),
-                                ))
-                            .toList(),
                       ),
                       const SizedBox(height: 10),
-                      Text('Hair Style', style: theme.textTheme.labelSmall),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 8,
-                        children: (_draft.genderStyle == 'male'
-                                ? ['Modern Quiff', 'Spiky Crew', 'Side Part', 'Curly Top']
-                                : ['Long Wavy', 'Ponytail', 'Silky Bob', 'Twin Buns'])
-                            .asMap()
-                            .entries
-                            .map((e) => ChoiceChip(
-                                  label: Text(e.value),
-                                  selected: _draft.hairStyle == e.key,
-                                  onSelected: (_) => setState(
-                                    () => _draft =
-                                        _draft.copyWith(hairStyle: e.key),
+                      SegmentedButton<String>(
+                        segments: const [
+                          ButtonSegment(
+                            value: 'presets',
+                            icon: Icon(Icons.auto_awesome_rounded),
+                            label: Text('Studio Presets'),
+                          ),
+                          ButtonSegment(
+                            value: 'custom',
+                            icon: Icon(Icons.tune_rounded),
+                            label: Text('Build Your Own'),
+                          ),
+                        ],
+                        selected: {_cartoonMode},
+                        onSelectionChanged: (sel) =>
+                            setState(() => _cartoonMode = sel.first),
+                      ),
+                      const SizedBox(height: 14),
+                      if (_cartoonMode == 'presets') ...[
+                        Builder(builder: (context) {
+                          final list = _draft.genderStyle == 'male'
+                              ? KnowAvatarConfig.malePresets
+                              : KnowAvatarConfig.femalePresets;
+                          return GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: list.length,
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 4,
+                              crossAxisSpacing: 8,
+                              mainAxisSpacing: 10,
+                              childAspectRatio: 0.78,
+                            ),
+                            itemBuilder: (_, idx) {
+                              final p = list[idx];
+                              final selected = _draft.presetId == p.id;
+                              return InkWell(
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: () => setState(() => _draft = p.config),
+                                child: Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(14),
+                                    color: selected
+                                        ? theme.colorScheme.primary
+                                            .withValues(alpha: 0.14)
+                                        : Colors.transparent,
+                                    border: Border.all(
+                                      color: selected
+                                          ? theme.colorScheme.primary
+                                          : theme.dividerColor,
+                                      width: selected ? 2 : 1,
+                                    ),
                                   ),
-                                ))
-                            .toList(),
-                      ),
-                      const SizedBox(height: 12),
-                      _PaletteDotPicker(
-                        label: 'Background Color',
-                        colors: KnowAvatarConfig.bgPalette,
-                        selectedIndex: _draft.bgIndex,
-                        onSelect: (idx) => setState(
-                          () => _draft = _draft.copyWith(bgIndex: idx),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      KnowAvatar(
+                                        config: p.config,
+                                        displayName: p.name,
+                                        size: 52,
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        p.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+                        }),
+                        const SizedBox(height: 10),
+                        Center(
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                setState(() => _cartoonMode = 'custom'),
+                            icon: const Icon(Icons.edit_rounded, size: 16),
+                            label: const Text('Fine-tune selected look →'),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      _PaletteDotPicker(
-                        label: 'Hair Color',
-                        colors: KnowAvatarConfig.hairPalette,
-                        selectedIndex: _draft.hairIndex,
-                        onSelect: (idx) => setState(
-                          () => _draft = _draft.copyWith(hairIndex: idx),
+                      ] else ...[
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final tab in [
+                                ('hair', 'Hair'),
+                                ('skin', 'Skin & Ears'),
+                                ('eyes', 'Eyes & Mood'),
+                                ('outfit', 'Outfit'),
+                                ('glasses', 'Glasses'),
+                                ('beard', 'Facial Hair'),
+                                ('hat', 'Headgear'),
+                              ])
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: ChoiceChip(
+                                    label: Text(tab.$2),
+                                    selected: _customTab == tab.$1,
+                                    onSelected: (_) =>
+                                        setState(() => _customTab = tab.$1),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      _PaletteDotPicker(
-                        label: 'Skin Tone',
-                        colors: KnowAvatarConfig.skinPalette,
-                        selectedIndex: _draft.skinIndex,
-                        onSelect: (idx) => setState(
-                          () => _draft = _draft.copyWith(skinIndex: idx),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      _PaletteDotPicker(
-                        label: 'Outfit Color',
-                        colors: KnowAvatarConfig.outfitPalette,
-                        selectedIndex: _draft.outfitIndex,
-                        onSelect: (idx) => setState(
-                          () => _draft = _draft.copyWith(outfitIndex: idx),
-                        ),
-                      ),
+                        const SizedBox(height: 12),
+                        if (_customTab == 'hair') ...[
+                          Text('Hairstyle (8)', style: theme.textTheme.labelSmall),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: (_draft.genderStyle == 'male'
+                                    ? [
+                                        'Textured Quiff',
+                                        'Fade Crop',
+                                        'Side Part',
+                                        'Curly Top',
+                                        'Messy Fringe',
+                                        'Slick Executive',
+                                        'Buzz Fade',
+                                        'Top Knot',
+                                      ]
+                                    : [
+                                        'Long Waves',
+                                        'High Ponytail',
+                                        'Parisian Bob',
+                                        'Space Buns',
+                                        'Braided Crown',
+                                        'Curly Puff',
+                                        'Side Glamour',
+                                        'Layered Lob',
+                                      ])
+                                .asMap()
+                                .entries
+                                .map((e) => ChoiceChip(
+                                      label: Text(e.value),
+                                      selected: _draft.hairStyle == e.key,
+                                      onSelected: (_) => setState(
+                                        () => _draft = _draft.copyWith(
+                                          hairStyle: e.key,
+                                          presetId: '',
+                                        ),
+                                      ),
+                                    ))
+                                .toList(),
+                          ),
+                          const SizedBox(height: 12),
+                          _PaletteDotPicker(
+                            label: 'Hair Color',
+                            colors: KnowAvatarConfig.hairPalette,
+                            selectedIndex: _draft.hairIndex,
+                            onSelect: (idx) => setState(
+                              () => _draft =
+                                  _draft.copyWith(hairIndex: idx, presetId: ''),
+                            ),
+                          ),
+                        ] else if (_customTab == 'skin') ...[
+                          _PaletteDotPicker(
+                            label: 'Skin Tone',
+                            colors: KnowAvatarConfig.skinPalette,
+                            selectedIndex: _draft.skinIndex,
+                            onSelect: (idx) => setState(
+                              () => _draft =
+                                  _draft.copyWith(skinIndex: idx, presetId: ''),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text('Earrings', style: theme.textTheme.labelSmall),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            children: ['None', 'Gold Studs', 'Silver Hoops', 'Gem Drops']
+                                .asMap()
+                                .entries
+                                .map((e) => ChoiceChip(
+                                      label: Text(e.value),
+                                      selected: _draft.earringStyle == e.key,
+                                      onSelected: (_) => setState(
+                                        () => _draft = _draft.copyWith(
+                                          earringStyle: e.key,
+                                          presetId: '',
+                                        ),
+                                      ),
+                                    ))
+                                .toList(),
+                          ),
+                        ] else if (_customTab == 'eyes') ...[
+                          _PaletteDotPicker(
+                            label: 'Eye Iris Color',
+                            colors: KnowAvatarConfig.eyePalette,
+                            selectedIndex: _draft.eyeColor,
+                            onSelect: (idx) => setState(
+                              () => _draft =
+                                  _draft.copyWith(eyeColor: idx, presetId: ''),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text('Expression', style: theme.textTheme.labelSmall),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              'Warm Smile',
+                              'Big Grin',
+                              'Playful Wink',
+                              'Smirk',
+                              'Scholar Calm',
+                            ]
+                                .asMap()
+                                .entries
+                                .map((e) => ChoiceChip(
+                                      label: Text(e.value),
+                                      selected: _draft.expression == e.key,
+                                      onSelected: (_) => setState(
+                                        () => _draft = _draft.copyWith(
+                                          expression: e.key,
+                                          presetId: '',
+                                        ),
+                                      ),
+                                    ))
+                                .toList(),
+                          ),
+                        ] else if (_customTab == 'outfit') ...[
+                          Text('Outfit Style', style: theme.textTheme.labelSmall),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              'Hoodie',
+                              'Crewneck Tee',
+                              'Smart Blazer',
+                              'Turtleneck',
+                              'Varsity',
+                              'Denim Collar',
+                            ]
+                                .asMap()
+                                .entries
+                                .map((e) => ChoiceChip(
+                                      label: Text(e.value),
+                                      selected: _draft.outfitStyle == e.key,
+                                      onSelected: (_) => setState(
+                                        () => _draft = _draft.copyWith(
+                                          outfitStyle: e.key,
+                                          presetId: '',
+                                        ),
+                                      ),
+                                    ))
+                                .toList(),
+                          ),
+                          const SizedBox(height: 12),
+                          _PaletteDotPicker(
+                            label: 'Outfit Color',
+                            colors: KnowAvatarConfig.outfitPalette,
+                            selectedIndex: _draft.outfitIndex,
+                            onSelect: (idx) => setState(
+                              () => _draft = _draft.copyWith(
+                                outfitIndex: idx,
+                                presetId: '',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          _PaletteDotPicker(
+                            label: 'Studio Backdrop',
+                            colors: KnowAvatarConfig.bgPalette,
+                            selectedIndex: _draft.bgIndex,
+                            onSelect: (idx) => setState(
+                              () => _draft =
+                                  _draft.copyWith(bgIndex: idx, presetId: ''),
+                            ),
+                          ),
+                        ] else if (_customTab == 'glasses') ...[
+                          Text('Eyewear Style', style: theme.textTheme.labelSmall),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              'None',
+                              'Round Scholar',
+                              'Wayfarer',
+                              'Cat-Eye',
+                              'Aviator Shades',
+                            ]
+                                .asMap()
+                                .entries
+                                .map((e) => ChoiceChip(
+                                      label: Text(e.value),
+                                      selected: (!_draft.glasses && e.key == 0) ||
+                                          (_draft.glasses &&
+                                              _draft.glassesStyle == e.key),
+                                      onSelected: (_) => setState(
+                                        () => _draft = _draft.copyWith(
+                                          glasses: e.key > 0,
+                                          glassesStyle: e.key,
+                                          presetId: '',
+                                        ),
+                                      ),
+                                    ))
+                                .toList(),
+                          ),
+                        ] else if (_customTab == 'beard') ...[
+                          Text('Facial Hair', style: theme.textTheme.labelSmall),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              'Clean Shaven',
+                              'Stubble',
+                              'Goatee',
+                              'Classic Mustache',
+                              'Trim Beard',
+                              'Executive Beard',
+                            ]
+                                .asMap()
+                                .entries
+                                .map((e) => ChoiceChip(
+                                      label: Text(e.value),
+                                      selected: _draft.beardStyle == e.key,
+                                      onSelected: (_) => setState(
+                                        () => _draft = _draft.copyWith(
+                                          beardStyle: e.key,
+                                          presetId: '',
+                                        ),
+                                      ),
+                                    ))
+                                .toList(),
+                          ),
+                        ] else ...[
+                          Text('Headgear & Gear', style: theme.textTheme.labelSmall),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              'None',
+                              'Cozy Beanie',
+                              'Snapback',
+                              'Studio Headphones',
+                              'Sport Headband',
+                            ]
+                                .asMap()
+                                .entries
+                                .map((e) => ChoiceChip(
+                                      label: Text(e.value),
+                                      selected: _draft.hatStyle == e.key,
+                                      onSelected: (_) => setState(
+                                        () => _draft = _draft.copyWith(
+                                          hatStyle: e.key,
+                                          presetId: '',
+                                        ),
+                                      ),
+                                    ))
+                                .toList(),
+                          ),
+                        ],
+                      ],
                     ],
                   ),
-                )
-              else
-                KnowSurfaceCard(
-                  padding: const EdgeInsets.all(16),
+                ),
+              const SizedBox(height: 12),
+              KnowSurfaceCard(
+                padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Photo Portrait & Auto-Cartoon',
+                      Text('Select Color-Graded Frame',
                           style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Upload any photo to generate an illustrated cartoon portrait AND automatically match the closest Male/Female cartoon character from our database — 100% on-device.',
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          OutlinedButton.icon(
-                            onPressed: _pickingPhoto ? null : _pickPhoto,
-                            icon: const Icon(Icons.add_photo_alternate_outlined),
-                            label: Text(
-                              _pickingPhoto
-                                  ? 'Analyzing & Cartoonizing...'
-                                  : _photoBase64.isEmpty
-                                      ? 'Upload Photo -> Auto Cartoon'
-                                      : 'Replace Photo',
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: KnowAvatarConfig.frameSpecs
+                            .asMap()
+                            .entries
+                            .map((e) {
+                          final spec = e.value;
+                          final selected = _draft.photoTintIndex == e.key;
+                          return ChoiceChip(
+                            avatar: Container(
+                              width: 18,
+                              height: 18,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(colors: spec.colors),
+                              ),
                             ),
+                            label: Text(spec.name),
+                            selected: selected,
+                            onSelected: (_) => setState(
+                              () => _draft =
+                                  _draft.copyWith(photoTintIndex: e.key),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      if (_photoBase64.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        if (_cartoonPhotoBase64.isNotEmpty)
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Illustrated Cartoon Filter'),
+                            subtitle:
+                                const Text('Stylize your photo locally on-device'),
+                            value: _preferCartoonPhoto,
+                            onChanged: (v) =>
+                                setState(() => _preferCartoonPhoto = v),
                           ),
-                          if (_cartoonPhotoBase64.isNotEmpty)
-                            FilledButton.tonalIcon(
-                              onPressed: () => setState(() {
-                                _draft = _draft.copyWith(usePhoto: false);
-                              }),
-                              icon: const Icon(Icons.auto_fix_high_rounded),
-                              label: const Text('Use Matched DB Cartoon'),
-                            ),
-                          if (_photoBase64.isNotEmpty)
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            if (_cartoonPhotoBase64.isNotEmpty)
+                              FilledButton.tonalIcon(
+                                onPressed: () => setState(() {
+                                  _draft = _draft.copyWith(usePhoto: false);
+                                }),
+                                icon: const Icon(Icons.auto_fix_high_rounded),
+                                label: const Text('Use Matched Cartoon'),
+                              ),
                             TextButton(
                               onPressed: _pickingPhoto
                                   ? null
@@ -559,35 +909,9 @@ class _IdentityEditorScreenState extends ConsumerState<IdentityEditorScreen> {
                                       }),
                               child: const Text('Remove Photo'),
                             ),
-                        ],
-                      ),
-                      if (_cartoonPhotoBase64.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text('Illustrated Cartoon Filter'),
-                          subtitle: const Text('Stylize your photo locally on-device'),
-                          value: _preferCartoonPhoto,
-                          onChanged: (v) =>
-                              setState(() => _preferCartoonPhoto = v),
+                          ],
                         ),
                       ],
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 10,
-                        children: KnowAvatarConfig.outfitPalette
-                            .asMap()
-                            .entries
-                            .map((e) => ChoiceChip(
-                                  label: Text('Frame ${e.key + 1}'),
-                                  selected: _draft.photoTintIndex == e.key,
-                                  onSelected: (_) => setState(
-                                    () => _draft =
-                                        _draft.copyWith(photoTintIndex: e.key),
-                                  ),
-                                ))
-                            .toList(),
-                      ),
                     ],
                   ),
                 ),
@@ -842,7 +1166,8 @@ class PremiumPlansScreen extends ConsumerWidget {
   }
 }
 
-/// Context-aware AI Brain Coach for step-by-step puzzle explanations & practice.
+/// Context-aware, human-like AI Brain Coach chat with 3-questions/day quota,
+/// live typing indicator, multi-turn memory, and 9-domain Socratic guidance.
 class AiBrainCoachScreen extends ConsumerStatefulWidget {
   final String? initialTopic;
   final QuestionItem? focusItem;
@@ -852,68 +1177,132 @@ class AiBrainCoachScreen extends ConsumerStatefulWidget {
   ConsumerState<AiBrainCoachScreen> createState() => _AiBrainCoachScreenState();
 }
 
+class _CoachChatMessage {
+  final bool isUser;
+  final String text;
+  final String timeLabel;
+  const _CoachChatMessage({
+    required this.isUser,
+    required this.text,
+    required this.timeLabel,
+  });
+}
+
 class _AiBrainCoachScreenState extends ConsumerState<AiBrainCoachScreen> {
-  final List<({bool isUser, String text})> _messages = [];
+  final List<_CoachChatMessage> _messages = [];
   final _ctrl = TextEditingController();
+  final _scrollCtrl = ScrollController();
+  bool _isTyping = false;
+  String? _lastTopic;
+  Timer? _typingTimer;
+
+  String _formatTime(DateTime t) {
+    final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    final m = t.minute.toString().padLeft(2, '0');
+    final ap = t.hour >= 12 ? 'PM' : 'AM';
+    return '$h:$m $ap';
+  }
 
   @override
   void initState() {
     super.initState();
     final item = widget.focusItem;
+    final nowLbl = _formatTime(DateTime.now());
     if (item != null) {
-      _messages.add((
+      _messages.add(_CoachChatMessage(
         isUser: false,
+        timeLabel: nowLbl,
         text:
-            'Let\'s break down this ${item.field.shortName} puzzle together:\n\n"${item.prompt}"\n\nTap a chip below for the hint or full step-by-step solution!',
+            "Hey! I'm Nova, your AI Brain Coach 🧠\nLet's break down this ${item.field.shortName} puzzle together:\n\n\"${item.prompt}\"\n\nAsk me for a gentle hint or a full step-by-step walkthrough!",
       ));
     } else {
-      final topic = widget.initialTopic ?? 'Spatial & Pattern Thinking';
-      _messages.add((
+      final topic = widget.initialTopic ?? 'Cognitive & IQ Growth';
+      _messages.add(_CoachChatMessage(
         isUser: false,
+        timeLabel: nowLbl,
         text:
-            'Hi! I am your AI Brain Coach. Want a simpler breakdown or a quick practice round for $topic?',
+            "Hey there! I'm Nova, your personal AI Brain Coach 😊\n"
+            "You have 3 questions every 24 hours — ask me anything about $topic, paste a tricky math/pattern puzzle, or ask for memory & sound strategies!",
       ));
     }
   }
 
   @override
   void dispose() {
+    _typingTimer?.cancel();
     _ctrl.dispose();
+    _scrollCtrl.dispose();
     super.dispose();
   }
 
-  void _sendPrompt(String prompt) {
-    if (prompt.trim().isEmpty) return;
-    final item = widget.focusItem;
-    setState(() {
-      _messages.add((isUser: true, text: prompt.trim()));
-      final lower = prompt.toLowerCase();
-      String reply;
-      if (item != null && (lower.contains('why') || lower.contains('mistake') || lower.contains('explain'))) {
-        final correctLabel = item.options
-            .firstWhere(
-              (o) => o.id == item.correctId,
-              orElse: () => QuestionOption(id: item.correctId, label: item.correctId),
-            )
-            .label;
-        reply =
-            'Step-by-step solution: ${item.explanation}\n\nCorrect choice: $correctLabel';
-      } else if (item != null && (lower.contains('simpler') || lower.contains('hint'))) {
-        reply = 'Hint for this puzzle: ${item.hint}';
-      } else if (lower.contains('simpler')) {
-        reply =
-            'Simpler example: Look at 2 → 4 → 6 → ?. Each step adds +2. Breaking patterns into step-by-step differences works on numbers, shapes, and analogies.';
-      } else if (lower.contains('why') || lower.contains('mistake')) {
-        reply =
-            'When an answer misses, check one rule at a time: first count/quantity, then direction or spacing.';
-      } else {
-        reply = item != null
-            ? 'For "${item.prompt}", start with the clue: ${item.hint}'
-            : 'Great curiosity! Try spotting the smallest repeating change first, then test it on the final item before tapping Check.';
-      }
-      _messages.add((isUser: false, text: reply));
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollCtrl.hasClients) return;
+      _scrollCtrl.animateTo(
+        _scrollCtrl.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
     });
+  }
+
+  void _sendPrompt(String prompt) {
+    final clean = prompt.trim();
+    if (clean.isEmpty || _isTyping) return;
+    final now = DateTime.now();
+    final state = ref.read(appControllerProvider);
+    final leftToday = state.coachQuestionsRemaining24h(now);
+    if (leftToday <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Daily limit reached (3/3 Coach questions used today). Check back in a few hours!',
+          ),
+        ),
+      );
+      return;
+    }
+
+    ref.read(appControllerProvider.notifier).recordCoachQuestion();
     _ctrl.clear();
+
+    setState(() {
+      _messages.add(_CoachChatMessage(
+        isUser: true,
+        text: clean,
+        timeLabel: _formatTime(now),
+      ));
+      _isTyping = true;
+    });
+    _scrollToBottom();
+
+    _typingTimer?.cancel();
+    _typingTimer = Timer(const Duration(milliseconds: 720), () {
+      if (!mounted) return;
+      final latest = ref.read(appControllerProvider);
+      final out = AiCoachEngine.generateReply(
+        prompt: clean,
+        userName: latest.userName ?? 'Explorer',
+        iqScore: latest.overallEstimate.practiceIndex,
+        iqLevel: latest.currentLevel,
+        xp: latest.totalXp,
+        streakDays: latest.streakDays,
+        heartsRemaining: latest.tryEconomy.heartsRemaining,
+        weakestField: latest.weakestField,
+        lastTopic: _lastTopic,
+        focusItem: widget.focusItem,
+      );
+      setState(() {
+        _lastTopic = out.topic;
+        _isTyping = false;
+        _messages.add(_CoachChatMessage(
+          isUser: false,
+          text: out.reply,
+          timeLabel: _formatTime(DateTime.now()),
+        ));
+      });
+      _scrollToBottom();
+    });
   }
 
   @override
@@ -921,140 +1310,366 @@ class _AiBrainCoachScreenState extends ConsumerState<AiBrainCoachScreen> {
     final c = context.kc;
     final state = ref.watch(appControllerProvider);
     final theme = Theme.of(context);
+    final now = DateTime.now();
+    final leftToday = state.coachQuestionsRemaining24h(now);
+    final unlockDur = state.timeUntilNextCoachSlot(now);
+
+    final quickChips = [
+      'Hi Nova!',
+      'Solve 14 × 6 − 12',
+      '2, 6, 12, 20, ?',
+      'How to improve Memory?',
+      'Why did I miss that?',
+      'How is my IQ score?',
+    ];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('AI Brain Coach')),
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Row(
+          children: [
+            Stack(
+              children: [
+                ClipOval(
+                  child: Image.asset(
+                    BrandTokens.heroMascotAsset,
+                    width: 38,
+                    height: 38,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => CircleAvatar(
+                      radius: 19,
+                      backgroundColor: c.primarySoft,
+                      child: Icon(Icons.psychology_rounded, color: c.primary),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    width: 11,
+                    height: 11,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF10B981),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: c.surface, width: 2),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Nova · AI Brain Coach',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                      overflow: TextOverflow.ellipsis),
+                  Text(
+                    _isTyping
+                        ? 'typing...'
+                        : 'Online · Personal Cognitive Mentor',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: _isTyping ? c.primary : const Color(0xFF10B981),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              margin: const EdgeInsets.only(right: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: leftToday == 0
+                    ? c.danger.withValues(alpha: 0.14)
+                    : c.primarySoft,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '$leftToday/3 Today',
+                style: TextStyle(
+                  color: leftToday == 0 ? c.danger : c.primary,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: KnowSurfaceCard(
-                  color: c.primarySoft,
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: c.surface,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          Icons.psychology_rounded,
-                          color: c.primary,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          BrandTokens.coachDisclaimer,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: c.textPrimary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: c.primarySoft.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    'Step-by-step IQ mentor · 3 questions per day ($leftToday left)',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: c.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
               Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: _messages.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                child: ListView.builder(
+                  controller: _scrollCtrl,
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                  itemCount: _messages.length + (_isTyping ? 1 : 0),
                   itemBuilder: (_, i) {
+                    if (_isTyping && i == _messages.length) {
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            ClipOval(
+                              child: Image.asset(
+                                BrandTokens.heroMascotAsset,
+                                width: 28,
+                                height: 28,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) =>
+                                    Icon(Icons.psychology_rounded, color: c.primary),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 12),
+                              decoration: BoxDecoration(
+                                color: c.surface,
+                                borderRadius: const BorderRadius.only(
+                                  topLeft: Radius.circular(18),
+                                  topRight: Radius.circular(18),
+                                  bottomRight: Radius.circular(18),
+                                  bottomLeft: Radius.circular(4),
+                                ),
+                                border: Border.all(color: c.border),
+                              ),
+                              child: const Text(
+                                '••• Nova is thinking...',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
                     final m = _messages[i];
-                    return Align(
-                      alignment: m.isUser
-                          ? Alignment.centerRight
-                          : Alignment.centerLeft,
-                      child: Container(
-                        constraints: const BoxConstraints(maxWidth: 460),
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: m.isUser ? c.primary : c.surface,
-                          borderRadius: BorderRadius.circular(16),
-                          border: m.isUser ? null : Border.all(color: c.border),
-                        ),
-                        child: Text(
-                          m.text,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: m.isUser ? Colors.white : c.textPrimary,
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Row(
+                        mainAxisAlignment: m.isUser
+                            ? MainAxisAlignment.end
+                            : MainAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          if (!m.isUser) ...[
+                            ClipOval(
+                              child: Image.asset(
+                                BrandTokens.heroMascotAsset,
+                                width: 28,
+                                height: 28,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) =>
+                                    Icon(Icons.psychology_rounded, color: c.primary),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          Flexible(
+                            child: Container(
+                              constraints: const BoxConstraints(maxWidth: 440),
+                              padding: const EdgeInsets.fromLTRB(14, 11, 14, 8),
+                              decoration: BoxDecoration(
+                                gradient: m.isUser
+                                    ? LinearGradient(
+                                        colors: [c.primary, c.orchid],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                      )
+                                    : null,
+                                color: m.isUser ? null : c.surface,
+                                borderRadius: BorderRadius.only(
+                                  topLeft: const Radius.circular(18),
+                                  topRight: const Radius.circular(18),
+                                  bottomLeft: Radius.circular(m.isUser ? 18 : 4),
+                                  bottomRight: Radius.circular(m.isUser ? 4 : 18),
+                                ),
+                                border: m.isUser
+                                    ? null
+                                    : Border.all(color: c.border),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.05),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    m.text.replaceAll('**', ''),
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: m.isUser
+                                          ? Colors.white
+                                          : c.textPrimary,
+                                      height: 1.42,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        m.timeLabel,
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          color: m.isUser
+                                              ? Colors.white.withValues(alpha: 0.78)
+                                              : c.textSecondary,
+                                        ),
+                                      ),
+                                      if (m.isUser) ...[
+                                        const SizedBox(width: 4),
+                                        Icon(
+                                          Icons.done_all_rounded,
+                                          size: 13,
+                                          color: c.secondary,
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     );
                   },
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    ActionChip(
-                      label: const Text('Give a simpler example'),
-                      onPressed: () => _sendPrompt('Give a simpler example'),
+              if (leftToday <= 0)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: KnowSurfaceCard(
+                    color: c.danger.withValues(alpha: 0.1),
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      unlockDur != null
+                          ? 'You used all 3 daily Coach questions! Next chance unlocks in ${unlockDur.inHours}h ${unlockDur.inMinutes % 60}m.'
+                          : 'You used all 3 daily Coach questions! Come back tomorrow for 3 more.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: c.danger,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                    ActionChip(
-                      label: const Text('Why did I miss that?'),
-                      onPressed: () => _sendPrompt('Why did I miss that?'),
-                    ),
-                    ActionChip(
-                      label: const Text('Start recommended practice'),
-                      onPressed: () {
-                        final sortedFields = CognitiveField.values.toList()
-                          ..sort((a, b) =>
-                              (state.fieldEstimates[a]?.thetaHat ?? 0)
-                                  .compareTo(
-                                      state.fieldEstimates[b]?.thetaHat ?? 0));
-                        final targetField = state.sessionsCompleted == 0
-                            ? CognitiveField.fluidReasoning
-                            : sortedFields.first;
-                        final items = ref.read(itemRepositoryProvider).getItemsForField(
-                              field: targetField,
-                              targetTier: state.fieldTiers[targetField] ?? 2,
-                              sessionSeed: SeededRng.hashSeed('${DateTime.now().millisecondsSinceEpoch}'),
-                            );
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => QuestionCanvasScreen(
-                              items: items,
-                              isBaseline: false,
-                              countsAsTry: false,
-                              sessionTitle: 'Coach Practice: ${targetField.shortName}',
-                              untimed: !state.effectiveTimedMode,
+                  ),
+                )
+              else
+                SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    children: [
+                      for (final q in quickChips) ...[
+                        ActionChip(
+                          label: Text(q, style: const TextStyle(fontSize: 12.5)),
+                          onPressed: _isTyping ? null : () => _sendPrompt(q),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      ActionChip(
+                        avatar: Icon(Icons.play_arrow_rounded,
+                            size: 16, color: c.primary),
+                        label: const Text('Start recommended practice',
+                            style: TextStyle(fontSize: 12.5)),
+                        onPressed: () {
+                          final sortedFields = CognitiveField.values.toList()
+                            ..sort((a, b) =>
+                                (state.fieldEstimates[a]?.thetaHat ?? 0)
+                                    .compareTo(
+                                        state.fieldEstimates[b]?.thetaHat ?? 0));
+                          final targetField = state.sessionsCompleted == 0
+                              ? CognitiveField.fluidReasoning
+                              : sortedFields.first;
+                          final items =
+                              ref.read(itemRepositoryProvider).getItemsForField(
+                                    field: targetField,
+                                    targetTier: state.fieldTiers[targetField] ?? 2,
+                                    sessionSeed: SeededRng.hashSeed(
+                                        '${DateTime.now().millisecondsSinceEpoch}'),
+                                  );
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => QuestionCanvasScreen(
+                                items: items,
+                                isBaseline: false,
+                                countsAsTry: false,
+                                sessionTitle:
+                                    'Coach Practice: ${targetField.shortName}',
+                                untimed: !state.effectiveTimedMode,
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
+                          );
+                        },
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
                 child: Row(
                   children: [
                     Expanded(
                       child: TextField(
                         controller: _ctrl,
+                        enabled: leftToday > 0 && !_isTyping,
                         onSubmitted: _sendPrompt,
-                        decoration: const InputDecoration(
-                          hintText: 'Ask how to solve a puzzle...',
+                        decoration: InputDecoration(
+                          hintText: leftToday > 0
+                              ? 'Message Nova ($leftToday left today)...'
+                              : '3/3 daily questions used today',
+                          filled: true,
+                          fillColor: c.surface,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(999),
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     FilledButton(
-                      onPressed: () => _sendPrompt(_ctrl.text),
+                      style: FilledButton.styleFrom(
+                        shape: const CircleBorder(),
+                        padding: const EdgeInsets.all(14),
+                      ),
+                      onPressed: (leftToday > 0 && !_isTyping)
+                          ? () => _sendPrompt(_ctrl.text)
+                          : null,
                       child: const Icon(Icons.send_rounded),
                     ),
                   ],

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knowiq_app/core/backend/knowiq_backend_service.dart';
+import 'package:knowiq_app/core/utils/seeded_rng.dart';
 import 'package:knowiq_app/core/widgets/know_brand_widgets.dart';
 import 'package:knowiq_app/features/app_state/app_controller.dart';
 import 'package:knowiq_app/features/cognitive_engine/data/item_repository.dart';

@@ -5,6 +5,7 @@ import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/seeded_rng.dart';
 import '../../../core/widgets/chapter_era_background.dart';
+import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
 import '../../../core/widgets/know_motion.dart';
 import '../../app_state/app_controller.dart';
@@ -32,6 +33,24 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int? _selectedChapter;
   int? _selectedUnit;
+  late final ScrollController _scrollCtrl;
+  final ValueNotifier<double> _scrollPx = ValueNotifier<double>(0.0);
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollCtrl = ScrollController()
+      ..addListener(() {
+        if (_scrollCtrl.hasClients) _scrollPx.value = _scrollCtrl.offset;
+      });
+  }
+
+  @override
+  void dispose() {
+    _scrollCtrl.dispose();
+    _scrollPx.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,22 +58,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final state = ref.watch(appControllerProvider);
     final ctrl = ref.read(appControllerProvider.notifier);
     final now = DateTime.now();
-    final todayFields = state.todayFields(now);
     final theme = Theme.of(context);
     final economy = state.tryEconomy;
     final lang = state.interfaceLang;
 
     // Derive unlocked position in the 10 × 10 × 10 × 10 progression (1,000 tasks total)
-    final defaultChapter =
+    final unlockedChapter =
         ((state.sessionsCompleted ~/ 100) + 1).clamp(1, CurriculumCatalog.chaptersCount);
-    final defaultUnit = (((state.sessionsCompleted % 100) ~/ 10) + 1)
+    final unlockedUnitInCurrent = (((state.sessionsCompleted % 100) ~/ 10) + 1)
         .clamp(1, CurriculumCatalog.unitsPerChapter);
 
-    final activeChapterIdx = _selectedChapter ?? defaultChapter;
-    final activeUnitIdx = _selectedUnit ?? defaultUnit;
+    final activeChapterIdx = _selectedChapter ?? unlockedChapter;
+    final activeUnitIdx = _selectedUnit ??
+        (activeChapterIdx == unlockedChapter ? unlockedUnitInCurrent : 1);
     final chapter = CurriculumCatalog.chapterAt(activeChapterIdx);
     final units = CurriculumCatalog.unitsForChapter(activeChapterIdx);
     final activeUnit = units[activeUnitIdx - 1];
+
+    final maxUnlockedUnitForActiveChapter = activeChapterIdx < unlockedChapter
+        ? CurriculumCatalog.unitsPerChapter
+        : (activeChapterIdx > unlockedChapter ? 0 : unlockedUnitInCurrent);
+    final isLockedPreview = activeChapterIdx > unlockedChapter ||
+        activeUnitIdx > maxUnlockedUnitForActiveChapter;
+    final subThemeLabel = CurriculumCatalog.unitSubThemeLabel(activeUnitIdx);
+    final unitAccent = CurriculumCatalog.unitAccent(chapter, activeUnitIdx);
 
     final testsLeft24h = economy.testsRemainingIn24Hours(now);
     final hasHearts = economy.heartsRemaining > 0;
@@ -193,366 +220,433 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final unreadCount = state.notifications.where((n) => n.unread).length;
 
-    // 1. Top 3D Status Bar: XP, Streak, 5 Hearts, 24h Tests, Level, White/Dark toggle, Ask Question
+    // 1. Minimalist Sticky HUD: XP, Streak, Hearts, Level/24h, Theme, Ask (Zero overflow)
     final iqLevel = (state.overallEstimate.practiceIndex / 25).ceil().clamp(1, 5);
-    final topStatus = SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [c.secondary, c.amber],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(999),
-              boxShadow: [
-                BoxShadow(
-                  color: c.amber.withValues(alpha: 0.25),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
+    final topStatus = Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [c.secondary, c.amber],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.bolt_rounded, size: 16, color: Color(0xFF1E0B5C)),
-                const SizedBox(width: 3),
-                Text(
-                  '${state.totalXp} XP',
-                  style: const TextStyle(
-                    color: Color(0xFF1E0B5C),
-                    fontWeight: FontWeight.w900,
-                    fontSize: 12.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-            decoration: BoxDecoration(
-              color: c.surface.withValues(alpha: 0.94),
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: c.borderStrong),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 6,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.local_fire_department_rounded,
-                    size: 16, color: c.amber),
-                const SizedBox(width: 4),
-                Text(
-                  '${state.streakDays}d',
-                  style: TextStyle(
-                    color: c.textPrimary,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          // Hearts Pill (5 starting, -1 mistake, +1/5h & +1/5 tasks)
-          KnowInteractiveSurface(
-            onTap: showHeartsOrLimitSnack,
-            color: c.surface.withValues(alpha: 0.94),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: hasHearts ? c.danger.withValues(alpha: 0.45) : c.danger,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.favorite_rounded, size: 16, color: c.danger),
-                const SizedBox(width: 4),
-                Text(
-                  '${economy.heartsRemaining}/${TryEconomyState.maxHearts}',
-                  style: TextStyle(
-                    color: c.danger,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
-                  ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.bolt_rounded, size: 15, color: Color(0xFF1E0B5C)),
+              const SizedBox(width: 2),
+              Text(
+                '${state.totalXp} XP',
+                style: const TextStyle(
+                  color: Color(0xFF1E0B5C),
+                  fontWeight: FontWeight.w900,
+                  fontSize: 12,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(width: 6),
-          // IQ Level & 24h Tests Pill
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: c.surface.withValues(alpha: 0.94),
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: c.borderStrong),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.shield_rounded, size: 15, color: c.primary),
-                const SizedBox(width: 4),
-                Text(
-                  'Lv.$iqLevel · $testsLeft24h/3 (24h)',
-                  style: TextStyle(
-                    color: c.textPrimary,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 12.5,
-                  ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: c.surface.withValues(alpha: 0.92),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: c.borderStrong),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.local_fire_department_rounded, size: 15, color: c.amber),
+              const SizedBox(width: 3),
+              Text(
+                '${state.streakDays}d',
+                style: TextStyle(
+                  color: c.textPrimary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12.5,
                 ),
-              ],
+              ),
+            ],
+          ),
+        ),
+        KnowInteractiveSurface(
+          onTap: showHeartsOrLimitSnack,
+          color: c.surface.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: hasHearts ? c.danger.withValues(alpha: 0.45) : c.danger,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.favorite_rounded, size: 15, color: c.danger),
+              const SizedBox(width: 3),
+              Text(
+                '${economy.heartsRemaining}/${TryEconomyState.maxHearts}',
+                style: TextStyle(
+                  color: c.danger,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          decoration: BoxDecoration(
+            color: c.surface.withValues(alpha: 0.92),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: c.borderStrong),
+          ),
+          child: Text(
+            'Lv.$iqLevel · $testsLeft24h/3',
+            style: TextStyle(
+              color: c.textPrimary,
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
             ),
           ),
-          const SizedBox(width: 6),
-          IconButton.filledTonal(
-            tooltip: state.darkMode
-                ? AppStrings.themeLight(lang)
-                : AppStrings.themeDark(lang),
-            onPressed: () => ctrl.toggleDarkMode(!state.darkMode),
-            icon: Icon(
-              state.darkMode
-                  ? Icons.light_mode_rounded
-                  : Icons.dark_mode_rounded,
-              size: 18,
-            ),
+        ),
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          tooltip: state.darkMode
+              ? AppStrings.themeLight(lang)
+              : AppStrings.themeDark(lang),
+          onPressed: () => ctrl.toggleDarkMode(!state.darkMode),
+          icon: Icon(
+            state.darkMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+            size: 18,
           ),
-          const SizedBox(width: 4),
-          ActionChip(
-            avatar: Icon(Icons.live_help_outlined, size: 16, color: c.primary),
-            label: Text(AppStrings.askQuestion(lang)),
-            onPressed: () => Navigator.of(context).push(
-              KnowPageRoute(builder: (_) => const HelpDeskScreen()),
-            ),
+        ),
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          tooltip: AppStrings.askQuestion(lang),
+          onPressed: () => Navigator.of(context).push(
+            KnowPageRoute(builder: (_) => const HelpDeskScreen()),
           ),
-          const SizedBox(width: 4),
-          IconButton(
-            tooltip: 'Notifications',
-            onPressed: () => Navigator.of(context).push(
-              KnowPageRoute(builder: (_) => const NotificationsCenterScreen()),
-            ),
-            icon: Badge(
-              isLabelVisible: unreadCount > 0,
-              label: Text('$unreadCount'),
-              child: const Icon(Icons.notifications_outlined),
-            ),
+          icon: Icon(Icons.live_help_outlined, size: 19, color: c.primary),
+        ),
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          tooltip: 'Notifications',
+          onPressed: () => Navigator.of(context).push(
+            KnowPageRoute(builder: (_) => const NotificationsCenterScreen()),
           ),
-        ],
-      ),
+          icon: Badge(
+            isLabelVisible: unreadCount > 0,
+            label: Text('$unreadCount'),
+            child: const Icon(Icons.notifications_outlined, size: 19),
+          ),
+        ),
+      ],
     );
 
-    // 2. 10-Chapter Era Selector Bar + Banner
-    final chapterSelector = SizedBox(
-      height: 44,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        itemCount: CurriculumCatalog.chapters.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, idx) {
-          final ch = CurriculumCatalog.chapters[idx];
-          final selected = ch.chapterIndex == activeChapterIdx;
-          return ChoiceChip(
-            avatar: Icon(
-              ch.badgeIcon,
-              size: 16,
-              color: selected ? Colors.white : ch.accentColor,
-            ),
-            label: Text('Ch.${ch.chapterIndex} ${ch.title}'),
-            selected: selected,
-            selectedColor: ch.accentColor,
-            labelStyle: TextStyle(
-              color: selected ? Colors.white : c.textPrimary,
-              fontWeight: FontWeight.w700,
-              fontSize: 12.5,
-            ),
-            onSelected: (_) => setState(() {
-              _selectedChapter = ch.chapterIndex;
-              _selectedUnit = 1;
-            }),
-          );
-        },
-      ),
-    );
+    void openChapterUnitDrawer() {
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setModal) {
+            final modalUnits = CurriculumCatalog.unitsForChapter(
+              _selectedChapter ?? activeChapterIdx,
+            );
+            final selCh = _selectedChapter ?? activeChapterIdx;
+            final selUn = _selectedUnit ?? activeUnitIdx;
+            return DraggableScrollableSheet(
+              expand: false,
+              initialChildSize: 0.65,
+              maxChildSize: 0.9,
+              builder: (_, sc) => ListView(
+                controller: sc,
+                padding: const EdgeInsets.all(20),
+                children: [
+                  Row(
+                    children: [
+                      KnowFloatingPulse(
+                        child: ClipOval(
+                          child: Image.asset(
+                            BrandTokens.heroMascotAsset,
+                            width: 44,
+                            height: 44,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) =>
+                                const KnowLogo(size: 36, variant: KnowLogoVariant.iconOnly),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Select Chapter & Unit',
+                                style: theme.textTheme.titleLarge),
+                            Text('10 Chapters × 10 Units · KnowIQ? Mastery Path',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: c.textSecondary,
+                                )),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final ch in CurriculumCatalog.chapters)
+                        ChoiceChip(
+                          avatar: Icon(
+                            ch.chapterIndex > unlockedChapter
+                                ? Icons.lock_outline_rounded
+                                : ch.badgeIcon,
+                            size: 16,
+                          ),
+                          label: Text(
+                            ch.chapterIndex > unlockedChapter
+                                ? 'Ch.${ch.chapterIndex} ${ch.title} (Preview)'
+                                : 'Ch.${ch.chapterIndex} ${ch.title}',
+                          ),
+                          selected: ch.chapterIndex == selCh,
+                          onSelected: (_) {
+                            setState(() {
+                              _selectedChapter = ch.chapterIndex;
+                              _selectedUnit = 1;
+                            });
+                            setModal(() {});
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text('Units (10 Sub-Themes)', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final u in modalUnits) ...[
+                        () {
+                          final lockedUnit = selCh > unlockedChapter ||
+                              (selCh == unlockedChapter &&
+                                  u.unitIndex > unlockedUnitInCurrent);
+                          return ChoiceChip(
+                            avatar: lockedUnit
+                                ? const Icon(Icons.lock_outline_rounded, size: 15)
+                                : null,
+                            label: Text(u.title),
+                            selected: u.unitIndex == selUn,
+                            onSelected: (_) {
+                              setState(() => _selectedUnit = u.unitIndex);
+                              Navigator.of(ctx).pop();
+                            },
+                          );
+                        }(),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+    }
 
+    final hasPaused = state.pausedSessionTitle != null;
+    final pausedTotal = state.pausedWorkout?.items.length ?? 10;
+    final pausedStep = ((state.pausedQuestionIndex ?? 0) + 1).clamp(1, pausedTotal);
+    final nextTaskNumber = ((state.sessionsCompleted % 10) + 1).clamp(1, 10);
+
+    // 2. Single Combined Quest Header (Chapter/Unit switcher + Single Primary CTA)
     final unitBanner = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [chapter.accentColor, const Color(0xFF1E0B5C)],
+          colors: [unitAccent, const Color(0xFF1E0B5C)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(BrandTokens.radiusLg),
         boxShadow: [
           BoxShadow(
-            color: chapter.accentColor.withValues(alpha: 0.28),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
+            color: unitAccent.withValues(alpha: 0.28),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CircleAvatar(
-            radius: 22,
-            backgroundColor: Colors.white.withValues(alpha: 0.18),
-            child: Icon(chapter.badgeIcon, color: Colors.white, size: 22),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          InkWell(
+            onTap: openChapterUnitDrawer,
+            borderRadius: BorderRadius.circular(12),
+            child: Row(
               children: [
-                Text(
-                  'CHAPTER ${chapter.chapterIndex}: ${chapter.title.toUpperCase()}',
-                  style: const TextStyle(
-                    color: Color(0xFFEAE4FF),
-                    fontWeight: FontWeight.w800,
-                    fontSize: 11.5,
-                    letterSpacing: 0.7,
+                SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Stack(
+                    children: [
+                      KnowFloatingPulse(
+                        child: Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(alpha: 0.22),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.45),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: ClipOval(
+                            child: Image.asset(
+                              BrandTokens.heroMascotAsset,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => Icon(
+                                chapter.badgeIcon,
+                                color: Colors.white,
+                                size: 22,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: unitAccent,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 1.5),
+                          ),
+                          child: Icon(chapter.badgeIcon,
+                              color: Colors.white, size: 11),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '${chapter.title} · Unit $activeUnitIdx',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: Colors.white,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'CHAPTER ${chapter.chapterIndex}: ${chapter.title.toUpperCase()}',
+                        style: const TextStyle(
+                          color: Color(0xFFEAE4FF),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11,
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                      Text(
+                        activeUnit.title,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      Text(
+                        isLockedPreview
+                            ? '🔒 Theme Preview · $subThemeLabel'
+                            : '✨ $subThemeLabel · ${chapter.eraLabel}',
+                        style: const TextStyle(
+                          color: Color(0xFFDCD3FF),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Text(
-                  '${chapter.eraLabel} · ${chapter.competitionTitle}',
-                  style: const TextStyle(
-                    color: Color(0xFFE0F7FA),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Switch',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Icon(Icons.keyboard_arrow_down_rounded,
+                          color: Colors.white, size: 16),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-          IconButton(
-            tooltip: 'All 9 cognitive fields',
-            onPressed: () => Navigator.of(context).push(
-              KnowPageRoute(builder: (_) => const TrainScreen()),
+          const SizedBox(height: 12),
+          if (isLockedPreview) ...[
+            KnowPrimaryButton(
+              label: 'GO TO CURRENT (CH.$unlockedChapter · UNIT $unlockedUnitInCurrent)',
+              backgroundColor: c.secondary,
+              foregroundColor: c.secondaryInk,
+              onPressed: () => setState(() {
+                _selectedChapter = unlockedChapter;
+                _selectedUnit = unlockedUnitInCurrent;
+              }),
             ),
-            icon: const Icon(Icons.grid_view_rounded, color: Colors.white),
-          ),
+          ] else ...[
+            KnowPrimaryButton(
+              label: hasPaused
+                  ? 'RESUME NOW'
+                  : (economy.canStartSession
+                      ? 'START $nextTaskNumber · UNIT $activeUnitIdx'
+                      : (!hasHearts ? 'REFILL HEARTS' : '24H LIMIT (3/3 DONE)')),
+              backgroundColor: c.secondary,
+              foregroundColor: c.secondaryInk,
+              onPressed: (hasPaused || economy.canStartSession)
+                  ? launchDailyWorkout
+                  : showHeartsOrLimitSnack,
+            ),
+          ],
         ],
       ),
     );
 
-    final hasPaused = state.pausedSessionTitle != null;
-    final nextTaskNumber = ((state.sessionsCompleted % 10) + 1).clamp(1, 10);
-
-    // 3. Today's Hero Card (Clean motivating copy without repeating question counts)
-    final heroCard = KnowInteractiveSurface(
-      onTap: (hasPaused || economy.canStartSession)
+    final streakWidgetCard = KnowStreakWidgetCard(
+      streakDays: state.streakDays,
+      totalXp: state.totalXp,
+      isPinned: state.widgetPromptShown,
+      onTogglePin: () {
+        ctrl.markWidgetPromptShown();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Home-Screen Streak Widget pinned with rotating emojis!'),
+          ),
+        );
+      },
+      onQuickStart: (hasPaused || economy.canStartSession)
           ? launchDailyWorkout
           : showHeartsOrLimitSnack,
-      color: c.heroBackground,
-      hoverColor: Color.lerp(c.heroBackground, c.secondary, 0.10),
-      border: Border.all(
-        color: chapter.accentColor.withValues(alpha: 0.5),
-        width: 1.4,
-      ),
-      borderRadius: BorderRadius.circular(BrandTokens.radiusLg),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  '${chapter.title} · ${chapter.competitionTitle}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: c.secondary,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 12.5,
-                  ),
-                ),
-              ),
-              if (hasPaused)
-                TextButton(
-                  onPressed: ctrl.clearPausedWorkout,
-                  style: TextButton.styleFrom(
-                    foregroundColor: c.heroForeground.withValues(alpha: 0.85),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  child: const Text('Start fresh'),
-                ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            hasPaused
-                ? 'Resume ${state.pausedSessionTitle}'
-                : activeUnit.title,
-            style: theme.textTheme.headlineMedium?.copyWith(
-              color: c.heroForeground,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            hasPaused
-                ? 'Continue right where you left off'
-                : 'Start $nextTaskNumber with Unit $activeUnitIdx · ${todayFields[0].localizedShortName(lang)} & ${todayFields[1].localizedShortName(lang)}',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: c.heroForeground.withValues(alpha: 0.86),
-            ),
-          ),
-          const SizedBox(height: 14),
-          KnowPrimaryButton(
-            label: hasPaused
-                ? 'RESUME NOW'
-                : (economy.canStartSession
-                    ? 'START $nextTaskNumber · UNIT $activeUnitIdx'
-                    : (!hasHearts ? 'REFILL HEARTS' : '24H LIMIT (3/3 DONE)')),
-            backgroundColor: c.secondary,
-            foregroundColor: c.secondaryInk,
-            onPressed: (hasPaused || economy.canStartSession)
-                ? launchDailyWorkout
-                : showHeartsOrLimitSnack,
-          ),
-        ],
-      ),
-    );
-
-    // 4. Unit Switcher (10 Units inside the active Chapter) + 10-Task Winding Competition Path
-    final unitSelector = SizedBox(
-      height: 38,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        itemCount: units.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 6),
-        itemBuilder: (_, idx) {
-          final u = units[idx];
-          final sel = u.unitIndex == activeUnitIdx;
-          return FilterChip(
-            label: Text('Unit ${u.unitIndex}'),
-            selected: sel,
-            selectedColor: chapter.accentColor.withValues(alpha: 0.18),
-            onSelected: (_) => setState(() => _selectedUnit = u.unitIndex),
-          );
-        },
-      ),
     );
 
     final pathNodes = _ChapterUnitPath(
@@ -561,11 +655,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       sessionsCompleted: state.sessionsCompleted,
       dailyMysteryCompleted: state.dailyMysteryCompleted,
       mistakesCount: state.mistakesQueue.length,
-      canStart: hasPaused || economy.canStartSession,
+      canStart: !isLockedPreview && (hasPaused || economy.canStartSession),
+      isLockedPreview: isLockedPreview,
       onLaunchTask: launchTask,
       onDailyPuzzle: launchDailyPuzzle,
       onMistakesReview: launchMistakesReview,
-      onLockedTap: showHeartsOrLimitSnack,
+      onLockedTap: () {
+        if (isLockedPreview) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Theme Preview only! Complete Ch.$unlockedChapter · Unit $unlockedUnitInCurrent first to unlock.',
+              ),
+            ),
+          );
+        } else {
+          showHeartsOrLimitSnack();
+        }
+      },
     );
 
     // 5. Week Ring & Hearts + 24h Limit Card
@@ -842,6 +949,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return ChapterEraBackground(
       chapter: chapter,
+      unitIndex: activeUnitIdx,
+      scrollOffset: _scrollPx,
       isDark: state.darkMode,
       child: SafeArea(
         child: LayoutBuilder(
@@ -856,38 +965,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   maxWidth: BrandTokens.maxDesktopContentWidth,
                 ),
                 child: ListView(
+                  controller: _scrollCtrl,
                   physics: const BouncingScrollPhysics(
                     parent: AlwaysScrollableScrollPhysics(),
                   ),
                   padding: EdgeInsets.all(pad),
                   children: [
                     KnowEntrance(delayMs: 0, child: topStatus),
-                    const SizedBox(height: 12),
-                    KnowEntrance(delayMs: 40, child: chapterSelector),
                     const SizedBox(height: 10),
-                    KnowEntrance(delayMs: 80, child: unitBanner),
-                    const SizedBox(height: 14),
+                    KnowEntrance(delayMs: 40, child: unitBanner),
+                    const SizedBox(height: 12),
                     if (twoCol)
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
                             flex: 7,
-                            child: Column(
-                              children: [
-                                heroCard,
-                                const SizedBox(height: 12),
-                                unitSelector,
-                                const SizedBox(height: 12),
-                                pathNodes,
-                              ],
-                            ),
+                            child: pathNodes,
                           ),
                           const SizedBox(width: 16),
                           Expanded(
                             flex: 5,
                             child: Column(
                               children: [
+                                streakWidgetCard,
+                                const SizedBox(height: 12),
                                 weekRingCard,
                                 const SizedBox(height: 12),
                                 triesCard,
@@ -905,13 +1007,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ],
                       )
                     else ...[
-                      KnowEntrance(delayMs: 110, child: heroCard),
-                      const SizedBox(height: 12),
-                      KnowEntrance(delayMs: 140, child: unitSelector),
-                      const SizedBox(height: 12),
-                      KnowEntrance(delayMs: 170, child: pathNodes),
+                      KnowEntrance(delayMs: 80, child: pathNodes),
                       const SizedBox(height: 14),
-                      KnowEntrance(delayMs: 200, child: soundSuiteCard),
+                      KnowEntrance(delayMs: 110, child: streakWidgetCard),
+                      const SizedBox(height: 14),
+                      KnowEntrance(delayMs: 140, child: soundSuiteCard),
                       const SizedBox(height: 14),
                       KnowEntrance(delayMs: 230, child: triesCard),
                       const SizedBox(height: 14),
@@ -942,6 +1042,7 @@ class _ChapterUnitPath extends StatelessWidget {
     required this.dailyMysteryCompleted,
     required this.mistakesCount,
     required this.canStart,
+    this.isLockedPreview = false,
     required this.onLaunchTask,
     required this.onDailyPuzzle,
     required this.onMistakesReview,
@@ -954,6 +1055,7 @@ class _ChapterUnitPath extends StatelessWidget {
   final bool dailyMysteryCompleted;
   final int mistakesCount;
   final bool canStart;
+  final bool isLockedPreview;
   final void Function(CurriculumTaskSpec task) onLaunchTask;
   final VoidCallback onDailyPuzzle;
   final VoidCallback onMistakesReview;
@@ -977,54 +1079,26 @@ class _ChapterUnitPath extends StatelessWidget {
     ];
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
       child: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: c.surface.withValues(alpha: 0.78),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
-            ),
-            child: Row(
-              children: [
-                Icon(chapter.badgeIcon, color: chapter.accentColor, size: 22),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(unit.title, style: theme.textTheme.titleMedium),
-                      Text(
-                        '${chapter.title} · ${chapter.competitionTitle}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: c.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                ActionChip(
-                  label: Text(dailyMysteryCompleted ? 'Daily ✓' : 'Daily Puzzle'),
-                  onPressed: onDailyPuzzle,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 4),
           for (var i = 0; i < unit.tasks.length; i++) ...[
             Builder(builder: (_) {
               final task = unit.tasks[i];
               final isCompleted = sessionsCompleted >= task.globalTaskIndex;
-              final isCurrent = sessionsCompleted + 1 == task.globalTaskIndex ||
-                  (sessionsCompleted < 10 && i == sessionsCompleted);
+              final isCurrent = !isLockedPreview &&
+                  (sessionsCompleted + 1 == task.globalTaskIndex ||
+                      (sessionsCompleted < 10 && i == sessionsCompleted));
+              final isFutureTask = !isCompleted && !isCurrent;
               final isMega = task.isMegaTask;
               final bg = isCompleted
                   ? c.secondary
                   : (isCurrent
                       ? chapter.accentColor
-                      : (isMega ? c.amber : c.primarySoft));
+                      : (isLockedPreview || isFutureTask
+                          ? (isMega ? c.amber.withValues(alpha: 0.65) : c.surfaceSubtle)
+                          : (isMega ? c.amber : c.primarySoft)));
               final lipColor = isCompleted
                   ? const Color(0xFF96BA08)
                   : (isCurrent
@@ -1032,9 +1106,10 @@ class _ChapterUnitPath extends StatelessWidget {
                       : (isMega ? const Color(0xFFB45309) : c.borderStrong));
               final fg = isCompleted
                   ? c.secondaryInk
-                  : (isCurrent ? Colors.white : c.textPrimary);
+                  : (isCurrent ? Colors.white : c.textSecondary);
 
-              return Transform.translate(
+              final showMascot = i == 2 || i == 6;
+              final nodeWidget = Transform.translate(
                 offset: Offset(offsets[i % offsets.length], 0),
                 child: Column(
                   children: [
@@ -1066,57 +1141,98 @@ class _ChapterUnitPath extends StatelessWidget {
                       ),
                     InkWell(
                       onTap: () {
-                        if (canStart) {
+                        if (canStart && (isCurrent || isCompleted)) {
                           onLaunchTask(task);
                         } else {
                           onLockedTap();
                         }
                       },
                       borderRadius: BorderRadius.circular(999),
-                      child: Container(
-                        width: isMega ? 78 : 68,
-                        height: isMega ? 72 : 62,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999),
-                          color: bg,
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.45),
-                            width: 2.5,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            width: isMega ? 78 : 68,
+                            height: isMega ? 72 : 62,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(999),
+                              color: bg,
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.45),
+                                width: 2.5,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: lipColor,
+                                  offset: const Offset(0, 6),
+                                  blurRadius: 0,
+                                ),
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.16),
+                                  offset: const Offset(0, 12),
+                                  blurRadius: 16,
+                                ),
+                              ],
+                            ),
+                            child: Icon(
+                              task.taskIndex == 10
+                                  ? Icons.workspace_premium_rounded
+                                  : (task.taskIndex == 5
+                                      ? Icons.emoji_events_rounded
+                                      : (task.taskIndex == 8
+                                          ? Icons.headphones_rounded
+                                          : task.field.icon)),
+                              color: fg,
+                              size: isMega ? 32 : 27,
+                            ),
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: lipColor,
-                              offset: const Offset(0, 6),
-                              blurRadius: 0,
+                          if (isCompleted)
+                            Positioned(
+                              right: -2,
+                              top: -2,
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(
+                                  color: c.emerald,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: Colors.white, width: 2),
+                                ),
+                                child: const Icon(Icons.check_rounded,
+                                    color: Colors.white, size: 13),
+                              ),
+                            )
+                          else if (isLockedPreview || isFutureTask)
+                            Positioned(
+                              right: -2,
+                              top: -2,
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(
+                                  color: c.surface,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: c.borderStrong, width: 1.5),
+                                ),
+                                child: Icon(Icons.lock_rounded,
+                                    color: c.textSecondary, size: 12),
+                              ),
                             ),
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.16),
-                              offset: const Offset(0, 12),
-                              blurRadius: 16,
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          isMega
-                              ? Icons.emoji_events_rounded
-                              : (isCompleted
-                                  ? Icons.check_rounded
-                                  : task.field.icon),
-                          color: fg,
-                          size: isMega ? 32 : 27,
-                        ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 3),
+                          horizontal: 12, vertical: 4),
                       decoration: BoxDecoration(
-                        color: c.surface.withValues(alpha: 0.72),
+                        color: c.surface.withValues(alpha: 0.85),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        'Start ${task.taskIndex} · Unit ${task.unitIndex} · ${task.competitionName}',
+                        '${task.taskIndex} · ${task.competitionName}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: c.textPrimary,
@@ -1127,6 +1243,70 @@ class _ChapterUnitPath extends StatelessWidget {
                   ],
                 ),
               );
+
+              if (!showMascot) return nodeWidget;
+              final mascotBadge = KnowFloatingPulse(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 62,
+                      height: 62,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [
+                            chapter.accentColor.withValues(alpha: 0.25),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                      child: ClipOval(
+                        child: Image.asset(
+                          BrandTokens.heroMascotAsset,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) =>
+                              const KnowLogo(size: 48, variant: KnowLogoVariant.iconOnly),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: c.surface.withValues(alpha: 0.88),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                            color: chapter.accentColor.withValues(alpha: 0.45)),
+                      ),
+                      child: Text(
+                        i == 2 ? 'Go Unit ${unit.unitIndex}!' : 'Finish Strong!',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          color: c.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+              final onLeft = offsets[i % offsets.length] >= 0;
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: onLeft
+                    ? [
+                        mascotBadge,
+                        const SizedBox(width: 14),
+                        Expanded(child: Center(child: nodeWidget)),
+                      ]
+                    : [
+                        Expanded(child: Center(child: nodeWidget)),
+                        const SizedBox(width: 14),
+                        mascotBadge,
+                      ],
+              );
             }),
             if (i < unit.tasks.length - 1)
               Container(
@@ -1136,14 +1316,31 @@ class _ChapterUnitPath extends StatelessWidget {
                 color: chapter.accentColor.withValues(alpha: 0.28),
               ),
           ],
-          if (mistakesCount > 0) ...[
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: onMistakesReview,
-              icon: const Icon(Icons.refresh_rounded),
-              label: Text('Review $mistakesCount Mistake(s)'),
-            ),
-          ],
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            children: [
+              ActionChip(
+                avatar: Icon(
+                  dailyMysteryCompleted
+                      ? Icons.check_circle_rounded
+                      : Icons.auto_awesome_rounded,
+                  size: 16,
+                  color: chapter.accentColor,
+                ),
+                label: Text(dailyMysteryCompleted ? 'Daily ✓' : 'Daily Puzzle'),
+                onPressed: onDailyPuzzle,
+              ),
+              if (mistakesCount > 0)
+                OutlinedButton.icon(
+                  onPressed: onMistakesReview,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: Text('Review $mistakesCount Mistake(s)'),
+                ),
+            ],
+          ),
         ],
       ),
     );

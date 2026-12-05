@@ -27,18 +27,20 @@ abstract final class BrandTokens {
   static const double comfortTouchTarget = 60.0;
   static const double adBannerClearance = 20.0;
 
-  // Brand Assets (v3.0 Brain Character Logo — logo only, never a reacting mascot)
+  // Brand Assets (v3.0 Brain Genius Mascot & Launcher Icon)
   static const String primaryLogoAsset = 'assets/images/knowiq_logo.png';
+  static const String heroMascotAsset = 'assets/images/knowiq_hero_mascot.png';
   static const String squareLogoAsset = 'assets/images/knowiq_logo_square.png';
   static const String altLogoAsset = 'assets/images/knowiq_logo.png';
 
   // Core Taglines & Honest Non-Clinical Copy (Section 2, 3.4, 6.2, 7.3, 10.4)
   static const String brandName = 'KnowIQ?';
   static const String handleName = 'KnowIQ';
-  static const String tagline = 'Practise a little. See real growth.';
+  static const String tagline = 'Play daily puzzles. Watch your IQ rise.';
   static const String welcomeHeadline = 'Train your thinking in 2 minutes a day';
   static const String welcomeSubline =
-      '10 quick questions. A free result. Growth you can see.';
+      'Play daily puzzles. Watch your IQ rise.';
+  static const String dailyExcitementHook = 'Level Up Daily!';
   static const String baselineTitle = "Let's find your starting point.";
   static const String clinicalDisclaimer =
       'Not a clinical or certified IQ test. For learning and personal tracking.';

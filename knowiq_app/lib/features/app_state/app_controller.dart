@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/l10n/app_strings.dart';
 import '../../core/widgets/know_brand_widgets.dart';
 import '../cognitive_engine/domain/cognitive_field.dart';
 import '../cognitive_engine/domain/elo_engine.dart';
@@ -313,7 +314,6 @@ class AppState {
   final int? userAge;
   final AgeBand ageBand;
   final bool hasCompletedBaseline;
-  final bool hasSeenTutorial;
   final bool comfortMode;
   final bool highContrast;
   final bool reducedMotion;
@@ -360,6 +360,7 @@ class AppState {
   final bool preferCartoonPhoto;
   final String? streakPausedUntilIso;
   final List<String> recentTierUps;
+  final List<String> coachQuestionTimestampsIso;
   // v3.0 fields
   final String interfaceLang; // 'en' or 'hi'
   final String questionLang; // 'en' or 'hi'
@@ -390,7 +391,6 @@ class AppState {
     this.userAge,
     this.ageBand = AgeBand.unknown,
     this.hasCompletedBaseline = false,
-    this.hasSeenTutorial = false,
     this.comfortMode = false,
     this.highContrast = false,
     this.reducedMotion = false,
@@ -405,6 +405,7 @@ class AppState {
     this.preferCartoonPhoto = true,
     this.streakPausedUntilIso,
     this.recentTierUps = const [],
+    this.coachQuestionTimestampsIso = const [],
     this.interfaceLang = 'en',
     this.questionLang = 'en',
     this.motivation = 'focus',
@@ -521,6 +522,27 @@ class AppState {
 
   int get weeklyActiveDays => weekCompletion.where((d) => d).length;
   bool get earnedWeeklyRingBadge => weeklyActiveDays >= 5;
+
+  static const int maxCoachQuestionsPer24Hours = 3;
+
+  List<DateTime> recentCoachQuestions(DateTime now) =>
+      coachQuestionTimestampsIso
+          .map(DateTime.tryParse)
+          .whereType<DateTime>()
+          .where((t) => now.difference(t) < const Duration(hours: 24))
+          .toList()
+        ..sort();
+
+  int coachQuestionsRemaining24h(DateTime now) =>
+      (maxCoachQuestionsPer24Hours - recentCoachQuestions(now).length)
+          .clamp(0, maxCoachQuestionsPer24Hours);
+
+  Duration? timeUntilNextCoachSlot(DateTime now) {
+    final recent = recentCoachQuestions(now);
+    if (recent.length < maxCoachQuestionsPer24Hours) return null;
+    final unlock = recent.first.add(const Duration(hours: 24));
+    return unlock.isAfter(now) ? unlock.difference(now) : Duration.zero;
+  }
 
   bool get canRepairStreak {
     final iso = lastStreakBrokenAtIso;
@@ -659,6 +681,26 @@ class AppState {
           timeLabel: 'Today',
           unread: false,
         ),
+      for (var i = 0; i < AppStrings.engagingNotifications(
+        interfaceLang,
+        streakDays,
+        ((sessionsCompleted % 100) ~/ 10) + 1,
+      ).length; i++)
+        AppNotificationItem(
+          id: 'dyn_playful_$i',
+          title: AppStrings.engagingNotifications(
+            interfaceLang,
+            streakDays,
+            ((sessionsCompleted % 100) ~/ 10) + 1,
+          )[i]['title']!,
+          body: AppStrings.engagingNotifications(
+            interfaceLang,
+            streakDays,
+            ((sessionsCompleted % 100) ~/ 10) + 1,
+          )[i]['body']!,
+          timeLabel: i == 0 ? 'Now' : 'Today',
+          unread: i == 0,
+        ),
       for (final n in notifications) n,
     ];
     return items;
@@ -708,7 +750,6 @@ class AppState {
     bool clearAge = false,
     AgeBand? ageBand,
     bool? hasCompletedBaseline,
-    bool? hasSeenTutorial,
     bool? comfortMode,
     bool? highContrast,
     bool? reducedMotion,
@@ -724,6 +765,7 @@ class AppState {
     String? streakPausedUntilIso,
     bool clearStreakPause = false,
     List<String>? recentTierUps,
+    List<String>? coachQuestionTimestampsIso,
     String? interfaceLang,
     String? questionLang,
     String? motivation,
@@ -787,7 +829,6 @@ class AppState {
       userAge: clearAge ? null : (userAge ?? this.userAge),
       ageBand: ageBand ?? this.ageBand,
       hasCompletedBaseline: hasCompletedBaseline ?? this.hasCompletedBaseline,
-      hasSeenTutorial: hasSeenTutorial ?? this.hasSeenTutorial,
       comfortMode: comfortMode ?? this.comfortMode,
       highContrast: highContrast ?? this.highContrast,
       reducedMotion: reducedMotion ?? this.reducedMotion,
@@ -804,6 +845,8 @@ class AppState {
           ? null
           : (streakPausedUntilIso ?? this.streakPausedUntilIso),
       recentTierUps: recentTierUps ?? this.recentTierUps,
+      coachQuestionTimestampsIso:
+          coachQuestionTimestampsIso ?? this.coachQuestionTimestampsIso,
       interfaceLang: interfaceLang ?? this.interfaceLang,
       questionLang: questionLang ?? this.questionLang,
       motivation: motivation ?? this.motivation,
@@ -1118,7 +1161,6 @@ class AppController extends Notifier<AppState> {
         userAge: age,
         ageBand: band,
         hasCompletedBaseline: map['hasCompletedBaseline'] as bool? ?? false,
-        hasSeenTutorial: map['hasSeenTutorial'] as bool? ?? false,
         comfortMode: map['comfortMode'] as bool? ?? (age != null && age >= 50),
         highContrast: map['highContrast'] as bool? ?? false,
         reducedMotion: map['reducedMotion'] as bool? ?? false,
@@ -1132,6 +1174,11 @@ class AppController extends Notifier<AppState> {
         cartoonPhotoBase64: map['cartoonPhotoBase64'] as String? ?? '',
         preferCartoonPhoto: map['preferCartoonPhoto'] as bool? ?? true,
         streakPausedUntilIso: map['streakPausedUntilIso'] as String?,
+        coachQuestionTimestampsIso:
+            (map['coachQuestionTimestampsIso'] as List?)
+                    ?.map((e) => e.toString())
+                    .toList() ??
+                const [],
         interfaceLang: map['interfaceLang'] as String? ?? 'en',
         questionLang: map['questionLang'] as String? ?? 'en',
         motivation: map['motivation'] as String? ?? 'focus',
@@ -1212,7 +1259,6 @@ class AppController extends Notifier<AppState> {
         'userEmail': state.userEmail,
         'userAge': state.userAge,
         'hasCompletedBaseline': state.hasCompletedBaseline,
-        'hasSeenTutorial': state.hasSeenTutorial,
         'comfortMode': state.comfortMode,
         'highContrast': state.highContrast,
         'reducedMotion': state.reducedMotion,
@@ -1225,6 +1271,7 @@ class AppController extends Notifier<AppState> {
         'photoBase64': state.photoBase64,
         'cartoonPhotoBase64': state.cartoonPhotoBase64,
         'preferCartoonPhoto': state.preferCartoonPhoto,
+        'coachQuestionTimestampsIso': state.coachQuestionTimestampsIso,
         if (state.streakPausedUntilIso != null)
           'streakPausedUntilIso': state.streakPausedUntilIso,
         'interfaceLang': state.interfaceLang,
@@ -1450,12 +1497,6 @@ class AppController extends Notifier<AppState> {
     _persist();
   }
 
-  Future<void> markTutorialSeen() async {
-    if (state.hasSeenTutorial) return;
-    state = state.copyWith(hasSeenTutorial: true);
-    await _persist();
-  }
-
   void toggleComfortMode(bool value) {
     state = state.copyWith(
       comfortMode: value,
@@ -1641,6 +1682,17 @@ class AppController extends Notifier<AppState> {
   void setDailyMinutes(int minutes) {
     final m = minutes.clamp(1, 3);
     state = state.copyWith(dailyMinutes: m, dailyGoal: m == 3 ? 2 : 1);
+    _persist();
+  }
+
+  /// Records a question sent to AI Brain Coach within the 24h rolling window (3/day max).
+  void recordCoachQuestion() {
+    final now = DateTime.now();
+    final recent = [
+      for (final d in state.recentCoachQuestions(now)) d.toIso8601String(),
+      now.toIso8601String(),
+    ];
+    state = state.copyWith(coachQuestionTimestampsIso: recent);
     _persist();
   }
 

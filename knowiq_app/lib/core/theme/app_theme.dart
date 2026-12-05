@@ -250,8 +250,8 @@ abstract final class AppTheme {
     }
 
     final scale = comfortMode ? (ageTier.fontScale.clamp(1.14, 1.25)) : ageTier.fontScale;
-    final bodySize = 15.5 * scale;
-    final titleSize = 18.0 * scale;
+    final bodySize = 17.0 * scale; // Section 13.4: 17pt minimum in-app body text
+    final titleSize = 21.0 * scale;
     final minTouch = comfortMode ? 58.0 : ageTier.minTouch;
 
     return ThemeData(
@@ -300,8 +300,8 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         elevation: 0,
-        backgroundColor: isDark ? c.surfaceSubtle : c.heroBackground,
-        contentTextStyle: TextStyle(color: c.heroForeground),
+        backgroundColor: isDark ? c.surfaceSubtle : const Color(0xFF171725),
+        contentTextStyle: const TextStyle(color: Colors.white),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
         ),
@@ -415,11 +415,11 @@ abstract final class AppTheme {
       ),
       textTheme: TextTheme(
         displaySmall: TextStyle(
-          fontSize: 26.0 * scale,
+          fontSize: 30.0 * scale,
           fontWeight: FontWeight.w800,
-          letterSpacing: -0.4,
+          letterSpacing: -0.5,
           color: c.textPrimary,
-          height: 1.18,
+          height: 1.15,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
         headlineMedium: TextStyle(
@@ -427,7 +427,7 @@ abstract final class AppTheme {
           fontWeight: FontWeight.w800,
           letterSpacing: -0.35,
           color: c.textPrimary,
-          height: 1.22,
+          height: 1.2,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
         titleLarge: TextStyle(
@@ -435,14 +435,13 @@ abstract final class AppTheme {
           fontWeight: FontWeight.w700,
           letterSpacing: -0.2,
           color: c.textPrimary,
-          height: 1.28,
+          height: 1.26,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
         titleMedium: TextStyle(
-          fontSize: 16.0 * scale,
+          fontSize: 16.5 * scale,
           fontWeight: FontWeight.w700,
           color: c.textPrimary,
-          height: 1.3,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
         bodyLarge: TextStyle(
@@ -451,7 +450,7 @@ abstract final class AppTheme {
           height: 1.48,
         ),
         bodyMedium: TextStyle(
-          fontSize: 14.0 * scale,
+          fontSize: 13.5 * scale,
           color: c.textSecondary,
           height: 1.44,
         ),

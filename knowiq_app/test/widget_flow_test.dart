@@ -31,48 +31,74 @@ Future<void> _pumpAppAtSize(WidgetTester tester, Size size) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _completeV3Onboarding(WidgetTester tester, String agePreset) async {
-  // Step 0: Logo Welcome
+Future<void> _completeV3Onboarding(WidgetTester tester, int age) async {
+  // Step 0: Hero Mascot Welcome
   expect(find.text('GET STARTED'), findsOneWidget);
-  await tester.ensureVisible(find.text('GET STARTED'));
   await tester.tap(find.text('GET STARTED'));
   await tester.pumpAndSettle();
 
-  // Step 1: Name & Gender
+  // Step 1 (1 / 4): Name & Gender
   expect(find.text('Welcome! Who are you?'), findsOneWidget);
+  expect(find.text('1 / 4'), findsOneWidget);
+  await tester.enterText(find.byType(TextField).first, 'Aarav');
+  await tester.ensureVisible(find.text('Female'));
+  await tester.tap(find.text('Female'));
+  await tester.pumpAndSettle();
   await tester.ensureVisible(find.text('CONTINUE'));
   await tester.tap(find.text('CONTINUE'));
   await tester.pumpAndSettle();
 
-  // Step 2: Age, Language & All 195 Countries
+  // Step 2 (2 / 4): Exact Age, Language & World Country (no age-group chips)
   expect(find.text('Age, Language & Country'), findsOneWidget);
-  expect(find.text('--'), findsOneWidget);
-  await tester.ensureVisible(find.text(agePreset));
-  await tester.tap(find.text(agePreset));
+  expect(find.text('2 / 4'), findsOneWidget);
+  expect(find.text('✨ Level Up Daily!'), findsOneWidget);
+  expect(find.text('Adult 18–49'), findsNothing);
+  await tester.enterText(find.byType(TextField).first, '$age');
+  await tester.pumpAndSettle();
+
+  await tester.ensureVisible(find.text('Select your language'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Select your language'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('English').last);
+  await tester.pumpAndSettle();
+
+  await tester.ensureVisible(find.text('Select your country'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Select your country'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.textContaining('Afghanistan').last);
+  await tester.pumpAndSettle();
+
+  await tester.ensureVisible(find.text('CONTINUE'));
+  await tester.tap(find.text('CONTINUE'));
+  await tester.pumpAndSettle();
+
+  // Step 3 (3 / 4): Daily Time Goal (1-3, 3-9, 10-30 min/day)
+  expect(find.text('3 / 4'), findsOneWidget);
+  expect(find.text('1–3 minutes per day'), findsOneWidget);
+  expect(find.text('3–9 minutes per day'), findsOneWidget);
+  expect(find.text('10–30 minutes per day'), findsOneWidget);
+  await tester.ensureVisible(find.text('3–9 minutes per day'));
+  await tester.tap(find.text('3–9 minutes per day'));
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.text('CONTINUE'));
   await tester.tap(find.text('CONTINUE'));
   await tester.pumpAndSettle();
 
-  // Step 3: Multi-Domain IQ Calibration Intro -> enter Level 1 directly for fast flow test
+  // Step 4 (4 / 4): Multi-Domain IQ Calibration Intro -> enter Level 1 directly for fast flow test
   expect(find.text('Find Your Starting IQ Level'), findsOneWidget);
+  expect(find.text('4 / 4'), findsOneWidget);
   await tester.ensureVisible(find.text('Start at Level 1 directly'));
   await tester.tap(find.text('Start at Level 1 directly'));
   await tester.pumpAndSettle();
-
-  // Interactive Tutorial: skip for fast flow tests
-  final skipFinder = find.text('Skip Tutorial');
-  if (skipFinder.evaluate().isNotEmpty) {
-    await tester.tap(skipFinder);
-    await tester.pumpAndSettle();
-  }
 }
 
 void main() {
   testWidgets('320px Compact Mobile: v3 Onboarding -> 4-Tab Shell -> Session',
       (tester) async {
     await _pumpAppAtSize(tester, const Size(320, 640));
-    await _completeV3Onboarding(tester, 'Adult 18–49');
+    await _completeV3Onboarding(tester, 28);
 
     // 4-tab bottom NavigationBar (Home, Growth, Friends, Me)
     expect(find.byType(NavigationBar), findsOneWidget);
@@ -126,7 +152,7 @@ void main() {
 
   testWidgets('768px Tablet uses NavigationRail cleanly', (tester) async {
     await _pumpAppAtSize(tester, const Size(768, 1024));
-    await _completeV3Onboarding(tester, 'Adult 18–49');
+    await _completeV3Onboarding(tester, 28);
 
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
@@ -135,7 +161,7 @@ void main() {
 
   testWidgets('1920px Desktop uses Sidebar and Dark Mode toggle', (tester) async {
     await _pumpAppAtSize(tester, const Size(1920, 1080));
-    await _completeV3Onboarding(tester, 'Adult 18–49');
+    await _completeV3Onboarding(tester, 28);
 
     expect(find.text('Dark mode'), findsOneWidget);
     await tester.tap(find.text('Dark mode'));
@@ -146,7 +172,7 @@ void main() {
   testWidgets('390px Mobile: Under-13 profile locks Friends to Child-Safe Private Mode',
       (tester) async {
     await _pumpAppAtSize(tester, const Size(390, 844));
-    await _completeV3Onboarding(tester, 'Junior 7–9');
+    await _completeV3Onboarding(tester, 8);
 
     await tester.tap(find.text('Friends'));
     await tester.pumpAndSettle();
@@ -202,76 +228,5 @@ void main() {
     expect(find.text('All caught up'), findsOneWidget);
     expect(find.text('Saved!'), findsOneWidget);
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets(
-      'Interactive Tutorial completes 5 steps with demo puzzle and replays from Me tab',
-      (tester) async {
-    await _pumpAppAtSize(tester, const Size(390, 844));
-    await tester.ensureVisible(find.text('GET STARTED'));
-    await tester.tap(find.text('GET STARTED'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('CONTINUE'));
-    await tester.tap(find.text('CONTINUE'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Adult 18–49'));
-    await tester.tap(find.text('Adult 18–49'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('CONTINUE'));
-    await tester.tap(find.text('CONTINUE'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Start at Level 1 directly'));
-    await tester.tap(find.text('Start at Level 1 directly'));
-    await tester.pumpAndSettle();
-
-    // Step 1: Welcome
-    expect(find.text('Welcome to KnowIQ?'), findsOneWidget);
-    await tester.tap(find.text('Get Started'));
-    await tester.pumpAndSettle();
-
-    // Step 2: Main Features
-    expect(find.text('What you can do'), findsOneWidget);
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-
-    // Step 3: Interactive Demo Puzzle
-    expect(find.text('Try one quick puzzle'), findsOneWidget);
-    await tester.tap(find.text('8'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Check'));
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Nice! Each step adds +2, so 6 + 2 = 8.'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-
-    // Step 4: Navigation Guidance
-    expect(find.text('Finding your way around'), findsOneWidget);
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-
-    // Step 5: Completion -> Start Using App
-    expect(find.text("You're all set!"), findsOneWidget);
-    await tester.tap(find.text('Start Using App'));
-    await tester.pumpAndSettle();
-
-    // Replay from Me (Profile) tab
-    await tester.tap(find.text('Me'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('How to Use (Replay Tutorial)'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.ensureVisible(find.text('How to Use (Replay Tutorial)'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('How to Use (Replay Tutorial)'));
-    await tester.pumpAndSettle();
-    expect(find.text('Welcome to KnowIQ?'), findsOneWidget);
-    await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
-    expect(find.text('How to Use (Replay Tutorial)'), findsOneWidget);
   });
 }

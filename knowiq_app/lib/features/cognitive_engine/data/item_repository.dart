@@ -211,7 +211,8 @@ class ItemRepository {
 
   /// Multi-domain 9-question IQ calibration check covering all 9 cognitive fields
   /// (Fluid Reasoning, Verbal, Memory, Speed, Spatial, Arithmetic, General Logic, etc.)
-  /// — never math-only — to determine a new learner's starting IQ level.
+  /// Onboarding Placement Quiz: 2 questions from EACH of all 9 cognitive fields (18 total)
+  /// — never math-only — to compute a learner's true starting IQ score.
   List<QuestionItem> buildPlacementQuiz({required int sessionSeed}) {
     final items = <QuestionItem>[];
     for (var i = 0; i < CognitiveField.values.length; i++) {
@@ -220,9 +221,9 @@ class ItemRepository {
         field: field,
         targetTier: 2,
         sessionSeed: SeededRng.hashSeed('placement_${field.id}_${sessionSeed + i * 29}'),
-        count: 1,
+        count: 2,
       );
-      if (pool.isNotEmpty) items.add(pool.first);
+      items.addAll(pool.take(2));
     }
     return items;
   }

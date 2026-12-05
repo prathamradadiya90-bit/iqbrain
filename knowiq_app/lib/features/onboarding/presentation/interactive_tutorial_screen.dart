@@ -31,11 +31,7 @@ class _InteractiveTutorialScreenState
   static const _totalSteps = 5;
 
   Future<void> _finish() async {
-    if (widget.isReplay) {
-      if (mounted) Navigator.of(context).pop();
-      return;
-    }
-    await ref.read(appControllerProvider.notifier).markTutorialSeen();
+    if (mounted) await Navigator.of(context).maybePop();
   }
 
   @override
