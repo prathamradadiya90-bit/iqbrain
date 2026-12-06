@@ -350,7 +350,83 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                 title: 'No friends added yet',
                 subtitle: 'Share your invite code to practise together.',
               )
-            else
+            else ...[
+              KnowSurfaceCard(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Active Mutual Flames (Top 5)',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelLarge,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Both active = +1🔥',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: c.amber,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final topF in (List.of(state.friendsList)
+                              ..sort((a, b) => b.sharedStreakDays
+                                  .compareTo(a.sharedStreakDays)))
+                            .take(5))
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: c.amberSoft,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                  color: c.amber.withValues(alpha: 0.35)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: topF.weeklySessions >= 6 ||
+                                            topF.nudgedToday
+                                        ? c.emerald
+                                        : c.amber,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  '${topF.nickname.split(' ').first} · ${topF.sharedStreakDays}🔥',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: c.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
               KnowSurfaceCard(
                 padding: EdgeInsets.zero,
                 child: Column(
@@ -358,32 +434,55 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                     for (var i = 0; i < state.friendsList.length; i++) ...[
                       Builder(builder: (context) {
                         final f = state.friendsList[i];
+                        final activeToday =
+                            f.weeklySessions >= 6 || f.nudgedToday;
                         return Padding(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 14, vertical: 12),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: c.primarySoft,
-                                  border: Border.all(
-                                    color: c.primary.withValues(alpha: 0.35),
-                                    width: 1.5,
+                              Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Container(
+                                    width: 42,
+                                    height: 42,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: c.primarySoft,
+                                      border: Border.all(
+                                        color: activeToday
+                                            ? c.emerald.withValues(alpha: 0.6)
+                                            : c.primary.withValues(alpha: 0.35),
+                                        width: 1.8,
+                                      ),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      f.nickname[0].toUpperCase(),
+                                      style: TextStyle(
+                                        color: c.primary,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 15,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  f.nickname[0].toUpperCase(),
-                                  style: TextStyle(
-                                    color: c.primary,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 15,
+                                  Positioned(
+                                    right: -1,
+                                    bottom: -1,
+                                    child: Container(
+                                      width: 12,
+                                      height: 12,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: activeToday ? c.emerald : c.amber,
+                                        border: Border.all(
+                                            color: c.surface, width: 1.8),
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -414,14 +513,41 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '${f.sharedStreakDays}d streak · ${f.weeklySessions}/wk',
-                                      style:
-                                          theme.textTheme.bodySmall?.copyWith(
-                                        color: c.textSecondary,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                    const SizedBox(height: 4),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 4,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 8, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: c.amberSoft,
+                                            borderRadius:
+                                                BorderRadius.circular(999),
+                                          ),
+                                          child: Text(
+                                            '${f.sharedStreakDays}🔥',
+                                            style: TextStyle(
+                                              color: c.amber,
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ),
+                                        Text(
+                                          '${f.weeklySessions}/wk · ${activeToday ? 'Active today' : 'Waiting'}',
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                            color: activeToday
+                                                ? c.emerald
+                                                : c.textSecondary,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                     const SizedBox(height: 8),
                                     Wrap(
@@ -566,6 +692,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                   ],
                 ),
               ),
+            ],
           ],
         );
 

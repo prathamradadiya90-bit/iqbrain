@@ -156,16 +156,20 @@ class ItemRepository {
 
     final perFieldCount =
         ((targetCount - 2).clamp(4, 24) / activeFields.length).ceil().clamp(4, 12);
+    final isFirstTimeUser = sessionsCompleted < 2;
     final combined = <QuestionItem>[];
     for (final field in activeFields) {
-      final tier = (fieldTiers[field] ?? 2).clamp(1, 3);
+      final adaptiveTier = (fieldTiers[field] ?? 2).clamp(1, 3);
+      // Low-floor, high-ceiling: new users always start with Simple (Tier 1) warm-ups
+      // before ramping into their adaptive IRT/Elo tier for lifetime challenge.
+      final targetTier = isFirstTimeUser ? 1 : adaptiveTier;
       combined.addAll(
         getItemsForField(
           field: field,
-          targetTier: tier,
+          targetTier: targetTier,
           sessionSeed: sessionSeed + field.id * 97,
           count: perFieldCount,
-          userElo: fieldElos[field],
+          userElo: isFirstTimeUser ? null : fieldElos[field],
           exposureHistory: exposureHistory,
           now: now,
           relaxTo14Days: relaxTo14Days,
@@ -184,7 +188,9 @@ class ItemRepository {
       relaxTo14Days: relaxTo14Days,
     );
 
-    final ltrTier = (fieldTiers[CognitiveField.longTermRetrieval] ?? 2).clamp(1, 3);
+    final ltrTier = isFirstTimeUser
+        ? 1
+        : (fieldTiers[CognitiveField.longTermRetrieval] ?? 2).clamp(1, 3);
     final paired = ProceduralGenerators.generatePairedRecall(
       tier: ltrTier,
       seed: sessionSeed + 409,
@@ -254,30 +260,46 @@ class ItemRepository {
     final items = <QuestionItem>[];
     for (var i = 0; i < CognitiveField.values.length; i++) {
       final field = CognitiveField.values[i];
-      final pool = getItemsForField(
+      // Start with Simple (Tier 1) warm-up, then adapt upward to Tier 2.
+      final easyPool = getItemsForField(
+        field: field,
+        targetTier: 1,
+        sessionSeed: SeededRng.hashSeed('placement_e_${field.id}_${sessionSeed + i * 29}'),
+        count: 1,
+      );
+      final midPool = getItemsForField(
         field: field,
         targetTier: 2,
-        sessionSeed: SeededRng.hashSeed('placement_${field.id}_${sessionSeed + i * 29}'),
-        count: 2,
+        sessionSeed: SeededRng.hashSeed('placement_m_${field.id}_${sessionSeed + i * 29}'),
+        count: 1,
       );
-      items.addAll(pool.take(2));
+      items.addAll([...easyPool.take(1), ...midPool.take(1)]);
     }
+    items.sort((a, b) => a.eloRating.compareTo(b.eloRating));
     return items;
   }
 
-  /// Section 6.1 Starter Check: 18 questions (2 per field across all 9 fields).
+  /// Section 6.1 Starter Check: 18 questions (2 per field across all 9 fields),
+  /// gently sequenced from Simple warm-ups into adaptive calibration.
   List<QuestionItem> buildStarterCheck({required int sessionSeed}) {
     final items = <QuestionItem>[];
     for (var i = 0; i < CognitiveField.values.length; i++) {
       final field = CognitiveField.values[i];
-      final pool = getItemsForField(
+      final easyPool = getItemsForField(
+        field: field,
+        targetTier: 1,
+        sessionSeed: SeededRng.hashSeed('starter_e_${field.id}_${sessionSeed + i * 17}'),
+        count: 1,
+      );
+      final midPool = getItemsForField(
         field: field,
         targetTier: 2,
-        sessionSeed: SeededRng.hashSeed('starter_${field.id}_${sessionSeed + i * 17}'),
-        count: 2,
+        sessionSeed: SeededRng.hashSeed('starter_m_${field.id}_${sessionSeed + i * 17}'),
+        count: 1,
       );
-      items.addAll(pool.take(2));
+      items.addAll([...easyPool.take(1), ...midPool.take(1)]);
     }
+    items.sort((a, b) => a.eloRating.compareTo(b.eloRating));
     return items;
   }
 

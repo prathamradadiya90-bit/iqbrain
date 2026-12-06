@@ -20,6 +20,7 @@ import '../../session/presentation/question_canvas_screen.dart';
 import '../../session/presentation/sound_test_screen.dart';
 import '../../train/presentation/train_screen.dart';
 import 'chapter_path_painter.dart';
+import 'home_sidebar_drawer.dart';
 
 /// KnowIQ? Home Dashboard:
 /// - Atmospheric animated 10-Chapter era backgrounds (Jungle -> Ancient -> School -> College -> Hospital -> Modern -> Cyber -> Ocean -> Mountain -> Cosmic)
@@ -34,6 +35,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
   int? _selectedChapter;
   int? _selectedUnit;
   late final ScrollController _scrollCtrl;
@@ -229,8 +231,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final unreadCount = state.notifications.where((n) => n.unread).length;
 
-    // 1. Minimalist Sticky HUD: XP, Streak, Hearts, Level/24h, Theme, Ask, Notifications
-    final iqLevel = (state.overallEstimate.practiceIndex / 25).ceil().clamp(1, 5);
+    // 1. Minimalist Sticky HUD: XP, Streak, Hearts, Notifications
     Widget hudPill({
       required Widget child,
       Color? bg,
@@ -275,6 +276,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final topStatus = Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
+        hudIconBtn(
+          tooltip: 'Open Menu',
+          onTap: () => _scaffoldKey.currentState?.openDrawer(),
+          icon: Icon(Icons.menu_rounded, size: 19, color: c.textPrimary),
+        ),
+        const SizedBox(width: 8),
         Expanded(
           child: Wrap(
             spacing: 6,
@@ -351,92 +358,54 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ),
               ),
-              hudPill(
-                padding: const EdgeInsets.symmetric(horizontal: 9),
-                child: Text(
-                  'Lv.$iqLevel · $testsLeft24h/3',
-                  style: TextStyle(
-                    color: c.textPrimary,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
             ],
           ),
         ),
         const SizedBox(width: 8),
-        Row(
-          mainAxisSize: MainAxisSize.min,
+        Stack(
+          clipBehavior: Clip.none,
           children: [
             hudIconBtn(
-              tooltip: state.darkMode
-                  ? AppStrings.themeLight(lang)
-                  : AppStrings.themeDark(lang),
-              onTap: () => ctrl.toggleDarkMode(!state.darkMode),
+              tooltip: 'Notifications',
+              onTap: () => Navigator.of(context).push(
+                KnowPageRoute(
+                    builder: (_) => const NotificationsCenterScreen()),
+              ),
               icon: Icon(
-                state.darkMode
-                    ? Icons.light_mode_rounded
-                    : Icons.dark_mode_rounded,
-                size: 17,
+                unreadCount > 0
+                    ? Icons.notifications_active_rounded
+                    : Icons.notifications_outlined,
+                size: 18,
                 color: c.textPrimary,
               ),
             ),
-            const SizedBox(width: 6),
-            hudIconBtn(
-              tooltip: AppStrings.askQuestion(lang),
-              onTap: () => Navigator.of(context).push(
-                KnowPageRoute(builder: (_) => const HelpDeskScreen()),
-              ),
-              icon: Icon(Icons.live_help_outlined, size: 18, color: c.primary),
-            ),
-            const SizedBox(width: 6),
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                hudIconBtn(
-                  tooltip: 'Notifications',
-                  onTap: () => Navigator.of(context).push(
-                    KnowPageRoute(
-                        builder: (_) => const NotificationsCenterScreen()),
-                  ),
-                  icon: Icon(
-                    unreadCount > 0
-                        ? Icons.notifications_active_rounded
-                        : Icons.notifications_outlined,
-                    size: 18,
-                    color: c.textPrimary,
-                  ),
-                ),
-                if (unreadCount > 0)
-                  Positioned(
-                    top: -3,
-                    right: -3,
-                    child: IgnorePointer(
-                      child: Container(
-                        constraints:
-                            const BoxConstraints(minWidth: 16, minHeight: 16),
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: c.danger,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: c.surface, width: 1.5),
-                        ),
-                        child: Text(
-                          unreadCount > 9 ? '9+' : '$unreadCount',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w900,
-                            height: 1.1,
-                          ),
-                        ),
+            if (unreadCount > 0)
+              Positioned(
+                top: -3,
+                right: -3,
+                child: IgnorePointer(
+                  child: Container(
+                    constraints:
+                        const BoxConstraints(minWidth: 16, minHeight: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: c.danger,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: c.surface, width: 1.5),
+                    ),
+                    child: Text(
+                      unreadCount > 9 ? '9+' : '$unreadCount',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w900,
+                        height: 1.1,
                       ),
                     ),
                   ),
-              ],
-            ),
+                ),
+              ),
           ],
         ),
       ],
@@ -1276,91 +1245,103 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               )
             : null;
 
-    return ChapterEraBackground(
-      chapter: chapter,
-      unitIndex: activeUnitIdx,
-      scrollOffset: _scrollPx,
-      isDark: state.darkMode,
-      child: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final w = constraints.maxWidth;
-            final pad = KnowLayout.pagePadding(w);
-            final twoCol = w >= 860;
+    return Scaffold(
+      key: _scaffoldKey,
+      drawer: HomeSidebarDrawer(
+        state: state,
+        controller: ctrl,
+        chapter: chapter,
+        activeUnitIdx: activeUnitIdx,
+        testsLeft24h: testsLeft24h,
+        onOpenChapterSwitcher: openChapterUnitDrawer,
+        onOpenPuzzles: openInteractivePuzzles,
+      ),
+      body: ChapterEraBackground(
+        chapter: chapter,
+        unitIndex: activeUnitIdx,
+        scrollOffset: _scrollPx,
+        isDark: state.darkMode,
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final w = constraints.maxWidth;
+              final pad = KnowLayout.pagePadding(w);
+              final twoCol = w >= 860;
 
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: BrandTokens.maxDesktopContentWidth,
-                ),
-                child: ListView(
-                  controller: _scrollCtrl,
-                  physics: const BouncingScrollPhysics(
-                    parent: AlwaysScrollableScrollPhysics(),
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: BrandTokens.maxDesktopContentWidth,
                   ),
-                  padding: EdgeInsets.all(pad),
-                  children: [
-                    KnowEntrance(delayMs: 0, child: topStatus),
-                    const SizedBox(height: 10),
-                    KnowEntrance(delayMs: 40, child: unitBanner),
-                    const SizedBox(height: 12),
-                    if (twoCol)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            flex: 7,
-                            child: pathNodes,
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            flex: 5,
-                            child: Column(
-                              children: [
-                                streakWidgetCard,
-                                const SizedBox(height: 12),
-                                weekRingCard,
-                                const SizedBox(height: 12),
-                                triesCard,
-                                const SizedBox(height: 12),
-                                dailyQuestsCard,
-                                const SizedBox(height: 12),
-                                soundSuiteCard,
-                                const SizedBox(height: 12),
-                                focusCard,
-                                if (starterCard != null) ...[
-                                  const SizedBox(height: 12),
-                                  starterCard,
-                                ],
-                              ],
+                  child: ListView(
+                    controller: _scrollCtrl,
+                    physics: const BouncingScrollPhysics(
+                      parent: AlwaysScrollableScrollPhysics(),
+                    ),
+                    padding: EdgeInsets.all(pad),
+                    children: [
+                      KnowEntrance(delayMs: 0, child: topStatus),
+                      const SizedBox(height: 10),
+                      KnowEntrance(delayMs: 40, child: unitBanner),
+                      const SizedBox(height: 12),
+                      if (twoCol)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 7,
+                              child: pathNodes,
                             ),
-                          ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              flex: 5,
+                              child: Column(
+                                children: [
+                                  streakWidgetCard,
+                                  const SizedBox(height: 12),
+                                  weekRingCard,
+                                  const SizedBox(height: 12),
+                                  triesCard,
+                                  const SizedBox(height: 12),
+                                  dailyQuestsCard,
+                                  const SizedBox(height: 12),
+                                  soundSuiteCard,
+                                  const SizedBox(height: 12),
+                                  focusCard,
+                                  if (starterCard != null) ...[
+                                    const SizedBox(height: 12),
+                                    starterCard,
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        )
+                      else ...[
+                        KnowEntrance(delayMs: 80, child: pathNodes),
+                        const SizedBox(height: 14),
+                        KnowEntrance(delayMs: 110, child: streakWidgetCard),
+                        const SizedBox(height: 14),
+                        KnowEntrance(delayMs: 140, child: soundSuiteCard),
+                        const SizedBox(height: 14),
+                        KnowEntrance(delayMs: 230, child: triesCard),
+                        const SizedBox(height: 14),
+                        KnowEntrance(delayMs: 245, child: dailyQuestsCard),
+                        const SizedBox(height: 14),
+                        KnowEntrance(delayMs: 260, child: weekRingCard),
+                        const SizedBox(height: 14),
+                        KnowEntrance(delayMs: 290, child: focusCard),
+                        if (starterCard != null) ...[
+                          const SizedBox(height: 12),
+                          starterCard,
                         ],
-                      )
-                    else ...[
-                      KnowEntrance(delayMs: 80, child: pathNodes),
-                      const SizedBox(height: 14),
-                      KnowEntrance(delayMs: 110, child: streakWidgetCard),
-                      const SizedBox(height: 14),
-                      KnowEntrance(delayMs: 140, child: soundSuiteCard),
-                      const SizedBox(height: 14),
-                      KnowEntrance(delayMs: 230, child: triesCard),
-                      const SizedBox(height: 14),
-                      KnowEntrance(delayMs: 245, child: dailyQuestsCard),
-                      const SizedBox(height: 14),
-                      KnowEntrance(delayMs: 260, child: weekRingCard),
-                      const SizedBox(height: 14),
-                      KnowEntrance(delayMs: 290, child: focusCard),
-                      if (starterCard != null) ...[
-                        const SizedBox(height: 12),
-                        starterCard,
                       ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );

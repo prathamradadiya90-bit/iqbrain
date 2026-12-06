@@ -3,11 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knowiq_app/core/theme/app_theme.dart';
 import 'package:knowiq_app/features/app_state/app_controller.dart';
+import 'package:knowiq_app/features/cognitive_engine/data/item_repository.dart';
+import 'package:knowiq_app/features/cognitive_engine/domain/cognitive_field.dart';
+import 'package:knowiq_app/features/cognitive_engine/domain/curriculum_catalog.dart';
+import 'package:knowiq_app/features/friends/presentation/friends_screen.dart';
 import 'package:knowiq_app/features/gamification/domain/collectibles_catalog.dart';
 import 'package:knowiq_app/features/gamification/domain/daily_quest_catalog.dart';
 import 'package:knowiq_app/features/gamification/domain/reward_engine.dart';
 import 'package:knowiq_app/features/gamification/presentation/collection_screen.dart';
 import 'package:knowiq_app/features/gamification/presentation/mystery_chest_dialog.dart';
+import 'package:knowiq_app/features/home/presentation/home_sidebar_drawer.dart';
 import 'package:knowiq_app/features/monetization/data/ad_consent_service.dart';
 import 'package:knowiq_app/features/puzzles/domain/tactile_puzzle_engine.dart';
 import 'package:knowiq_app/features/puzzles/presentation/tactile_puzzle_board.dart';
@@ -206,6 +211,96 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Collectibles & Themes'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    test('First-time users start on Simple (Tier 1) warm-ups before lifetime IRT climb', () {
+      final repo = ItemRepository();
+      final day1Workout = repo.buildDailyWorkout(
+        todayFields: const [
+          CognitiveField.fluidReasoning,
+          CognitiveField.quantitativeReasoning,
+        ],
+        fieldTiers: const {
+          CognitiveField.fluidReasoning: 3,
+          CognitiveField.quantitativeReasoning: 3,
+        },
+        exposureHistory: const {},
+        now: DateTime(2026, 12, 6),
+        sessionSeed: 777,
+        sessionsCompleted: 0,
+        targetCount: 7,
+      );
+      expect(day1Workout.length, 7);
+      expect(day1Workout.first.difficultyTier, 1);
+      // Core items ascend gently by Elo rating
+      for (var i = 1; i < day1Workout.length - 2; i++) {
+        expect(day1Workout[i + 1].eloRating,
+            greaterThanOrEqualTo(day1Workout[i].eloRating));
+      }
+
+      final placement = repo.buildPlacementQuiz(sessionSeed: 888);
+      expect(placement.length, 18);
+      expect(placement.first.difficultyTier, 1);
+      expect(placement.last.eloRating, greaterThanOrEqualTo(placement.first.eloRating));
+    });
+
+    testWidgets('HomeSidebarDrawer & FriendsScreen mutual flame rows render cleanly',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+          () => tester.platformDispatcher.clearAccessibilityFeaturesTestValue());
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            adGatewayProvider.overrideWithValue(const SimulatedAdGateway()),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.build(brightness: Brightness.light, comfortMode: false),
+            home: const Scaffold(body: FriendsScreen()),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(FriendsScreen)),
+      );
+      final st = container.read(appControllerProvider);
+      final ctrl = container.read(appControllerProvider.notifier);
+      await ctrl.setAge(25);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.textContaining('🔥'), findsWidgets);
+      expect(find.textContaining('d streak'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.build(brightness: Brightness.light, comfortMode: false),
+          home: Scaffold(
+            body: HomeSidebarDrawer(
+              state: st,
+              controller: ctrl,
+              chapter: CurriculumCatalog.chapterAt(1),
+              activeUnitIdx: 1,
+              testsLeft24h: 3,
+              onOpenChapterSwitcher: () {},
+              onOpenPuzzles: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Switch Chapter & Unit'), findsOneWidget);
+      expect(find.text('Interactive Puzzle Studio'), findsOneWidget);
+      expect(find.text('3/3'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
