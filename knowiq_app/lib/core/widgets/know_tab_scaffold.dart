@@ -53,10 +53,10 @@ class _KnowEraTabScaffoldState extends State<KnowEraTabScaffold> {
 
   @override
   Widget build(BuildContext context) {
-    final unlockedChapter = ((widget.sessionsCompleted ~/ 100) + 1)
-        .clamp(1, CurriculumCatalog.chaptersCount);
-    final unlockedUnitInCurrent = (((widget.sessionsCompleted % 100) ~/ 10) + 1)
-        .clamp(1, CurriculumCatalog.unitsPerChapter);
+    final pos =
+        CurriculumCatalog.progressPositionForSessions(widget.sessionsCompleted);
+    final unlockedChapter = pos.chapterIndex;
+    final unlockedUnitInCurrent = pos.unitIndex;
     final chapter = CurriculumCatalog.chapterAt(unlockedChapter);
     final unitAccent =
         CurriculumCatalog.unitAccent(chapter, unlockedUnitInCurrent);

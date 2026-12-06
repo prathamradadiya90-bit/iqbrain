@@ -4,11 +4,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/seeded_rng.dart';
+import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
 import '../../../core/widgets/know_motion.dart';
 import '../../../core/widgets/know_tab_scaffold.dart';
 import '../../app_state/app_controller.dart';
+import '../../cognitive_engine/domain/cognitive_field.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
+import '../../session/presentation/question_canvas_screen.dart';
+import 'duel_comparison_screen.dart';
 
 /// Hyper-minimalistic, world-class Friends & Weekly Team Quest tab.
 /// Protected for under-13/unknown profiles; cooperative by default;
@@ -22,11 +27,49 @@ class FriendsScreen extends ConsumerStatefulWidget {
 
 class _FriendsScreenState extends ConsumerState<FriendsScreen> {
   final _inviteCtrl = TextEditingController();
+  final _duelCtrl = TextEditingController();
 
   @override
   void dispose() {
     _inviteCtrl.dispose();
+    _duelCtrl.dispose();
     super.dispose();
+  }
+
+  void _launchSeededDuel({
+    required String opponentName,
+    required int seed,
+    required int targetScore,
+  }) {
+    final state = ref.read(appControllerProvider);
+    final items = ref.read(itemRepositoryProvider).buildDailyWorkout(
+          todayFields: const [
+            CognitiveField.fluidReasoning,
+            CognitiveField.logicalAbstract,
+          ],
+          fieldTiers: state.fieldTiers,
+          exposureHistory: state.exposureHistory,
+          now: DateTime.now(),
+          sessionSeed: seed,
+          fieldElos: state.fieldElos,
+          targetCount: 7,
+        );
+    final duelItems = items.take(7).toList();
+    Navigator.of(context).push(
+      KnowPageRoute(
+        builder: (_) => QuestionCanvasScreen(
+          items: duelItems,
+          isBaseline: false,
+          countsAsTry: false,
+          advancesPath: false,
+          duelOpponentName: opponentName,
+          duelSeed: seed,
+          duelTargetScore: targetScore,
+          sessionTitle: 'Mini-Duel vs $opponentName ($targetScore/7 to beat)',
+          untimed: !state.effectiveTimedMode,
+        ),
+      ),
+    );
   }
 
   @override
@@ -319,6 +362,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 14, vertical: 12),
                           child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Container(
                                 width: 42,
@@ -346,11 +390,29 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      f.nickname,
-                                      style: theme.textTheme.titleMedium,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            f.nickname,
+                                            style: theme.textTheme.titleMedium,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        InkWell(
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                          onTap: () =>
+                                              ctrl.blockOrRemoveFriend(f.id),
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(4),
+                                            child: Icon(Icons.close_rounded,
+                                                size: 16,
+                                                color: c.textSecondary),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
@@ -361,61 +423,138 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              InkWell(
-                                borderRadius: BorderRadius.circular(999),
-                                onTap: f.nudgedToday
-                                    ? null
-                                    : () => ctrl.nudgeFriend(f.id),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 7),
-                                  decoration: BoxDecoration(
-                                    color: f.nudgedToday
-                                        ? c.emeraldSoft
-                                        : c.primarySoft,
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        f.nudgedToday
-                                            ? Icons.check_rounded
-                                            : Icons.waving_hand_rounded,
-                                        size: 14,
-                                        color: f.nudgedToday
-                                            ? c.emerald
-                                            : c.primary,
-                                      ),
-                                      const SizedBox(width: 5),
-                                      Text(
-                                        f.nudgedToday
-                                            ? 'Cheered'
-                                            : AppStrings.tr(lang, 'Cheer'),
-                                        style: TextStyle(
-                                          color: f.nudgedToday
-                                              ? c.emerald
-                                              : c.primary,
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w800,
+                                    const SizedBox(height: 8),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 6,
+                                      children: [
+                                        InkWell(
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                          onTap: f.nudgedToday
+                                              ? null
+                                              : () {
+                                                  const presets = [
+                                                    'Ready for a brain challenge?',
+                                                    'Great job!',
+                                                    'Up for a rematch?',
+                                                    'Incredible reasoning!',
+                                                    'Keep learning!',
+                                                  ];
+                                                  showDialog<void>(
+                                                    context: context,
+                                                    builder: (ctx) => SimpleDialog(
+                                                      title: Text(
+                                                          'Send Cheer / Nudge to ${f.nickname.split(' ').first}'),
+                                                      children: [
+                                                        for (final msg in presets)
+                                                          SimpleDialogOption(
+                                                            onPressed: () {
+                                                              Navigator.of(ctx)
+                                                                  .pop();
+                                                              ctrl.nudgeFriend(
+                                                                  f.id,
+                                                                  message: msg);
+                                                              ScaffoldMessenger.of(
+                                                                      context)
+                                                                  .showSnackBar(
+                                                                SnackBar(
+                                                                  content: Text(
+                                                                      'Sent "$msg" (1/day limit)'),
+                                                                ),
+                                                              );
+                                                            },
+                                                            child: Text(msg),
+                                                          ),
+                                                      ],
+                                                    ),
+                                                  );
+                                                },
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 12, vertical: 6),
+                                            decoration: BoxDecoration(
+                                              color: f.nudgedToday
+                                                  ? c.emeraldSoft
+                                                  : c.primarySoft,
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  f.nudgedToday
+                                                      ? Icons.check_rounded
+                                                      : Icons
+                                                          .waving_hand_rounded,
+                                                  size: 14,
+                                                  color: f.nudgedToday
+                                                      ? c.emerald
+                                                      : c.primary,
+                                                ),
+                                                const SizedBox(width: 5),
+                                                Text(
+                                                  f.nudgedToday
+                                                      ? 'Cheered'
+                                                      : AppStrings.tr(
+                                                          lang, 'Cheer'),
+                                                  style: TextStyle(
+                                                    color: f.nudgedToday
+                                                        ? c.emerald
+                                                        : c.primary,
+                                                    fontSize: 12.5,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              InkWell(
-                                borderRadius: BorderRadius.circular(999),
-                                onTap: () => ctrl.blockOrRemoveFriend(f.id),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(6),
-                                  child: Icon(Icons.close_rounded,
-                                      size: 16, color: c.textSecondary),
+                                        InkWell(
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                          onTap: () {
+                                            final duelSeed = SeededRng.hashSeed(
+                                                'duel_${f.id}_${DateTime.now().day}');
+                                            final target =
+                                                3 + (f.sharedStreakDays % 4);
+                                            _launchSeededDuel(
+                                              opponentName:
+                                                  f.nickname.split(' ').first,
+                                              seed: duelSeed,
+                                              targetScore: target,
+                                            );
+                                          },
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 12, vertical: 6),
+                                            decoration: BoxDecoration(
+                                              color: c.amberSoft,
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(Icons.bolt_rounded,
+                                                    size: 14, color: c.amber),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  'Duel',
+                                                  style: TextStyle(
+                                                    color: c.amber,
+                                                    fontSize: 12.5,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
@@ -533,7 +672,16 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              if (row.me) ...[
+                                const SizedBox(width: 8),
+                                KnowAvatar(
+                                  config: state.avatarConfig,
+                                  displayName: state.userName ?? 'You',
+                                  photoBase64: state.activePhotoBase64,
+                                  size: 30,
+                                ),
+                              ],
+                              const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
                                   row.name,
@@ -560,10 +708,159 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
           ],
         );
 
+        final latestDuel = state.friendDuels.isNotEmpty
+            ? state.friendDuels.first
+            : null;
+        final shareSeed = latestDuel?.seed ??
+            ((DateTime.now().millisecondsSinceEpoch % 9000) + 1000);
+        final shareScore = latestDuel?.myScore ?? 5;
+        final myDuelCode = AppController.buildDuelCode(
+          seed: shareSeed,
+          myScore: shareScore,
+        );
+
+        final duelCard = KnowSurfaceCard(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.bolt_rounded, color: c.amber, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '7-Question Mini-Duels (Beat My Score)',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Send your challenge code so a friend plays the exact same 7 questions, or paste theirs below.',
+                style: theme.textTheme.bodySmall?.copyWith(color: c.textSecondary),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: myDuelCode));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Copied Duel Code: $myDuelCode'),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.share_rounded, size: 17),
+                      label: Text('Copy $myDuelCode'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _duelCtrl,
+                      decoration: const InputDecoration(
+                        hintText: 'Enter code e.g. DUEL-4829-5',
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: () {
+                      final parsed = AppController.parseDuelCode(_duelCtrl.text);
+                      if (parsed == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Use format DUEL-1234-5'),
+                          ),
+                        );
+                        return;
+                      }
+                      _duelCtrl.clear();
+                      _launchSeededDuel(
+                        opponentName: 'Friend #${parsed.seed}',
+                        seed: parsed.seed,
+                        targetScore: parsed.targetScore,
+                      );
+                    },
+                    child: const Text('Accept Duel'),
+                  ),
+                ],
+              ),
+              if (state.friendDuels.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Text('Recent Mini-Duels', style: theme.textTheme.labelLarge),
+                const SizedBox(height: 6),
+                for (final d in state.friendDuels.take(3))
+                  InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => Navigator.of(context).push(
+                      KnowPageRoute(
+                        builder: (_) => DuelComparisonScreen(
+                          duel: d,
+                          onRematch: () => _launchSeededDuel(
+                            opponentName: d.opponentName,
+                            seed: (d.seed * 31 + 7) % 9000 + 1000,
+                            targetScore: d.friendScore,
+                          ),
+                        ),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'vs ${d.opponentName} · ${d.myScore}/${d.totalQuestions} vs ${d.friendScore}/${d.totalQuestions}',
+                              style: theme.textTheme.bodyMedium,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: d.isWin
+                                  ? c.emeraldSoft
+                                  : (d.isTie ? c.primarySoft : c.amberSoft),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              d.isWin ? 'Won · View' : (d.isTie ? 'Tie · View' : 'View'),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: d.isWin
+                                    ? c.emerald
+                                    : (d.isTie ? c.primary : c.amber),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        );
+
         return [
           questHero,
           const SizedBox(height: 14),
           inviteCard,
+          const SizedBox(height: 14),
+          duelCard,
           const SizedBox(height: 18),
           if (twoCol)
             KnowEntrance(

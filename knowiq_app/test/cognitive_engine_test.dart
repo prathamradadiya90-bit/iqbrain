@@ -4,12 +4,14 @@ import 'package:knowiq_app/core/backend/knowiq_backend_service.dart';
 import 'package:knowiq_app/core/utils/seeded_rng.dart';
 import 'package:knowiq_app/core/widgets/know_brand_widgets.dart';
 import 'package:knowiq_app/features/app_state/app_controller.dart';
+import 'package:knowiq_app/features/cognitive_engine/data/hybrid_bank_generator.dart';
 import 'package:knowiq_app/features/cognitive_engine/data/item_repository.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/cognitive_field.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/elo_engine.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/irt_engine.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/procedural_generators.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/question_item.dart';
+import 'package:knowiq_app/features/gamification/domain/reward_engine.dart';
 import 'package:knowiq_app/features/monetization/data/ad_consent_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,6 +28,40 @@ void main() {
         expect(tiers[2], 100, reason: '${f.name} Medium count');
         expect(tiers[3], 100, reason: '${f.name} Hard count');
       }
+    });
+
+    test('5-tier hybrid bank supplies 500+ items per field (4,500+ total) and supports 7-18 question workouts', () {
+      final repo = ItemRepository();
+      expect(repo.totalHybridCount, greaterThanOrEqualTo(4500));
+      for (final f in CognitiveField.values) {
+        expect(repo.totalHybridForField(f), greaterThanOrEqualTo(500),
+            reason: '${f.name} hybrid count');
+      }
+      final shortSession = repo.buildDailyWorkout(
+        todayFields: [CognitiveField.fluidReasoning, CognitiveField.quantitativeReasoning],
+        fieldTiers: const {
+          CognitiveField.fluidReasoning: 1,
+          CognitiveField.quantitativeReasoning: 1,
+        },
+        exposureHistory: const {},
+        now: DateTime(2026, 12, 5),
+        sessionSeed: 101,
+        targetCount: 7,
+      );
+      expect(shortSession.length, 7);
+
+      final deepSession = repo.buildDailyWorkout(
+        todayFields: [CognitiveField.fluidReasoning, CognitiveField.logicalAbstract],
+        fieldTiers: const {
+          CognitiveField.fluidReasoning: 3,
+          CognitiveField.logicalAbstract: 3,
+        },
+        exposureHistory: const {},
+        now: DateTime(2026, 12, 5),
+        sessionSeed: 202,
+        targetCount: 16,
+      );
+      expect(deepSession.length, 16);
     });
 
     test('Starter Check covers all 9 fields with 18 questions', () {
@@ -238,6 +274,166 @@ void main() {
       await c2.read(appControllerProvider.notifier).deleteAllLocalData();
       expect(c2.read(appControllerProvider).userAge, isNull);
       c2.dispose();
+    });
+
+    test('baseline and non-path sessions do not falsely advance sessionsCompleted; LTR hybrid items are self-contained',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final container = ProviderContainer(overrides: [
+        adGatewayProvider.overrideWithValue(const SimulatedAdGateway()),
+      ]);
+      container.read(appControllerProvider);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final ctrl = container.read(appControllerProvider.notifier);
+
+      const obs = {
+        CognitiveField.fluidReasoning: [
+          ObservedResponse(irtA: 1.2, irtB: 0.0, isCorrect: true),
+        ],
+      };
+
+      // Starter Check (isBaseline: true) must set hasCompletedBaseline without advancing Task 1.
+      ctrl.recordSessionCompletion(
+        isBaseline: true,
+        resultsByField: obs,
+        missedItems: const [],
+      );
+      expect(container.read(appControllerProvider).hasCompletedBaseline, isTrue);
+      expect(container.read(appControllerProvider).sessionsCompleted, 0);
+
+      // Replay / drill (advancesPath: false) must not advance the main map.
+      ctrl.recordSessionCompletion(
+        isBaseline: false,
+        advancesPath: false,
+        resultsByField: obs,
+        missedItems: const [],
+      );
+      expect(container.read(appControllerProvider).sessionsCompleted, 0);
+
+      // Frontier path completion (advancesPath: true) advances sessionsCompleted.
+      ctrl.recordSessionCompletion(
+        isBaseline: false,
+        advancesPath: true,
+        resultsByField: obs,
+        missedItems: const [],
+      );
+      expect(container.read(appControllerProvider).sessionsCompleted, 1);
+
+      // Hybrid Long-Term Retrieval items must never emit standalone recall-only items without anchor/flash.
+      final ltrHybrid = HybridBankGenerator.forField(CognitiveField.longTermRetrieval);
+      expect(ltrHybrid.length, HybridBankGenerator.hybridPerField);
+      for (final item in ltrHybrid) {
+        expect(item.itemId.contains('_rec_'), isFalse);
+        expect(item.prompt.startsWith('Delayed Recall:'), isFalse);
+      }
+      container.dispose();
+    });
+
+    test('Daily Quests & Mystery Chest, Chapter Frames, and Friend Mini-Duels work and persist',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final container = ProviderContainer(overrides: [
+        adGatewayProvider.overrideWithValue(const SimulatedAdGateway()),
+      ]);
+      container.read(appControllerProvider);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final ctrl = container.read(appControllerProvider.notifier);
+
+      const passObs = {
+        CognitiveField.fluidReasoning: [
+          ObservedResponse(irtA: 1.2, irtB: 0.0, isCorrect: true),
+          ObservedResponse(irtA: 1.2, irtB: 0.2, isCorrect: true),
+        ],
+      };
+
+      // Initially 0 quests complete
+      expect(container.read(appControllerProvider).allDailyQuestsDone, isFalse);
+      expect(ctrl.claimDailyQuestChest(), isNull);
+
+      // Lose 1 heart first so chest heart refill is observable
+      ctrl.loseHeartOnMistake();
+      expect(container.read(appControllerProvider).tryEconomy.heartsRemaining, 4);
+
+      // Complete sessions + sound + daily mystery + active quest events via centralized bus
+      ctrl.recordSessionCompletion(
+        isBaseline: false,
+        resultsByField: passObs,
+        missedItems: const [],
+      );
+      ctrl.recordSessionCompletion(
+        isBaseline: false,
+        resultsByField: passObs,
+        missedItems: const [],
+      );
+      ctrl.recordSessionCompletion(
+        isBaseline: false,
+        countsAsTry: false,
+        isSoundChallenge: true,
+        advancesPath: false,
+        resultsByField: passObs,
+        missedItems: const [],
+      );
+      final activeQuests = container.read(appControllerProvider).effectiveDailyQuests;
+      for (var i = 0; i < activeQuests.length; i++) {
+        final q = activeQuests[i];
+        if (!q.done) {
+          ctrl.dispatchEngagementEvent(
+            EngagementEvent(
+              eventId: 'test_complete_${q.template.id}_$i',
+              type: q.template.triggerEvent,
+              puzzleFamily: q.template.puzzleFamily,
+              value: q.template.target,
+              timestamp: DateTime.now(),
+            ),
+          );
+        }
+      }
+
+      final beforeChest = container.read(appControllerProvider);
+      expect(beforeChest.allDailyQuestsDone, isTrue);
+      expect(beforeChest.canClaimDailyChest, isTrue);
+      final xpBefore = beforeChest.totalXp;
+
+      final reward = ctrl.claimDailyQuestChest();
+      expect(reward, isNotNull);
+      expect(reward!.bonusXp, 50);
+      expect(reward.bonusHearts, 1);
+      expect(reward.bonusFreezes, 1);
+      expect(reward.bonusHints, 2);
+
+      // Duplicate claim attempt on same day is blocked
+      expect(ctrl.claimDailyQuestChest(), isNull);
+
+      final afterChest = container.read(appControllerProvider);
+      expect(afterChest.dailyChestClaimed, isTrue);
+      expect(afterChest.canClaimDailyChest, isFalse);
+      expect(afterChest.totalXp, xpBefore + 50);
+      expect(afterChest.tryEconomy.heartsRemaining, 5);
+      expect(afterChest.streakFreezes, 2);
+
+      // Chapter Avatar Frames (10 frames): frame 0 unlocked, frame 2 locked at Ch.1 / streak 1
+      expect(KnowAvatarConfig.frameSpecs.length, 10);
+      expect(afterChest.isFrameUnlocked(0), isTrue);
+      expect(ctrl.selectAvatarFrame(0), isTrue);
+      expect(ctrl.selectAvatarFrame(5), isFalse);
+
+      // Duel code roundtrip & duel history
+      final code = AppController.buildDuelCode(seed: 4829, myScore: 6);
+      final parsed = AppController.parseDuelCode(code);
+      expect(parsed, isNotNull);
+      expect(parsed!.targetScore, 6);
+
+      ctrl.recordFriendDuelResult(
+        opponentName: 'Aman',
+        seed: parsed.seed,
+        myScore: 7,
+        friendScore: parsed.targetScore,
+      );
+      expect(container.read(appControllerProvider).friendDuels.length, 1);
+      expect(container.read(appControllerProvider).friendDuels.first.isWin, isTrue);
+
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      container.dispose();
     });
   });
 }

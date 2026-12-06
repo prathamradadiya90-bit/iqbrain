@@ -264,9 +264,16 @@ abstract final class AppTheme {
     bool highContrast = false,
     AgeTier ageTier = AgeTier.adult,
     String languageCode = 'en',
+    Color? accentOverride,
   }) {
     final isDark = brightness == Brightness.dark;
     var c = isDark ? KnowColors.dark : KnowColors.light;
+    if (accentOverride != null) {
+      c = c.copyWith(
+        primary: accentOverride,
+        primarySoft: accentOverride.withValues(alpha: isDark ? 0.24 : 0.13),
+      );
+    }
     if (highContrast) {
       c = c.copyWith(
         border: c.borderStrong,

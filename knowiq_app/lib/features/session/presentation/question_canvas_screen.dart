@@ -29,11 +29,15 @@ class QuestionCanvasScreen extends ConsumerStatefulWidget {
   final bool countsAsTry;
   final bool isDailyMystery;
   final bool isMistakeReview;
+  final bool advancesPath;
   final String sessionTitle;
   final bool untimed;
   final int initialQuestionIndex;
   final List<bool> initialOutcomes;
   final List<QuestionItem> initialMissedItems;
+  final String? duelOpponentName;
+  final int? duelSeed;
+  final int? duelTargetScore;
 
   const QuestionCanvasScreen({
     super.key,
@@ -42,11 +46,15 @@ class QuestionCanvasScreen extends ConsumerStatefulWidget {
     this.countsAsTry = true,
     this.isDailyMystery = false,
     this.isMistakeReview = false,
+    this.advancesPath = false,
     required this.sessionTitle,
     this.untimed = true,
     this.initialQuestionIndex = 0,
     this.initialOutcomes = const [],
     this.initialMissedItems = const [],
+    this.duelOpponentName,
+    this.duelSeed,
+    this.duelTargetScore,
   });
 
   @override
@@ -360,6 +368,10 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
         isBaseline: widget.isBaseline,
         countsAsTry: widget.countsAsTry,
         isDailyMystery: widget.isDailyMystery,
+        advancesPath: widget.advancesPath &&
+            !widget.isBaseline &&
+            !widget.isDailyMystery &&
+            !widget.isMistakeReview,
         mysteryOutcomes: widget.isDailyMystery ? _outcomeHistory : null,
         resultsByField: _resultsByField,
         missedItems: widget.isMistakeReview ? const [] : _missedItems,
@@ -373,6 +385,17 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
             mastered: solved,
           );
         }
+      }
+      if (widget.duelOpponentName != null &&
+          widget.duelSeed != null &&
+          widget.duelTargetScore != null) {
+        controller.recordFriendDuelResult(
+          opponentName: widget.duelOpponentName!,
+          seed: widget.duelSeed!,
+          myScore: _correctCount,
+          friendScore: widget.duelTargetScore!,
+          totalQuestions: _activeItems.length,
+        );
       }
       if (widget.isBaseline) {
         Navigator.of(context).pushReplacement(
@@ -723,6 +746,11 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                       isMemoryFlashing: _isMemoryFlashing,
                                       memorySpotlightIdx: _memorySpotlightIdx,
                                       soundEnabled: state.soundEnabled,
+                                      selectedOption: _selectedId == null
+                                          ? null
+                                          : _current.options
+                                              .where((o) => o.id == _selectedId)
+                                              .firstOrNull,
                                       onReplayMemory: () =>
                                           setState(() => _prepareCurrentItem()),
                                     ),
@@ -776,13 +804,20 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                     child: Text(AppStrings.skipForNow(uiLang)),
                                   ),
                                   TextButton.icon(
-                                    onPressed: () =>
-                                        setState(() => _showHint = !_showHint),
+                                    onPressed: () {
+                                      if (!_showHint && state.hintTokens > 0) {
+                                        ref
+                                            .read(appControllerProvider.notifier)
+                                            .consumeHintToken();
+                                      }
+                                      setState(() => _showHint = !_showHint);
+                                    },
                                     icon: const Icon(
                                         Icons.tips_and_updates_outlined,
                                         size: 18),
-                                    label:
-                                        Text(_showHint ? 'Hide hint' : 'Hint'),
+                                    label: Text(_showHint
+                                        ? 'Hide hint'
+                                        : 'Hint (${state.hintTokens})'),
                                   ),
                                 ],
                               ),
@@ -1079,12 +1114,13 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
   }
 }
 
-class _StimulusView extends StatelessWidget {
+class _StimulusView extends StatefulWidget {
   final QuestionItem item;
   final String questionLang;
   final bool isMemoryFlashing;
   final int memorySpotlightIdx;
   final bool soundEnabled;
+  final QuestionOption? selectedOption;
   final VoidCallback onReplayMemory;
 
   const _StimulusView({
@@ -1093,12 +1129,34 @@ class _StimulusView extends StatelessWidget {
     required this.isMemoryFlashing,
     required this.memorySpotlightIdx,
     required this.soundEnabled,
+    this.selectedOption,
     required this.onReplayMemory,
   });
 
   @override
+  State<_StimulusView> createState() => _StimulusViewState();
+}
+
+class _StimulusViewState extends State<_StimulusView> {
+  int _quarterTurns = 0;
+
+  @override
+  void didUpdateWidget(covariant _StimulusView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item.itemId != widget.item.itemId) {
+      _quarterTurns = 0;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.kc;
+    final item = widget.item;
+    final questionLang = widget.questionLang;
+    final isMemoryFlashing = widget.isMemoryFlashing;
+    final memorySpotlightIdx = widget.memorySpotlightIdx;
+    final onReplayMemory = widget.onReplayMemory;
+    final previewCell = widget.selectedOption?.visual;
 
     if (item.mechanic == QuestionMechanic.completePattern &&
         item.matrixCells != null) {
@@ -1119,19 +1177,24 @@ class _StimulusView extends StatelessWidget {
             if (cell == null) {
               return Container(
                 decoration: BoxDecoration(
-                  color: c.lightMint,
+                  color: previewCell != null ? c.primarySoft : c.lightMint,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: c.secondary, width: 2),
+                  border: Border.all(
+                    color: previewCell != null ? c.primary : c.secondary,
+                    width: 2,
+                  ),
                 ),
                 child: Center(
-                  child: Text(
-                    '?',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      color: c.secondaryInk,
-                    ),
-                  ),
+                  child: previewCell != null
+                      ? ShapeCellCanvas(cell: previewCell, size: 22)
+                      : Text(
+                          '?',
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            color: c.secondaryInk,
+                          ),
+                        ),
                 ),
               );
             }
@@ -1209,19 +1272,54 @@ class _StimulusView extends StatelessWidget {
     if (item.mechanic == QuestionMechanic.rotateAndFold &&
         item.stimulusVisual != null) {
       final sub = item.localizedSubPrompt(questionLang);
+      final deg = ((_quarterTurns * 90) % 360 + 360) % 360;
       return KnowSurfaceCard(
         child: Column(
           children: [
-            Container(
-              width: 96,
-              height: 96,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: c.primarySoft,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: c.primary.withValues(alpha: 0.35)),
+            GestureDetector(
+              onHorizontalDragEnd: (details) {
+                final v = details.primaryVelocity ?? 0;
+                if (v.abs() > 80) {
+                  setState(() => _quarterTurns += v > 0 ? 1 : -1);
+                }
+              },
+              child: Container(
+                width: 104,
+                height: 104,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: c.primarySoft,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: c.primary.withValues(alpha: 0.45)),
+                ),
+                child: AnimatedRotation(
+                  turns: _quarterTurns / 4.0,
+                  duration: const Duration(milliseconds: 180),
+                  child: ShapeCellCanvas(cell: item.stimulusVisual!, size: 48),
+                ),
               ),
-              child: ShapeCellCanvas(cell: item.stimulusVisual!, size: 46),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                ActionChip(
+                  avatar: const Icon(Icons.rotate_left_rounded, size: 16),
+                  label: const Text('-90°'),
+                  onPressed: () => setState(() => _quarterTurns--),
+                ),
+                Chip(
+                  label: Text('${deg}°',
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800, color: c.primary)),
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.rotate_right_rounded, size: 16),
+                  label: const Text('+90°'),
+                  onPressed: () => setState(() => _quarterTurns++),
+                ),
+              ],
             ),
             if (sub != null) ...[
               const SizedBox(height: 10),
@@ -1687,6 +1785,32 @@ class _SessionSummaryScreenState extends ConsumerState<_SessionSummaryScreen> {
                         const SizedBox(height: 10),
                       ],
                       if (AdPolicyGuard.canAccessSocialFeatures(state.ageBand)) ...[
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            final seed =
+                                DateTime.now().millisecondsSinceEpoch % 9000 +
+                                    1000;
+                            final normalizedScore =
+                                ((widget.correct / widget.total.clamp(1, 99)) *
+                                        7)
+                                    .round()
+                                    .clamp(0, 7);
+                            final code = AppController.buildDuelCode(
+                              seed: seed,
+                              myScore: normalizedScore,
+                            );
+                            Clipboard.setData(ClipboardData(text: code));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                    'Beat My Score Duel Copied: $code (Share on Friends tab!)'),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.bolt_rounded),
+                          label: const Text('Beat My Score Challenge'),
+                        ),
+                        const SizedBox(height: 10),
                         OutlinedButton.icon(
                           onPressed: () => showSuccessStory(
                             context,

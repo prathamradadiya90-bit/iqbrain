@@ -16,6 +16,14 @@ enum ChapterScene {
   cosmic,
 }
 
+/// Organic visual path layout assigned per chapter world.
+enum ChapterPathStyle {
+  riverCrossing,
+  squareLabyrinth,
+  zigzagSwitchback,
+  planetOrbit,
+}
+
 @immutable
 class CurriculumTaskSpec {
   const CurriculumTaskSpec({
@@ -27,20 +35,23 @@ class CurriculumTaskSpec {
     required this.isMegaTask,
     required this.questionCount,
     required this.field,
-  });
+    int? globalTaskIndex,
+  }) : _globalTaskIndex = globalTaskIndex;
 
   final int chapterIndex; // 1..10
-  final int unitIndex; // 1..10
-  final int taskIndex; // 1..10
+  final int unitIndex; // 1..20
+  final int taskIndex; // 1..25
   final String title;
   final String competitionName;
   final bool isMegaTask;
-  final int questionCount; // Always 10 questions per task
+  final int questionCount; // Variable 7..18 questions per task
   final CognitiveField field;
+  final int? _globalTaskIndex;
 
-  /// Deterministic global task number (1..1000).
+  /// Deterministic global task number across all variable chapters/units.
   int get globalTaskIndex =>
-      (chapterIndex - 1) * 100 + (unitIndex - 1) * 10 + taskIndex;
+      _globalTaskIndex ??
+      ((chapterIndex - 1) * 200 + (unitIndex - 1) * 20 + taskIndex);
 
   String get id => 'ch${chapterIndex}_u${unitIndex}_t$taskIndex';
 }
@@ -403,48 +414,191 @@ abstract final class CurriculumCatalog {
     return hsl.withHue((hsl.hue + shift) % 360.0).toColor();
   }
 
+  static const List<int> _chapterUnitCounts = [
+    8,  // Ch.1 Emerald Jungle: 8 units × 25 = 200 tasks
+    9,  // Ch.2 Ancient Citadel: 9 units × 24 = 216 tasks
+    10, // Ch.3 Bright Schoolhouse: 10 units × 23 = 230 tasks
+    11, // Ch.4 Grand College: 11 units × 22 = 242 tasks
+    12, // Ch.5 Brain Hospital: 12 units × 21 = 252 tasks
+    14, // Ch.6 Modern Studio: 14 units × 19 = 266 tasks
+    15, // Ch.7 Cyber Matrix: 15 units × 18 = 270 tasks
+    16, // Ch.8 Deep Ocean: 16 units × 18 = 288 tasks
+    18, // Ch.9 Alpine Summit: 18 units × 16 = 288 tasks
+    20, // Ch.10 Cosmic Galaxy: 20 units × 15 = 300 tasks
+  ];
+
+  static const List<int> _chapterTasksPerUnit = [
+    25, 24, 23, 22, 21, 19, 18, 18, 16, 15,
+  ];
+
+  static int unitCountForChapter(int chapterIndex) =>
+      _chapterUnitCounts[chapterIndex.clamp(1, chaptersCount) - 1];
+
+  static int tasksPerUnitForChapter(int chapterIndex) =>
+      _chapterTasksPerUnit[chapterIndex.clamp(1, chaptersCount) - 1];
+
+  static ChapterPathStyle pathStyleForChapter(int chapterIndex) =>
+      switch (chapterAt(chapterIndex).scene) {
+        ChapterScene.jungle || ChapterScene.ocean => ChapterPathStyle.riverCrossing,
+        ChapterScene.ancient ||
+        ChapterScene.cyber ||
+        ChapterScene.modern =>
+          ChapterPathStyle.squareLabyrinth,
+        ChapterScene.cosmic => ChapterPathStyle.planetOrbit,
+        _ => ChapterPathStyle.zigzagSwitchback,
+      };
+
+  static int questionCountForTask(
+    int chapterIndex,
+    int unitIndex,
+    int taskIndex,
+    int totalTasksInUnit,
+  ) {
+    if (taskIndex == totalTasksInUnit) {
+      return chapterIndex >= 8 ? 18 : 16;
+    }
+    if (taskIndex % 5 == 0) {
+      return (12 + (chapterIndex ~/ 2)).clamp(12, 17);
+    }
+    if (taskIndex % 4 == 1) {
+      return 7;
+    }
+    if (taskIndex % 4 == 2) {
+      return 8;
+    }
+    return 10 + ((unitIndex + taskIndex) % 3); // 10..12
+  }
+
+  /// Total standard tasks across all 10 variable chapters (2,552).
+  static final int totalStandardTasks = () {
+    var sum = 0;
+    for (var ch = 1; ch <= chaptersCount; ch++) {
+      sum += unitCountForChapter(ch) * tasksPerUnitForChapter(ch);
+    }
+    return sum;
+  }();
+
+  /// Total bonus expeditions across all 133 units (2 per unit = 266).
+  static final int totalBonusTasks = () {
+    var sum = 0;
+    for (var ch = 1; ch <= chaptersCount; ch++) {
+      sum += unitCountForChapter(ch) * 2;
+    }
+    return sum;
+  }();
+
+  /// Resolves the unlocked (chapterIndex, unitIndex, taskIndexInUnit, unitTaskOffset)
+  /// from total completed sessions across variable-size chapters.
+  static ({
+    int chapterIndex,
+    int unitIndex,
+    int taskIndexInUnit,
+    int chapterStartOffset,
+    int unitStartOffset,
+  }) progressPositionForSessions(int sessionsCompleted) {
+    var remaining = sessionsCompleted < 0 ? 0 : sessionsCompleted;
+    var offset = 0;
+    for (var ch = 1; ch <= chaptersCount; ch++) {
+      final uCount = unitCountForChapter(ch);
+      final tPerUnit = tasksPerUnitForChapter(ch);
+      final chTotal = uCount * tPerUnit;
+      if (remaining < chTotal || ch == chaptersCount) {
+        final clamped = remaining.clamp(0, chTotal - 1);
+        final uIdx = (clamped ~/ tPerUnit) + 1;
+        final tIdx = (clamped % tPerUnit) + 1;
+        return (
+          chapterIndex: ch,
+          unitIndex: uIdx,
+          taskIndexInUnit: tIdx,
+          chapterStartOffset: offset,
+          unitStartOffset: offset + (uIdx - 1) * tPerUnit,
+        );
+      }
+      remaining -= chTotal;
+      offset += chTotal;
+    }
+    return (
+      chapterIndex: 1,
+      unitIndex: 1,
+      taskIndexInUnit: 1,
+      chapterStartOffset: 0,
+      unitStartOffset: 0,
+    );
+  }
+
   static List<CurriculumUnitSpec> unitsForChapter(int chapterIndex) {
     final idx = chapterIndex.clamp(1, chaptersCount);
     final cached = _unitsCache[idx];
     if (cached != null) return cached;
     final chapter = chapterAt(idx);
+    final uCount = unitCountForChapter(idx);
+    final tPerUnit = tasksPerUnitForChapter(idx);
+    var globalCursor = 0;
+    for (var prev = 1; prev < idx; prev++) {
+      globalCursor += unitCountForChapter(prev) * tasksPerUnitForChapter(prev);
+    }
+
+    const tierSuffixes = [
+      'Inner Circle',
+      'Outer Rim',
+      'Deep Sector',
+      'Ridge Crossing',
+      'Beacon Outpost',
+      'Twilight Pass',
+      'Crystal Vault',
+      'Horizon Gate',
+      'Nebula Trail',
+      'Apex Summit',
+    ];
+
     final units = List<CurriculumUnitSpec>.unmodifiable(
-      List<CurriculumUnitSpec>.generate(unitsPerChapter, (uIdx) {
-      final unitNumber = uIdx + 1;
-      final unitName = chapter.unitNames[uIdx];
-      final tasks = List<CurriculumTaskSpec>.generate(tasksPerUnit, (tIdx) {
-        final taskNumber = tIdx + 1;
-        final isMega = taskNumber == 5 || taskNumber == 10;
-        final stageSpec = switch (taskNumber) {
-          1 => (name: 'Word Spark', field: CognitiveField.verbalComprehension),
-          2 => (name: 'Matrix Link', field: CognitiveField.fluidReasoning),
-          3 => (name: 'Memory Echo', field: CognitiveField.workingMemory),
-          4 => (name: 'Flash Scan', field: CognitiveField.processingSpeed),
-          5 => (name: 'Silver Cup', field: CognitiveField.fluidReasoning),
-          6 => (name: '3D Spin', field: CognitiveField.visualSpatial),
-          7 => (name: 'Number Rush', field: CognitiveField.quantitativeReasoning),
-          8 => (name: 'Sound Wave', field: CognitiveField.crystallizedKnowledge),
-          9 => (name: 'Logic Leap', field: CognitiveField.logicalAbstract),
-          _ => (name: 'Gold Crown', field: CognitiveField.logicalAbstract),
-        };
-        return CurriculumTaskSpec(
+      List<CurriculumUnitSpec>.generate(uCount, (uIdx) {
+        final unitNumber = uIdx + 1;
+        final baseName = chapter.unitNames[uIdx % chapter.unitNames.length];
+        final unitName = uIdx < chapter.unitNames.length
+            ? baseName
+            : '$baseName · ${tierSuffixes[(uIdx - chapter.unitNames.length) % tierSuffixes.length]}';
+        final tasks = List<CurriculumTaskSpec>.generate(tPerUnit, (tIdx) {
+          final taskNumber = tIdx + 1;
+          final isMega = taskNumber % 5 == 0 || taskNumber == tPerUnit;
+          final stageSlot = ((taskNumber - 1) % 10) + 1;
+          final stageSpec = switch (stageSlot) {
+            1 => (name: 'Word Spark', field: CognitiveField.verbalComprehension),
+            2 => (name: 'Matrix Link', field: CognitiveField.fluidReasoning),
+            3 => (name: 'Memory Echo', field: CognitiveField.workingMemory),
+            4 => (name: 'Flash Scan', field: CognitiveField.processingSpeed),
+            5 => (name: 'Silver Cup', field: CognitiveField.fluidReasoning),
+            6 => (name: '3D Spin', field: CognitiveField.visualSpatial),
+            7 => (name: 'Number Rush', field: CognitiveField.quantitativeReasoning),
+            8 => (name: 'Sound Wave', field: CognitiveField.crystallizedKnowledge),
+            9 => (name: 'Logic Leap', field: CognitiveField.logicalAbstract),
+            _ => (name: 'Gold Crown', field: CognitiveField.logicalAbstract),
+          };
+          final globalIdx = globalCursor + uIdx * tPerUnit + taskNumber;
+          return CurriculumTaskSpec(
+            chapterIndex: chapter.chapterIndex,
+            unitIndex: unitNumber,
+            taskIndex: taskNumber,
+            title: '$unitName • ${stageSpec.name}',
+            competitionName: stageSpec.name,
+            isMegaTask: isMega,
+            questionCount: questionCountForTask(
+              chapter.chapterIndex,
+              unitNumber,
+              taskNumber,
+              tPerUnit,
+            ),
+            field: stageSpec.field,
+            globalTaskIndex: globalIdx,
+          );
+        });
+        return CurriculumUnitSpec(
           chapterIndex: chapter.chapterIndex,
           unitIndex: unitNumber,
-          taskIndex: taskNumber,
-          title: '$unitName • ${stageSpec.name}',
-          competitionName: stageSpec.name,
-          isMegaTask: isMega,
-          questionCount: questionsPerTask,
-          field: stageSpec.field,
+          title: 'Unit $unitNumber: $unitName',
+          subtitle: '${chapter.title} • ${chapter.eraLabel}',
+          tasks: tasks,
         );
-      });
-      return CurriculumUnitSpec(
-        chapterIndex: chapter.chapterIndex,
-        unitIndex: unitNumber,
-        title: 'Unit $unitNumber: $unitName',
-        subtitle: '${chapter.title} • ${chapter.eraLabel}',
-        tasks: tasks,
-      );
       }),
     );
     _unitsCache[idx] = units;

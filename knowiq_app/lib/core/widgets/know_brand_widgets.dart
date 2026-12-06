@@ -255,34 +255,63 @@ class KnowAvatarConfig {
     this.presetId = '',
   });
 
-  /// 5 distinct color-graded arc frames (LinkedIn-style tapered crescent reimagined for KnowIQ?).
+  /// 10 chapter-themed color-graded arc frames unlocked through progression.
   static const List<KnowAvatarFrameSpec> frameSpecs = [
     KnowAvatarFrameSpec(
-      name: 'IQ Horizon',
-      tag: '#THINK SHARP',
+      name: 'Emerald Canopy',
+      tag: 'CH.1 · #THINK SHARP',
       colors: [Color(0xFF059669), Color(0xFF10B981), Color(0xFFCEF818)],
       badgeInk: Color(0xFF062E22),
     ),
     KnowAvatarFrameSpec(
-      name: 'Neural Glow',
-      tag: '#IQ PRO',
-      colors: [Color(0xFF5C11ED), Color(0xFF9333EA), Color(0xFFF472B6)],
-    ),
-    KnowAvatarFrameSpec(
-      name: 'Solar Streak',
-      tag: '#DAILY 1%',
-      colors: [Color(0xFFEA580C), Color(0xFFF59E0B), Color(0xFFFDE047)],
+      name: 'Sphinx Amber',
+      tag: 'CH.2 · #ANCIENT',
+      colors: [Color(0xFFD97706), Color(0xFFF59E0B), Color(0xFFFDE047)],
       badgeInk: Color(0xFF331802),
     ),
     KnowAvatarFrameSpec(
-      name: 'Cyber Pulse',
-      tag: '#LOGIC LAB',
+      name: 'Scholar Cobalt',
+      tag: 'CH.3 · #SCHOLAR',
+      colors: [Color(0xFF1D4ED8), Color(0xFF3B82F6), Color(0xFF93C5FD)],
+      badgeInk: Color(0xFF061E45),
+    ),
+    KnowAvatarFrameSpec(
+      name: 'Quad Amethyst',
+      tag: 'CH.4 · #HONORS',
+      colors: [Color(0xFF5C11ED), Color(0xFF9333EA), Color(0xFFF472B6)],
+    ),
+    KnowAvatarFrameSpec(
+      name: 'Pulse Teal',
+      tag: 'CH.5 · #CLINICAL',
+      colors: [Color(0xFF0F766E), Color(0xFF14B8A6), Color(0xFF99F6E4)],
+      badgeInk: Color(0xFF042F2E),
+    ),
+    KnowAvatarFrameSpec(
+      name: 'Studio Sunset',
+      tag: 'CH.6 · #DESIGN',
+      colors: [Color(0xFFE11D48), Color(0xFFF43F5E), Color(0xFFFDA4AF)],
+    ),
+    KnowAvatarFrameSpec(
+      name: 'Cyber Neon',
+      tag: 'CH.7 · #MATRIX',
       colors: [Color(0xFF1D4ED8), Color(0xFF06B6D4), Color(0xFF67E8F9)],
       badgeInk: Color(0xFF05203C),
     ),
     KnowAvatarFrameSpec(
+      name: 'Abyssal Tide',
+      tag: 'CH.8 · #OCEAN',
+      colors: [Color(0xFF0369A1), Color(0xFF0EA5E9), Color(0xFF7DD3FC)],
+      badgeInk: Color(0xFF082F49),
+    ),
+    KnowAvatarFrameSpec(
+      name: 'Alpine Frost',
+      tag: 'CH.9 · #SUMMIT',
+      colors: [Color(0xFF475569), Color(0xFF94A3B8), Color(0xFFE2E8F0)],
+      badgeInk: Color(0xFF0F172A),
+    ),
+    KnowAvatarFrameSpec(
       name: 'Cosmic Aura',
-      tag: '#GENIUS',
+      tag: 'CH.10 · #GENIUS',
       colors: [Color(0xFF311068), Color(0xFFC026D3), Color(0xFFFB7185)],
     ),
   ];

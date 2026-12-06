@@ -8,6 +8,7 @@ import 'package:knowiq_app/core/widgets/know_components.dart';
 import 'package:knowiq_app/core/widgets/know_mascot_loader.dart';
 import 'package:knowiq_app/core/widgets/know_motion.dart';
 import 'package:knowiq_app/features/app_state/app_controller.dart';
+import 'package:knowiq_app/features/cognitive_engine/domain/procedural_generators.dart';
 import 'package:knowiq_app/features/monetization/data/ad_consent_service.dart';
 import 'package:knowiq_app/features/session/presentation/question_canvas_screen.dart';
 import 'package:knowiq_app/main.dart';
@@ -151,7 +152,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('START 1 · UNIT 1').first);
     await tester.pumpAndSettle();
-    expect(find.text('1/10'), findsOneWidget);
+    expect(find.text('1/7'), findsOneWidget);
     expect(find.text('CHECK'), findsOneWidget);
   });
 
@@ -316,6 +317,44 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Loading your journey...'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('QuestionCanvasScreen tactile rotateAndFold updates rotation angle live',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final spatialItem = ProceduralGenerators.generateSpatialRotation(
+      tier: 2,
+      seed: 123,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          adGatewayProvider.overrideWithValue(const SimulatedAdGateway()),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.build(
+            brightness: Brightness.light,
+            comfortMode: false,
+          ),
+          home: QuestionCanvasScreen(
+            items: [spatialItem],
+            isBaseline: false,
+            sessionTitle: 'Tactile Rotation Test',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('0°'), findsOneWidget);
+    await tester.tap(find.text('+90°'));
+    await tester.pumpAndSettle();
+    expect(find.text('90°'), findsOneWidget);
+
+    await tester.tap(find.text('-90°'));
+    await tester.pumpAndSettle();
+    expect(find.text('0°'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

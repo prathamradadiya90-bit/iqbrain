@@ -8,6 +8,7 @@ import '../../../core/widgets/know_components.dart';
 import '../../app_state/app_controller.dart';
 import '../../cognitive_engine/domain/cognitive_field.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
+import '../../puzzles/presentation/tactile_puzzle_board.dart';
 import '../../session/presentation/question_canvas_screen.dart';
 
 enum _SkillFilter { all, reasoning, memory, spatialSpeed, verbalAudio }
@@ -251,6 +252,52 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                       return Column(
                         children: [
                           timerCard,
+                          const SizedBox(height: 10),
+                          KnowSurfaceCard(
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => TactilePuzzleStudioScreen(
+                                  onSolved: (spec) => ref
+                                      .read(appControllerProvider.notifier)
+                                      .recordInteractivePuzzleSolved(spec),
+                                ),
+                              ),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 12),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: c.primarySoft,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Icon(Icons.extension_rounded,
+                                      color: c.primary, size: 22),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text('Interactive Tactile Puzzles',
+                                          style: theme.textTheme.titleMedium),
+                                      Text(
+                                        '6 solvable hands-on modules (Tiles, Circuit, Scale, Fold, Route, Dial)',
+                                        style: theme.textTheme.bodySmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(Icons.chevron_right_rounded,
+                                    color: c.textSecondary),
+                              ],
+                            ),
+                          ),
                           if (friendCard != null) ...[
                             const SizedBox(height: 10),
                             friendCard,

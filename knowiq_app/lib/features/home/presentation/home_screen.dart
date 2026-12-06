@@ -12,11 +12,14 @@ import '../../app_state/app_controller.dart';
 import '../../coach_and_more/presentation/extra_screens.dart';
 import '../../cognitive_engine/domain/cognitive_field.dart';
 import '../../cognitive_engine/domain/curriculum_catalog.dart';
+import '../../gamification/presentation/mystery_chest_dialog.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
 import '../../onboarding/presentation/age_gate_screen.dart';
+import '../../puzzles/presentation/tactile_puzzle_board.dart';
 import '../../session/presentation/question_canvas_screen.dart';
 import '../../session/presentation/sound_test_screen.dart';
 import '../../train/presentation/train_screen.dart';
+import 'chapter_path_painter.dart';
 
 /// KnowIQ? Home Dashboard:
 /// - Atmospheric animated 10-Chapter era backgrounds (Jungle -> Ancient -> School -> College -> Hospital -> Modern -> Cyber -> Ocean -> Mountain -> Cosmic)
@@ -62,21 +65,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final economy = state.tryEconomy;
     final lang = state.interfaceLang;
 
-    // Derive unlocked position in the 10 × 10 × 10 × 10 progression (1,000 tasks total)
-    final unlockedChapter =
-        ((state.sessionsCompleted ~/ 100) + 1).clamp(1, CurriculumCatalog.chaptersCount);
-    final unlockedUnitInCurrent = (((state.sessionsCompleted % 100) ~/ 10) + 1)
-        .clamp(1, CurriculumCatalog.unitsPerChapter);
+    // Derive unlocked position in the progressive 10-chapter variable curriculum
+    final pos =
+        CurriculumCatalog.progressPositionForSessions(state.sessionsCompleted);
+    final unlockedChapter = pos.chapterIndex;
+    final unlockedUnitInCurrent = pos.unitIndex;
 
     final activeChapterIdx = _selectedChapter ?? unlockedChapter;
     final activeUnitIdx = _selectedUnit ??
         (activeChapterIdx == unlockedChapter ? unlockedUnitInCurrent : 1);
     final chapter = CurriculumCatalog.chapterAt(activeChapterIdx);
     final units = CurriculumCatalog.unitsForChapter(activeChapterIdx);
-    final activeUnit = units[activeUnitIdx - 1];
+    final activeUnit = units[(activeUnitIdx - 1).clamp(0, units.length - 1)];
 
     final maxUnlockedUnitForActiveChapter = activeChapterIdx < unlockedChapter
-        ? CurriculumCatalog.unitsPerChapter
+        ? CurriculumCatalog.unitCountForChapter(activeChapterIdx)
         : (activeChapterIdx > unlockedChapter ? 0 : unlockedUnitInCurrent);
     final isLockedPreview = activeChapterIdx > unlockedChapter ||
         activeUnitIdx > maxUnlockedUnitForActiveChapter;
@@ -123,6 +126,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               items: paused.items,
               isBaseline: false,
               countsAsTry: paused.countsAsTry,
+              advancesPath: true,
               sessionTitle: paused.title,
               untimed: paused.untimed,
               initialQuestionIndex: paused.questionIndex,
@@ -144,6 +148,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ? ref.read(itemRepositoryProvider).buildMegaTask(
                 unitIndex: task.globalTaskIndex,
                 sessionSeed: seed,
+                targetCount: task.questionCount,
               )
           : ref.read(itemRepositoryProvider).buildDailyWorkout(
                 todayFields: [
@@ -157,17 +162,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 sessionSeed: seed,
                 fieldElos: state.fieldElos,
                 sessionsCompleted: state.sessionsCompleted,
+                targetCount: task.questionCount,
               );
-      // Guarantee 10 questions per task per blueprint upgrade
-      final sizedItems = rawItems.length >= CurriculumCatalog.questionsPerTask
-          ? rawItems.take(CurriculumCatalog.questionsPerTask).toList()
-          : rawItems;
+      // Variable 7–18 questions per task based on chapter/unit/task spec
+      final targetQ = task.questionCount;
+      final sizedItems =
+          rawItems.length >= targetQ ? rawItems.take(targetQ).toList() : rawItems;
 
       Navigator.of(context).push(
         KnowPageRoute(
           builder: (_) => QuestionCanvasScreen(
             items: sizedItems,
             isBaseline: false,
+            advancesPath: !isLockedPreview &&
+                task.globalTaskIndex == state.sessionsCompleted + 1,
             sessionTitle: 'Ch.${task.chapterIndex} U.${task.unitIndex} · ${task.competitionName}',
             untimed: !state.effectiveTimedMode,
           ),
@@ -176,7 +184,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     void launchDailyWorkout() {
-      final nextTaskIdx = (state.sessionsCompleted % 10).clamp(0, 9);
+      final nextTaskIdx =
+          (pos.taskIndexInUnit - 1).clamp(0, activeUnit.tasks.length - 1);
       launchTask(activeUnit.tasks[nextTaskIdx]);
     }
 
@@ -476,7 +485,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           children: [
                             Text('Select Chapter & Unit',
                                 style: theme.textTheme.titleLarge),
-                            Text('10 Chapters × 10 Units · KnowIQ? Mastery Path',
+                            Text('10 Chapters · ${CurriculumCatalog.totalStandardTasks} Tasks · KnowIQ? Mastery Path',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: c.textSecondary,
                                 )),
@@ -515,7 +524,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  Text('Units (10 Sub-Themes)', style: theme.textTheme.titleMedium),
+                  Text('Units (${modalUnits.length} Sub-Themes)', style: theme.textTheme.titleMedium),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -552,7 +561,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final hasPaused = state.pausedSessionTitle != null;
     final pausedTotal = state.pausedWorkout?.items.length ?? 10;
     final pausedStep = ((state.pausedQuestionIndex ?? 0) + 1).clamp(1, pausedTotal);
-    final nextTaskNumber = ((state.sessionsCompleted % 10) + 1).clamp(1, 10);
+    final nextTaskNumber =
+        pos.taskIndexInUnit.clamp(1, activeUnit.tasks.length);
 
     // 2. Single Combined Quest Header (Chapter/Unit switcher + Single Primary CTA)
     final unitBanner = Container(
@@ -815,11 +825,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     // 5. Week Ring & Hearts + 24h Limit Card
     const dayLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-    final nextHeartDur = economy.timeUntilNextHeart(now);
-    final nextTestDur = economy.timeUntilNextTestSlot(now);
-    final tasksToBonusHeart = TryEconomyState.completionsPerBonusHeart -
-        (state.sessionsCompleted % TryEconomyState.completionsPerBonusHeart);
-
     final weekRingCard = KnowSurfaceCard(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -917,26 +922,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '${economy.heartsRemaining}/5 hearts · $tasksToBonusHeart more task(s) for +1 heart',
-                  style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12.5),
+                  '${economy.heartsRemaining}/${TryEconomyState.maxHearts} hearts',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: c.textPrimary,
+                  ),
                 ),
               ),
             ],
           ),
-          if (nextHeartDur != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              'Auto-regen: +1 heart in ${nextHeartDur.inHours}h ${nextHeartDur.inMinutes % 60}m (every 5h)',
-              style: theme.textTheme.bodySmall?.copyWith(color: c.textSecondary),
-            ),
-          ],
-          if (nextTestDur != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              'Max 3 tests / 24h reached. Next slot unlocks in ${nextTestDur.inHours}h ${nextTestDur.inMinutes % 60}m.',
-              style: theme.textTheme.bodySmall?.copyWith(color: c.danger),
-            ),
-          ],
           if (!hasHearts && canOfferRewarded) ...[
             const SizedBox(height: 12),
             OutlinedButton.icon(
@@ -962,6 +957,201 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               },
               icon: const Icon(Icons.favorite_border_rounded),
               label: const Text('Refill +1 Heart (Opt-in Ad)'),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    void openInteractivePuzzles() {
+      Navigator.of(context).push(
+        KnowPageRoute(
+          builder: (_) => TactilePuzzleStudioScreen(
+            difficulty: activeChapterIdx >= 5 ? 3 : (activeChapterIdx >= 2 ? 2 : 1),
+            onSolved: (spec) => ctrl.recordInteractivePuzzleSolved(spec),
+          ),
+        ),
+      );
+    }
+
+    final midnightNext = DateTime(now.year, now.month, now.day + 1);
+    final resetDiff = midnightNext.difference(now);
+    final resetLabel =
+        'Refreshes in ${resetDiff.inHours}h ${resetDiff.inMinutes % 60}m';
+
+    final dailyQuests = state.effectiveDailyQuests;
+    final doneQuestsCount = dailyQuests.where((q) => q.done).length;
+    final dailyQuestsCard = KnowSurfaceCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.auto_awesome_rounded, size: 18, color: c.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppStrings.tr(lang, 'Daily Quests'),
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    Text(
+                      resetLabel,
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: c.textSecondary, fontSize: 11.5),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: state.dailyChestClaimed
+                      ? c.emeraldSoft
+                      : (state.canClaimDailyChest
+                          ? c.secondary
+                          : c.primarySoft),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  state.dailyChestClaimed
+                      ? 'Chest Claimed ✓'
+                      : (state.canClaimDailyChest
+                          ? 'Chest Ready!'
+                          : '$doneQuestsCount/3'),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: state.dailyChestClaimed
+                        ? c.emerald
+                        : (state.canClaimDailyChest
+                            ? c.secondaryInk
+                            : c.primary),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          for (var i = 0; i < dailyQuests.length; i++) ...[
+            Builder(builder: (_) {
+              final q = dailyQuests[i];
+              void runQuestAction() {
+                switch (q.template.actionRoute) {
+                  case 'sound':
+                    Navigator.of(context).push(
+                      KnowPageRoute(builder: (_) => const SoundTestScreen()),
+                    );
+                    break;
+                  case 'puzzle':
+                    openInteractivePuzzles();
+                    break;
+                  case 'revision':
+                    launchMistakesReview();
+                    break;
+                  case 'mystery':
+                    launchDailyPuzzle();
+                    break;
+                  default:
+                    launchDailyWorkout();
+                }
+              }
+
+              return Padding(
+                padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            q.template.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight:
+                                  q.done ? FontWeight.w700 : FontWeight.w600,
+                              color: q.done ? c.emerald : c.textPrimary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        if (!q.done)
+                          InkWell(
+                            borderRadius: BorderRadius.circular(999),
+                            onTap: runQuestAction,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: c.primarySoft,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                'Go · ${q.current}/${q.template.target}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: c.primary,
+                                ),
+                              ),
+                            ),
+                          )
+                        else
+                          Text(
+                            '✓ +${q.template.bonusXp} XP',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: c.emerald,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    KnowAnimatedProgressBar(
+                      value: q.ratio,
+                      height: 6,
+                      backgroundColor: c.surfaceSubtle,
+                      color: q.done ? c.emerald : c.primary,
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: openInteractivePuzzles,
+            icon: const Icon(Icons.extension_rounded, size: 17),
+            label: const Text('Interactive Tactile Puzzle Studio'),
+          ),
+          if (state.canClaimDailyChest) ...[
+            const SizedBox(height: 12),
+            KnowPrimaryButton(
+              label: 'Open Mystery Chest',
+              icon: Icons.card_giftcard_rounded,
+              onPressed: () {
+                final reward = ctrl.claimDailyQuestChest();
+                if (reward == null) return;
+                showKnowDialog<void>(
+                  context: context,
+                  builder: (_) => MysteryChestDialog(
+                    bonusXp: reward.bonusXp,
+                    bonusHearts: reward.bonusHearts,
+                    bonusFreezes: reward.bonusFreezes,
+                    bonusHints: reward.bonusHints,
+                    resetLabel: resetLabel,
+                    accentColor: chapter.accentColor,
+                  ),
+                );
+              },
             ),
           ],
         ],
@@ -1133,6 +1323,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 const SizedBox(height: 12),
                                 triesCard,
                                 const SizedBox(height: 12),
+                                dailyQuestsCard,
+                                const SizedBox(height: 12),
                                 soundSuiteCard,
                                 const SizedBox(height: 12),
                                 focusCard,
@@ -1153,6 +1345,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       KnowEntrance(delayMs: 140, child: soundSuiteCard),
                       const SizedBox(height: 14),
                       KnowEntrance(delayMs: 230, child: triesCard),
+                      const SizedBox(height: 14),
+                      KnowEntrance(delayMs: 245, child: dailyQuestsCard),
                       const SizedBox(height: 14),
                       KnowEntrance(delayMs: 260, child: weekRingCard),
                       const SizedBox(height: 14),
@@ -1204,52 +1398,69 @@ class _ChapterUnitPath extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.kc;
     final theme = Theme.of(context);
-    const offsets = [
-      0.0,
-      -34.0,
-      -46.0,
-      -18.0,
-      26.0,
-      44.0,
-      24.0,
-      -20.0,
-      -36.0,
-      0.0,
-    ];
+    final pathStyle = CurriculumCatalog.pathStyleForChapter(chapter.chapterIndex);
+    final completedInUnit = unit.tasks
+        .where((t) => sessionsCompleted >= t.globalTaskIndex)
+        .length;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
       child: Column(
         children: [
-          const SizedBox(height: 4),
-          for (var i = 0; i < unit.tasks.length; i++) ...[
-            Builder(builder: (_) {
-              final task = unit.tasks[i];
-              final isCompleted = sessionsCompleted >= task.globalTaskIndex;
-              final isCurrent = !isLockedPreview &&
-                  (sessionsCompleted + 1 == task.globalTaskIndex ||
-                      (sessionsCompleted < 10 && i == sessionsCompleted));
-              final isFutureTask = !isCompleted && !isCurrent;
-              final isMega = task.isMegaTask;
-              final bg = isCompleted
-                  ? c.secondary
-                  : (isCurrent
-                      ? chapter.accentColor
-                      : (isLockedPreview || isFutureTask
-                          ? (isMega ? c.amber.withValues(alpha: 0.65) : c.surfaceSubtle)
-                          : (isMega ? c.amber : c.primarySoft)));
-              final lipColor = isCompleted
-                  ? const Color(0xFF96BA08)
-                  : (isCurrent
-                      ? Color.lerp(chapter.accentColor, Colors.black, 0.35)!
-                      : (isMega ? const Color(0xFFB45309) : c.borderStrong));
-              final fg = isCompleted
-                  ? c.secondaryInk
-                  : (isCurrent ? Colors.white : c.textSecondary);
+          Stack(
+            children: [
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      isComplex: true,
+                      willChange: false,
+                      painter: ChapterPathPainter(
+                        style: pathStyle,
+                        taskCount: unit.tasks.length,
+                        completedCount: completedInUnit,
+                        accentColor: chapter.accentColor,
+                        trackColor: c.borderStrong,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Column(
+                children: [
+                  const SizedBox(height: 4),
+              for (var i = 0; i < unit.tasks.length; i++) ...[
+                Builder(builder: (_) {
+                  final task = unit.tasks[i];
+                  final isCompleted = sessionsCompleted >= task.globalTaskIndex;
+                  final isCurrent = !isLockedPreview &&
+                      (sessionsCompleted + 1 == task.globalTaskIndex);
+                  final isFutureTask = !isCompleted && !isCurrent;
+                  final isMega = task.isMegaTask;
+                  final bg = isCompleted
+                      ? c.secondary
+                      : (isCurrent
+                          ? chapter.accentColor
+                          : (isLockedPreview || isFutureTask
+                              ? (isMega
+                                  ? c.amber.withValues(alpha: 0.65)
+                                  : c.surfaceSubtle)
+                              : (isMega ? c.amber : c.primarySoft)));
+                  final lipColor = isCompleted
+                      ? const Color(0xFF96BA08)
+                      : (isCurrent
+                          ? Color.lerp(chapter.accentColor, Colors.black, 0.35)!
+                          : (isMega
+                              ? const Color(0xFFB45309)
+                              : c.borderStrong));
+                  final fg = isCompleted
+                      ? c.secondaryInk
+                      : (isCurrent ? Colors.white : c.textSecondary);
 
-              final showMascot = i == 2 || i == 6;
-              final nodeWidget = Transform.translate(
-                offset: Offset(offsets[i % offsets.length], 0),
+                  final showMascot =
+                      i == 2 || i == 7 || i == 13 || i == 20;
+                  final nodeWidget = Transform.translate(
+                    offset: Offset(chapterNodeOffsetX(pathStyle, i), 0),
                 child: Column(
                   children: [
                     if (isCurrent)
@@ -1302,11 +1513,11 @@ class _ChapterUnitPath extends StatelessWidget {
                               ],
                             ),
                             child: Icon(
-                              task.taskIndex == 10
+                              task.taskIndex == unit.tasks.length
                                   ? Icons.workspace_premium_rounded
-                                  : (task.taskIndex == 5
+                                  : (task.taskIndex == unit.tasks.length ~/ 2
                                       ? Icons.emoji_events_rounded
-                                      : (task.taskIndex == 8
+                                      : (task.taskIndex % 6 == 0
                                           ? Icons.headphones_rounded
                                           : task.field.icon)),
                               color: fg,
@@ -1357,7 +1568,7 @@ class _ChapterUnitPath extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        '${task.taskIndex} · ${task.competitionName}',
+                        '${task.taskIndex} · ${task.competitionName} · ${task.questionCount}Q',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
@@ -1418,7 +1629,7 @@ class _ChapterUnitPath extends StatelessWidget {
                   ],
                 ),
               );
-              final onLeft = offsets[i % offsets.length] >= 0;
+              final onLeft = chapterNodeOffsetX(pathStyle, i) >= 0;
               return Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -1435,14 +1646,12 @@ class _ChapterUnitPath extends StatelessWidget {
                       ],
               );
             }),
-            if (i < unit.tasks.length - 1)
-              Container(
-                width: 3,
-                height: 16,
-                margin: const EdgeInsets.symmetric(vertical: 4),
-                color: chapter.accentColor.withValues(alpha: 0.28),
-              ),
+            if (i < unit.tasks.length - 1) const SizedBox(height: 20),
           ],
+                ],
+              ),
+            ],
+          ),
           const SizedBox(height: 14),
           Wrap(
             spacing: 10,
@@ -1476,8 +1685,9 @@ class _ChapterUnitPath extends StatelessWidget {
             );
             final unitProgress = isLockedPreview
                 ? 0
-                : (sessionsCompleted - ((chapter.chapterIndex - 1) * 100 + (unit.unitIndex - 1) * 10))
-                    .clamp(0, 10);
+                : unit.tasks
+                    .where((t) => sessionsCompleted >= t.globalTaskIndex)
+                    .length;
             return KnowSurfaceCard(
               padding: const EdgeInsets.all(14),
               child: Column(
@@ -1500,7 +1710,8 @@ class _ChapterUnitPath extends StatelessWidget {
                   for (var bIdx = 0; bIdx < bonusList.length; bIdx++) ...[
                     Builder(builder: (context) {
                       final b = bonusList[bIdx];
-                      final requiredTasks = bIdx == 0 ? 5 : 10;
+                      final requiredTasks =
+                          bIdx == 0 ? (unit.tasks.length ~/ 2) : unit.tasks.length;
                       final unlocked = !isLockedPreview &&
                           unitProgress >= requiredTasks &&
                           canStart;

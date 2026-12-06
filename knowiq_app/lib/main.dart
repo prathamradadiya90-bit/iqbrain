@@ -8,6 +8,7 @@ import 'core/widgets/know_components.dart';
 import 'core/widgets/know_motion.dart';
 import 'features/app_state/app_controller.dart';
 import 'features/friends/presentation/friends_screen.dart';
+import 'features/gamification/domain/collectibles_catalog.dart';
 import 'features/growth/presentation/growth_screen.dart';
 import 'features/home/presentation/home_screen.dart';
 import 'features/onboarding/presentation/age_gate_screen.dart';
@@ -26,6 +27,9 @@ class KnowIQApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(appControllerProvider);
 
+    final activeAccent =
+        CollectiblesCatalog.byId(state.equippedThemeId)?.accentColor;
+
     return MaterialApp(
       title: 'KnowIQ?',
       debugShowCheckedModeBanner: false,
@@ -36,6 +40,7 @@ class KnowIQApp extends ConsumerWidget {
         highContrast: state.highContrast,
         ageTier: state.ageTier,
         languageCode: state.interfaceLang,
+        accentOverride: activeAccent,
       ),
       darkTheme: AppTheme.build(
         brightness: Brightness.dark,
@@ -43,6 +48,7 @@ class KnowIQApp extends ConsumerWidget {
         highContrast: state.highContrast,
         ageTier: state.ageTier,
         languageCode: state.interfaceLang,
+        accentOverride: activeAccent,
       ),
       themeMode: state.darkMode ? ThemeMode.dark : ThemeMode.light,
       builder: (ctx, child) {

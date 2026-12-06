@@ -9,6 +9,7 @@ import '../../../core/widgets/know_motion.dart';
 import '../../../core/widgets/know_tab_scaffold.dart';
 import '../../app_state/app_controller.dart';
 import '../../coach_and_more/presentation/extra_screens.dart';
+import '../../gamification/presentation/collection_screen.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
 import '../../onboarding/presentation/interactive_tutorial_screen.dart';
 import '../../rewards/presentation/rewards_screen.dart';
@@ -354,6 +355,20 @@ class ProfileScreen extends ConsumerWidget {
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 leading: iconBadge(
+                    Icons.military_tech_rounded, c.primary, c.primarySoft),
+                title: const Text('Collectibles, Frames & Themes'),
+                subtitle: Text(
+                    'Ch.${state.highestUnlockedChapter}/10 crests · Equip avatar frames & palettes'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push(
+                  KnowPageRoute(builder: (_) => const CollectionScreen()),
+                ),
+              ),
+              const Divider(),
+              ListTile(
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                leading: iconBadge(
                     Icons.workspace_premium_outlined, c.amber, c.amberSoft),
                 title: const Text('KnowIQ? Plus'),
                 subtitle: Text(state.tryEconomy.isPremium
@@ -607,7 +622,7 @@ class ProfileScreen extends ConsumerWidget {
                             child: Text(
                               state.tryEconomy.isPremium
                                   ? 'Lv.${state.currentLevel} · KnowIQ? Plus'
-                                  : 'Lv.${state.currentLevel} · ${chapter.title}',
+                                  : 'Lv.${state.currentLevel} · ${KnowAvatarConfig.frameSpecs[state.avatarConfig.photoTintIndex % KnowAvatarConfig.frameSpecs.length].name}',
                               style: TextStyle(
                                 color: c.secondaryInk,
                                 fontSize: 11.5,

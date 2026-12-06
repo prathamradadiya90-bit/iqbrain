@@ -4,6 +4,7 @@ import '../domain/elo_engine.dart';
 import '../domain/procedural_generators.dart';
 import '../domain/question_item.dart';
 import 'bank_entry.dart';
+import 'hybrid_bank_generator.dart';
 import 'banks/crystallized_bank.dart';
 import 'banks/fluid_bank.dart';
 import 'banks/logical_bank.dart';
@@ -29,11 +30,27 @@ class ItemRepository {
     CognitiveField.logicalAbstract: logicalBank,
   };
 
+  static final Map<(CognitiveField, int), List<QuestionItem>>
+      _convertedTierCache = {};
+
   List<BankEntry> catalogForField(CognitiveField field) =>
       _banksByField[field] ?? const [];
 
   int get totalCatalogCount =>
       _banksByField.values.fold<int>(0, (sum, list) => sum + list.length);
+
+  /// Total items per field combining curated static items (300) + 5-tier hybrid procedural items (240) = 540+.
+  int totalHybridForField(CognitiveField field) =>
+      catalogForField(field).length + HybridBankGenerator.forField(field).length;
+
+  /// Total hybrid items across all 9 cognitive fields (4,860+ items).
+  int get totalHybridCount =>
+      totalCatalogCount + HybridBankGenerator.totalHybridGenerated;
+
+  Map<CognitiveField, int> hybridCountByField() => {
+        for (final field in CognitiveField.values)
+          field: totalHybridForField(field),
+      };
 
   Map<CognitiveField, int> countByField() => {
         for (final entry in _banksByField.entries)
@@ -59,11 +76,25 @@ class ItemRepository {
     bool relaxTo14Days = false,
   }) {
     final tier = targetTier.clamp(1, 3);
-    final bank = catalogForField(field);
-    final tierPool = bank.where((e) => e.tier == tier).toList();
-    final sourceEntries = tierPool.isNotEmpty ? tierPool : bank;
+    final staticConverted = _convertedTierCache.putIfAbsent(
+      (field, tier),
+      () {
+        final bank = catalogForField(field);
+        final tierPool = bank.where((e) => e.tier == tier).toList();
+        final sourceEntries = tierPool.isNotEmpty ? tierPool : bank;
+        return List<QuestionItem>.unmodifiable(
+          sourceEntries.map((e) => e.toQuestionItem()),
+        );
+      },
+    );
 
-    final converted = sourceEntries.map((e) => e.toQuestionItem()).toList();
+    final hybridPool = HybridBankGenerator.forField(field)
+        .where((q) => q.difficultyTier == tier)
+        .toList();
+    final converted = <QuestionItem>[
+      ...staticConverted,
+      ...(hybridPool.isNotEmpty ? hybridPool : HybridBankGenerator.forField(field)),
+    ];
 
     // If userElo is supplied, prioritize items near ~80% target Elo while keeping variety
     List<QuestionItem> prioritized;
@@ -93,7 +124,7 @@ class ItemRepository {
     );
   }
 
-  /// Builds a balanced 10-question daily workout (Section 5.3 & 9.1):
+  /// Builds a balanced daily workout (7–18 questions depending on [targetCount]):
   /// Structured sequence: Memory Anchor -> Warm-up -> Core Arithmetic & IQ ->
   /// Delayed Recall -> Complex Escalation (unlocked progressively after multiple games).
   List<QuestionItem> buildDailyWorkout({
@@ -105,6 +136,7 @@ class ItemRepository {
     Map<CognitiveField, FieldEloState> fieldElos = const {},
     int sessionsCompleted = 0,
     bool relaxTo14Days = false,
+    int targetCount = 10,
   }) {
     final coreFields = todayFields
         .where((f) => f != CognitiveField.longTermRetrieval)
@@ -122,6 +154,8 @@ class ItemRepository {
       }
     }
 
+    final perFieldCount =
+        ((targetCount - 2).clamp(4, 24) / activeFields.length).ceil().clamp(4, 12);
     final combined = <QuestionItem>[];
     for (final field in activeFields) {
       final tier = (fieldTiers[field] ?? 2).clamp(1, 3);
@@ -130,7 +164,7 @@ class ItemRepository {
           field: field,
           targetTier: tier,
           sessionSeed: sessionSeed + field.id * 97,
-          count: 5,
+          count: perFieldCount,
           userElo: fieldElos[field],
           exposureHistory: exposureHistory,
           now: now,
@@ -139,7 +173,8 @@ class ItemRepository {
       );
     }
 
-    final coreCount = (combined.length >= 8) ? 8 : combined.length;
+    final desiredCore = (targetCount - 2).clamp(4, combined.length);
+    final coreCount = (combined.length >= desiredCore) ? desiredCore : combined.length;
     final coreItems = SessionShuffler.buildSession(
       pool: combined,
       exposureHistory: exposureHistory,
@@ -182,13 +217,15 @@ class ItemRepository {
     ];
   }
 
-  /// Mega Task (every 4-5 nodes on the endless path): 10-question multi-step complex IQ & arithmetic boss challenge.
+  /// Mega Task (every 4-5 nodes on the endless path): 7–18 question multi-step complex IQ & arithmetic boss challenge.
   List<QuestionItem> buildMegaTask({
     required int unitIndex,
     required int sessionSeed,
+    int targetCount = 10,
   }) {
     final items = <QuestionItem>[];
-    for (var i = 0; i < 6; i++) {
+    final megaCount = (targetCount - 4).clamp(3, 14);
+    for (var i = 0; i < megaCount; i++) {
       items.add(
         ProceduralGenerators.generateMegaComplexChallenge(
           complexityLevel: unitIndex + (i ~/ 2),

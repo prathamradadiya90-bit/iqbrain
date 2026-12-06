@@ -20,25 +20,44 @@ void main() {
       expect(placement.length, 18);
       expect(placement.map((q) => q.field).toSet().length, 9);
     });
-    test('CurriculumCatalog defines 10 themed chapters x 10 units x 10 tasks x 10 questions',
+    test('CurriculumCatalog defines 10 themed chapters with 8-20 units, 200-300 tasks/chapter, and 7-18 questions/task',
         () {
       expect(CurriculumCatalog.chapters.length, 10);
+      var totalUnits = 0;
       var totalTasks = 0;
-      var totalQuestionSlots = 0;
+      var totalBonus = 0;
+      final stylesSeen = <ChapterPathStyle>{};
       for (final ch in CurriculumCatalog.chapters) {
+        stylesSeen.add(CurriculumCatalog.pathStyleForChapter(ch.chapterIndex));
         final units = CurriculumCatalog.unitsForChapter(ch.chapterIndex);
-        expect(units.length, 10);
+        expect(units.length, inInclusiveRange(8, 20));
+        totalUnits += units.length;
+
+        var chapterTasks = 0;
         for (final unit in units) {
-          expect(unit.tasks.length, 10);
+          expect(unit.tasks.length, inInclusiveRange(15, 25));
+          final bonus =
+              CurriculumCatalog.bonusTasksForUnit(ch.chapterIndex, unit.unitIndex);
+          expect(bonus.length, 2);
+          totalBonus += bonus.length;
           for (final task in unit.tasks) {
-            expect(task.questionCount, 10);
+            expect(task.questionCount, inInclusiveRange(7, 18));
+            chapterTasks++;
             totalTasks++;
-            totalQuestionSlots += task.questionCount;
           }
         }
+        expect(chapterTasks, inInclusiveRange(200, 300));
       }
-      expect(totalTasks, 1000);
-      expect(totalQuestionSlots, 10000);
+      expect(totalUnits, 133);
+      expect(totalTasks, CurriculumCatalog.totalStandardTasks);
+      expect(totalBonus, CurriculumCatalog.totalBonusTasks);
+      expect(totalBonus, 266);
+      expect(stylesSeen.length, ChapterPathStyle.values.length);
+
+      final startPos = CurriculumCatalog.progressPositionForSessions(0);
+      expect(startPos.chapterIndex, 1);
+      expect(startPos.unitIndex, 1);
+      expect(startPos.taskIndexInUnit, 1);
     });
 
     test('AppStrings exposes deduplicated World Top 10 + India Top 10 (17 languages)',

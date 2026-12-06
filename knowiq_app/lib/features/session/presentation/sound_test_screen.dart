@@ -188,6 +188,8 @@ class _SoundTestScreenState extends ConsumerState<SoundTestScreen>
       ctrl.recordSessionCompletion(
         isBaseline: false,
         countsAsTry: false,
+        isSoundChallenge: true,
+        advancesPath: false,
         resultsByField: _results,
         missedItems: const [],
       );

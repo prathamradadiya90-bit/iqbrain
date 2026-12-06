@@ -5,10 +5,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/widgets/know_brand_widgets.dart';
 import '../cognitive_engine/domain/cognitive_field.dart';
+import '../cognitive_engine/domain/curriculum_catalog.dart';
 import '../cognitive_engine/domain/elo_engine.dart';
 import '../cognitive_engine/domain/irt_engine.dart';
 import '../cognitive_engine/domain/question_item.dart';
 import '../cognitive_engine/data/item_repository.dart';
+import '../gamification/domain/collectibles_catalog.dart';
+import '../gamification/domain/daily_quest_catalog.dart';
+import '../gamification/domain/reward_engine.dart';
+import '../puzzles/domain/tactile_puzzle_engine.dart';
 import '../monetization/data/ad_consent_service.dart';
 import '../monetization/domain/ad_policy_guard.dart';
 
@@ -198,6 +203,51 @@ class FriendConnection {
       );
 }
 
+/// Seeded 7-question "Beat My Score" Friend Mini-Duel record.
+class FriendDuelRecord {
+  final String id;
+  final String opponentName;
+  final int seed;
+  final int myScore;
+  final int friendScore;
+  final int totalQuestions;
+  final String createdIso;
+
+  const FriendDuelRecord({
+    required this.id,
+    required this.opponentName,
+    required this.seed,
+    required this.myScore,
+    required this.friendScore,
+    this.totalQuestions = 7,
+    required this.createdIso,
+  });
+
+  bool get isWin => myScore > friendScore;
+  bool get isTie => myScore == friendScore;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'opponentName': opponentName,
+        'seed': seed,
+        'myScore': myScore,
+        'friendScore': friendScore,
+        'totalQuestions': totalQuestions,
+        'createdIso': createdIso,
+      };
+
+  factory FriendDuelRecord.fromJson(Map<String, dynamic> json) =>
+      FriendDuelRecord(
+        id: json['id'] as String? ?? 'duel_1',
+        opponentName: json['opponentName'] as String? ?? 'Friend',
+        seed: (json['seed'] as num?)?.toInt() ?? 1001,
+        myScore: (json['myScore'] as num?)?.toInt() ?? 0,
+        friendScore: (json['friendScore'] as num?)?.toInt() ?? 0,
+        totalQuestions: (json['totalQuestions'] as num?)?.toInt() ?? 7,
+        createdIso: json['createdIso'] as String? ?? '',
+      );
+}
+
 class NotificationPrefs {
   final bool masterEnabled;
   final bool dailyReminder;
@@ -371,7 +421,19 @@ class AppState {
   final List<String> reportedItemIds;
   final NotificationPrefs notificationPrefs;
   final List<FriendConnection> friendsList;
+  final List<FriendDuelRecord> friendDuels;
   final String inviteCode;
+  final int dailyHighAccSessions;
+  final int dailySoundSessions;
+  final bool dailyChestClaimed;
+  final List<DailyQuestProgress> activeDailyQuests;
+  final List<String> previousQuestIds;
+  final String highestSeenClockIso;
+  final List<String> processedEventIds;
+  final List<RewardTransaction> rewardLedger;
+  final int hintTokens;
+  final String equippedThemeId;
+  final List<String> blockedFriendIds;
   final bool leaguesEnabled;
   final bool lowPressureMode;
   final bool isGuest;
@@ -432,7 +494,19 @@ class AppState {
       FriendConnection(
           id: 'fr_omar', nickname: 'Omar (UAE)', sharedStreakDays: 5, weeklySessions: 4),
     ],
+    this.friendDuels = const [],
     this.inviteCode = 'KNOW-9042',
+    this.dailyHighAccSessions = 0,
+    this.dailySoundSessions = 0,
+    this.dailyChestClaimed = false,
+    this.activeDailyQuests = const [],
+    this.previousQuestIds = const [],
+    this.highestSeenClockIso = '',
+    this.processedEventIds = const [],
+    this.rewardLedger = const [],
+    this.hintTokens = 2,
+    this.equippedThemeId = '',
+    this.blockedFriendIds = const [],
     this.leaguesEnabled = true,
     this.lowPressureMode = false,
     this.isGuest = true,
@@ -522,6 +596,51 @@ class AppState {
 
   int get weeklyActiveDays => weekCompletion.where((d) => d).length;
   bool get earnedWeeklyRingBadge => weeklyActiveDays >= 5;
+
+  /// Highest reached chapter index (1..10) driving collectible Chapter Crests & Frames.
+  int get highestUnlockedChapter =>
+      CurriculumCatalog.progressPositionForSessions(sessionsCompleted).chapterIndex;
+
+  /// Frame 0 is starter; frames 1..9 unlock by reaching chapter (i+1) or building a streak >= i*3.
+  bool isFrameUnlocked(int frameIndex) {
+    if (frameIndex <= 0) return true;
+    return (frameIndex + 1) <= highestUnlockedChapter ||
+        streakDays >= frameIndex * 3;
+  }
+
+  /// Personalized 3 daily missions from the 64-template [DailyQuestCatalog],
+  /// auto-filtered for unlocked content and ability level.
+  List<DailyQuestProgress> get effectiveDailyQuests {
+    if (activeDailyQuests.isNotEmpty) return activeDailyQuests;
+    final stamp = lastSessionDate.isNotEmpty
+        ? lastSessionDate
+        : DateTime.now().toIso8601String().substring(0, 10);
+    return DailyQuestCatalog.generateForDay(
+      dateStamp: stamp,
+      currentChapter: highestUnlockedChapter,
+      sessionsCompleted: sessionsCompleted,
+      hasMistakesQueue: mistakesQueue.isNotEmpty,
+      previousDayQuestIds: previousQuestIds,
+    );
+  }
+
+  /// Backwards-compatible summary tuples used by Home cards.
+  List<({String id, String title, int current, int target, bool done})>
+      get dailyChestMissions {
+    return [
+      for (final q in effectiveDailyQuests)
+        (
+          id: q.template.id,
+          title: q.template.title,
+          current: q.current,
+          target: q.template.target,
+          done: q.done,
+        ),
+    ];
+  }
+
+  bool get allDailyQuestsDone => effectiveDailyQuests.every((q) => q.done);
+  bool get canClaimDailyChest => allDailyQuestsDone && !dailyChestClaimed;
 
   static const int maxCoachQuestionsPer24Hours = 3;
 
@@ -681,25 +800,18 @@ class AppState {
           timeLabel: 'Today',
           unread: false,
         ),
-      for (var i = 0; i < AppStrings.engagingNotifications(
+      for (final notif in AppStrings.engagingNotifications(
         interfaceLang,
         streakDays,
-        ((sessionsCompleted % 100) ~/ 10) + 1,
-      ).length; i++)
+        CurriculumCatalog.progressPositionForSessions(sessionsCompleted)
+            .unitIndex,
+      ).asMap().entries)
         AppNotificationItem(
-          id: 'dyn_playful_$i',
-          title: AppStrings.engagingNotifications(
-            interfaceLang,
-            streakDays,
-            ((sessionsCompleted % 100) ~/ 10) + 1,
-          )[i]['title']!,
-          body: AppStrings.engagingNotifications(
-            interfaceLang,
-            streakDays,
-            ((sessionsCompleted % 100) ~/ 10) + 1,
-          )[i]['body']!,
-          timeLabel: i == 0 ? 'Now' : 'Today',
-          unread: i == 0,
+          id: 'dyn_playful_${notif.key}',
+          title: notif.value['title']!,
+          body: notif.value['body']!,
+          timeLabel: notif.key == 0 ? 'Now' : 'Today',
+          unread: notif.key == 0,
         ),
       for (final n in notifications) n,
     ];
@@ -775,7 +887,19 @@ class AppState {
     List<String>? reportedItemIds,
     NotificationPrefs? notificationPrefs,
     List<FriendConnection>? friendsList,
+    List<FriendDuelRecord>? friendDuels,
     String? inviteCode,
+    int? dailyHighAccSessions,
+    int? dailySoundSessions,
+    bool? dailyChestClaimed,
+    List<DailyQuestProgress>? activeDailyQuests,
+    List<String>? previousQuestIds,
+    String? highestSeenClockIso,
+    List<String>? processedEventIds,
+    List<RewardTransaction>? rewardLedger,
+    int? hintTokens,
+    String? equippedThemeId,
+    List<String>? blockedFriendIds,
     bool? leaguesEnabled,
     bool? lowPressureMode,
     bool? isGuest,
@@ -856,7 +980,19 @@ class AppState {
       reportedItemIds: reportedItemIds ?? this.reportedItemIds,
       notificationPrefs: notificationPrefs ?? this.notificationPrefs,
       friendsList: friendsList ?? this.friendsList,
+      friendDuels: friendDuels ?? this.friendDuels,
       inviteCode: inviteCode ?? this.inviteCode,
+      dailyHighAccSessions: dailyHighAccSessions ?? this.dailyHighAccSessions,
+      dailySoundSessions: dailySoundSessions ?? this.dailySoundSessions,
+      dailyChestClaimed: dailyChestClaimed ?? this.dailyChestClaimed,
+      activeDailyQuests: activeDailyQuests ?? this.activeDailyQuests,
+      previousQuestIds: previousQuestIds ?? this.previousQuestIds,
+      highestSeenClockIso: highestSeenClockIso ?? this.highestSeenClockIso,
+      processedEventIds: processedEventIds ?? this.processedEventIds,
+      rewardLedger: rewardLedger ?? this.rewardLedger,
+      hintTokens: hintTokens ?? this.hintTokens,
+      equippedThemeId: equippedThemeId ?? this.equippedThemeId,
+      blockedFriendIds: blockedFriendIds ?? this.blockedFriendIds,
       leaguesEnabled: leaguesEnabled ?? this.leaguesEnabled,
       lowPressureMode: lowPressureMode ?? this.lowPressureMode,
       isGuest: isGuest ?? this.isGuest,
@@ -1191,7 +1327,42 @@ class AppController extends Notifier<AppState> {
             const [],
         notificationPrefs: savedNotifPrefs,
         friendsList: savedFriends.isNotEmpty ? savedFriends : state.friendsList,
+        friendDuels: (map['friendDuels'] as List<dynamic>? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(FriendDuelRecord.fromJson)
+            .toList(),
         inviteCode: map['inviteCode'] as String? ?? state.inviteCode,
+        dailyHighAccSessions: isSameDay
+            ? ((map['dailyHighAccSessions'] as num?)?.toInt() ?? 0)
+            : 0,
+        dailySoundSessions: isSameDay
+            ? ((map['dailySoundSessions'] as num?)?.toInt() ?? 0)
+            : 0,
+        dailyChestClaimed:
+            isSameDay ? (map['dailyChestClaimed'] as bool? ?? false) : false,
+        activeDailyQuests: isSameDay
+            ? (map['activeDailyQuests'] as List<dynamic>? ?? const [])
+                .whereType<Map<String, dynamic>>()
+                .map(DailyQuestProgress.fromJson)
+                .toList()
+            : const [],
+        previousQuestIds: (map['previousQuestIds'] as List<dynamic>? ?? const [])
+            .map((e) => e.toString())
+            .toList(),
+        highestSeenClockIso: map['highestSeenClockIso'] as String? ?? '',
+        processedEventIds: (map['processedEventIds'] as List<dynamic>? ?? const [])
+            .map((e) => e.toString())
+            .toList(),
+        rewardLedger: (map['rewardLedger'] as List<dynamic>? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(RewardTransaction.fromJson)
+            .toList(),
+        hintTokens: ((map['hintTokens'] as num?)?.toInt() ?? 2)
+            .clamp(0, RewardConfig.maxHintTokens),
+        equippedThemeId: map['equippedThemeId'] as String? ?? '',
+        blockedFriendIds: (map['blockedFriendIds'] as List<dynamic>? ?? const [])
+            .map((e) => e.toString())
+            .toList(),
         leaguesEnabled: map['leaguesEnabled'] as bool? ?? true,
         lowPressureMode: map['lowPressureMode'] as bool? ?? false,
         isGuest: map['isGuest'] as bool? ?? true,
@@ -1242,126 +1413,132 @@ class AppController extends Notifier<AppState> {
   }
 
   Future<void> _persist() async {
-    final prefs = await SharedPreferences.getInstance();
+    final s = state;
     final now = DateTime.now();
     final weekdayIdx = (now.weekday - 1).clamp(0, 6);
-    await prefs.setInt('streak_days', state.streakDays);
-    await prefs.setBool('done_today', state.weekCompletion[weekdayIdx]);
-    await prefs.setString(
-      _prefsKey,
-      jsonEncode({
-        'userName': state.userName,
-        'userGender': state.userGender,
-        'userDob': state.userDob,
-        'userCountry': state.userCountry,
-        'userLanguage': state.userLanguage,
-        'isGoogleAuth': state.isGoogleAuth,
-        'userEmail': state.userEmail,
-        'userAge': state.userAge,
-        'hasCompletedBaseline': state.hasCompletedBaseline,
-        'comfortMode': state.comfortMode,
-        'highContrast': state.highContrast,
-        'reducedMotion': state.reducedMotion,
-        'audioGuidance': state.audioGuidance,
-        'simplifiedInterface': state.simplifiedInterface,
-        'darkMode': state.darkMode,
-        'soundEnabled': state.soundEnabled,
-        'useAlternateIcon': state.useAlternateIcon,
-        'avatarConfig': state.avatarConfig.toJson(),
-        'photoBase64': state.photoBase64,
-        'cartoonPhotoBase64': state.cartoonPhotoBase64,
-        'preferCartoonPhoto': state.preferCartoonPhoto,
-        'coachQuestionTimestampsIso': state.coachQuestionTimestampsIso,
-        if (state.streakPausedUntilIso != null)
-          'streakPausedUntilIso': state.streakPausedUntilIso,
-        'interfaceLang': state.interfaceLang,
-        'questionLang': state.questionLang,
-        'motivation': state.motivation,
-        'dailyMinutes': state.dailyMinutes,
-        'fieldElos': {
-          for (final e in state.fieldElos.entries)
-            '${e.key.id}': e.value.toJson(),
-        },
-        'itemHealthMap': {
-          for (final e in state.itemHealthMap.entries)
-            e.key: e.value.toJson(),
-        },
-        'reportedItemIds': state.reportedItemIds,
-        'notificationPrefs': state.notificationPrefs.toJson(),
-        'friendsList': state.friendsList.map((f) => f.toJson()).toList(),
-        'inviteCode': state.inviteCode,
-        'leaguesEnabled': state.leaguesEnabled,
-        'lowPressureMode': state.lowPressureMode,
-        'isGuest': state.isGuest,
-        'widgetPromptShown': state.widgetPromptShown,
-        if (state.lastStreakBrokenAtIso != null)
-          'lastStreakBrokenAtIso': state.lastStreakBrokenAtIso,
-        'joinDateIso': state.joinDateIso,
-        'sessionsToday': state.tryEconomy.sessionsToday,
-        'adBreaksShownToday': state.tryEconomy.adBreaksShownToday,
-        'pausedQuestionIndex': state.pausedQuestionIndex,
-        'pausedSessionTitle': state.pausedSessionTitle,
-        if (state.pausedWorkout != null)
-          'pausedWorkout': state.pausedWorkout!.toJson(),
-        'readNotificationIds': [
-          for (final n in state.notifications)
-            if (!n.unread) n.id,
-        ],
-        'interests': state.interests,
-        'learningPreference': state.learningPreference,
-        'remindersEnabled': state.remindersEnabled,
-        'reminderHour': state.reminderHour,
-        'quietHoursEnabled': state.quietHoursEnabled,
-        'parentConsentGranted': state.parentConsentGranted,
-        'childName': state.childName,
-        'childAge': state.childAge,
-        'childDailyCapMinutes': state.childDailyCapMinutes,
-        'streakDays': state.streakDays,
-        'streakFreezes': state.streakFreezes,
-        'weekCompletion': state.weekCompletion,
-        'lastWeekStamp': _weekStamp(now),
-        'totalXp': state.totalXp,
-        'sessionsCompleted': state.sessionsCompleted,
-        'dailyGoal': state.dailyGoal,
-        'sessionsCompletedToday': state.sessionsCompletedToday,
-        'lastSessionDate': _dateStamp(now),
-        'timedChallengeEnabled': state.timedChallengeEnabled,
-        'dailyMysteryCompleted': state.dailyMysteryCompleted,
-        'mysteryOutcomes': state.mysteryOutcomes,
-        'freeTriesUsedToday': state.tryEconomy.freeTriesUsedToday,
-        'rewardedTriesGrantedToday':
-            state.tryEconomy.rewardedTriesGrantedToday,
-        'rewardedTriesUsedToday': state.tryEconomy.rewardedTriesUsedToday,
-        'heartsUsedToday': state.tryEconomy.heartsUsedToday,
-        'heartsRemaining': state.tryEconomy.heartsRemaining,
-        if (state.tryEconomy.lastHeartRegenAtIso != null)
-          'lastHeartRegenAtIso': state.tryEconomy.lastHeartRegenAtIso,
-        'testTimestampsIso': state.tryEconomy.testTimestampsIso,
-        'isPremium': state.tryEconomy.isPremium,
-        'fieldEstimates': {
-          for (final entry in state.fieldEstimates.entries)
-            '${entry.key.id}': {
-              'theta': entry.value.thetaHat,
-              'se': entry.value.standardError,
-              'count': entry.value.attemptCount,
-            },
-        },
-        'fieldTiers': {
-          for (final entry in state.fieldTiers.entries)
-            '${entry.key.id}': entry.value,
-        },
-        'recentWindows': {
-          for (final entry in state.recentWindows.entries)
-            '${entry.key.id}': entry.value,
-        },
-        'exposureHistory': {
-          for (final entry in state.exposureHistory.entries)
-            entry.key: entry.value.toIso8601String(),
-        },
-        'mistakesQueue': state.mistakesQueue.map((m) => m.toJson()).toList(),
-        'trendHistory': state.trendHistory.map((p) => p.toJson()).toList(),
-      }),
-    );
+    final payload = jsonEncode({
+      'userName': s.userName,
+      'userGender': s.userGender,
+      'userDob': s.userDob,
+      'userCountry': s.userCountry,
+      'userLanguage': s.userLanguage,
+      'isGoogleAuth': s.isGoogleAuth,
+      'userEmail': s.userEmail,
+      'userAge': s.userAge,
+      'hasCompletedBaseline': s.hasCompletedBaseline,
+      'comfortMode': s.comfortMode,
+      'highContrast': s.highContrast,
+      'reducedMotion': s.reducedMotion,
+      'audioGuidance': s.audioGuidance,
+      'simplifiedInterface': s.simplifiedInterface,
+      'darkMode': s.darkMode,
+      'soundEnabled': s.soundEnabled,
+      'useAlternateIcon': s.useAlternateIcon,
+      'avatarConfig': s.avatarConfig.toJson(),
+      'photoBase64': s.photoBase64,
+      'cartoonPhotoBase64': s.cartoonPhotoBase64,
+      'preferCartoonPhoto': s.preferCartoonPhoto,
+      'coachQuestionTimestampsIso': s.coachQuestionTimestampsIso,
+      if (s.streakPausedUntilIso != null)
+        'streakPausedUntilIso': s.streakPausedUntilIso,
+      'interfaceLang': s.interfaceLang,
+      'questionLang': s.questionLang,
+      'motivation': s.motivation,
+      'dailyMinutes': s.dailyMinutes,
+      'fieldElos': {
+        for (final e in s.fieldElos.entries) '${e.key.id}': e.value.toJson(),
+      },
+      'itemHealthMap': {
+        for (final e in s.itemHealthMap.entries) e.key: e.value.toJson(),
+      },
+      'reportedItemIds': s.reportedItemIds,
+      'notificationPrefs': s.notificationPrefs.toJson(),
+      'friendsList': s.friendsList.map((f) => f.toJson()).toList(),
+      'friendDuels': s.friendDuels.map((d) => d.toJson()).toList(),
+      'inviteCode': s.inviteCode,
+      'dailyHighAccSessions': s.dailyHighAccSessions,
+      'dailySoundSessions': s.dailySoundSessions,
+      'dailyChestClaimed': s.dailyChestClaimed,
+      'activeDailyQuests': s.activeDailyQuests.map((q) => q.toJson()).toList(),
+      'previousQuestIds': s.previousQuestIds,
+      'highestSeenClockIso': s.highestSeenClockIso,
+      'processedEventIds': s.processedEventIds,
+      'rewardLedger': s.rewardLedger.map((t) => t.toJson()).toList(),
+      'hintTokens': s.hintTokens,
+      'equippedThemeId': s.equippedThemeId,
+      'blockedFriendIds': s.blockedFriendIds,
+      'leaguesEnabled': s.leaguesEnabled,
+      'lowPressureMode': s.lowPressureMode,
+      'isGuest': s.isGuest,
+      'widgetPromptShown': s.widgetPromptShown,
+      if (s.lastStreakBrokenAtIso != null)
+        'lastStreakBrokenAtIso': s.lastStreakBrokenAtIso,
+      'joinDateIso': s.joinDateIso,
+      'sessionsToday': s.tryEconomy.sessionsToday,
+      'adBreaksShownToday': s.tryEconomy.adBreaksShownToday,
+      'pausedQuestionIndex': s.pausedQuestionIndex,
+      'pausedSessionTitle': s.pausedSessionTitle,
+      if (s.pausedWorkout != null) 'pausedWorkout': s.pausedWorkout!.toJson(),
+      'readNotificationIds': [
+        for (final n in s.notifications)
+          if (!n.unread) n.id,
+      ],
+      'interests': s.interests,
+      'learningPreference': s.learningPreference,
+      'remindersEnabled': s.remindersEnabled,
+      'reminderHour': s.reminderHour,
+      'quietHoursEnabled': s.quietHoursEnabled,
+      'parentConsentGranted': s.parentConsentGranted,
+      'childName': s.childName,
+      'childAge': s.childAge,
+      'childDailyCapMinutes': s.childDailyCapMinutes,
+      'streakDays': s.streakDays,
+      'streakFreezes': s.streakFreezes,
+      'weekCompletion': s.weekCompletion,
+      'lastWeekStamp': _weekStamp(now),
+      'totalXp': s.totalXp,
+      'sessionsCompleted': s.sessionsCompleted,
+      'dailyGoal': s.dailyGoal,
+      'sessionsCompletedToday': s.sessionsCompletedToday,
+      'lastSessionDate': _dateStamp(now),
+      'timedChallengeEnabled': s.timedChallengeEnabled,
+      'dailyMysteryCompleted': s.dailyMysteryCompleted,
+      'mysteryOutcomes': s.mysteryOutcomes,
+      'freeTriesUsedToday': s.tryEconomy.freeTriesUsedToday,
+      'rewardedTriesGrantedToday': s.tryEconomy.rewardedTriesGrantedToday,
+      'rewardedTriesUsedToday': s.tryEconomy.rewardedTriesUsedToday,
+      'heartsUsedToday': s.tryEconomy.heartsUsedToday,
+      'heartsRemaining': s.tryEconomy.heartsRemaining,
+      if (s.tryEconomy.lastHeartRegenAtIso != null)
+        'lastHeartRegenAtIso': s.tryEconomy.lastHeartRegenAtIso,
+      'testTimestampsIso': s.tryEconomy.testTimestampsIso,
+      'isPremium': s.tryEconomy.isPremium,
+      'fieldEstimates': {
+        for (final entry in s.fieldEstimates.entries)
+          '${entry.key.id}': {
+            'theta': entry.value.thetaHat,
+            'se': entry.value.standardError,
+            'count': entry.value.attemptCount,
+          },
+      },
+      'fieldTiers': {
+        for (final entry in s.fieldTiers.entries) '${entry.key.id}': entry.value,
+      },
+      'recentWindows': {
+        for (final entry in s.recentWindows.entries)
+          '${entry.key.id}': entry.value,
+      },
+      'exposureHistory': {
+        for (final entry in s.exposureHistory.entries)
+          entry.key: entry.value.toIso8601String(),
+      },
+      'mistakesQueue': s.mistakesQueue.map((m) => m.toJson()).toList(),
+      'trendHistory': s.trendHistory.map((p) => p.toJson()).toList(),
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('streak_days', s.streakDays);
+    await prefs.setBool('done_today', s.weekCompletion[weekdayIdx]);
+    await prefs.setString(_prefsKey, payload);
   }
 
   Future<void> saveUserProfile({
@@ -1579,7 +1756,11 @@ class AppController extends Notifier<AppState> {
     _persist();
   }
 
-  AppState _rolledState(DateTime now) {
+  AppState _rolledState(DateTime deviceNow) {
+    final now = RewardEngine.authoritativeNow(
+      deviceNow: deviceNow,
+      highestSeenIso: state.highestSeenClockIso,
+    );
     final todayStamp = _dateStamp(now);
     final currentWeek = _weekStamp(now);
     final dayChanged =
@@ -1591,14 +1772,40 @@ class AppController extends Notifier<AppState> {
             state.tryEconomy.heartsRemaining ||
         refreshedEconomy.testTimestampsIso.length !=
             state.tryEconomy.testTimestampsIso.length;
-    if (!dayChanged && !weekChanged && !economyChanged) return state;
+    final needsInitQuests = state.activeDailyQuests.isEmpty;
+    if (!dayChanged && !weekChanged && !economyChanged && !needsInitQuests) {
+      return state;
+    }
+
+    final prevIds = dayChanged
+        ? state.effectiveDailyQuests.map((q) => q.template.id).toList()
+        : state.previousQuestIds;
+    final nextQuests = (dayChanged || needsInitQuests)
+        ? DailyQuestCatalog.generateForDay(
+            dateStamp: todayStamp,
+            currentChapter: state.highestUnlockedChapter,
+            sessionsCompleted: state.sessionsCompleted,
+            hasMistakesQueue: state.mistakesQueue.isNotEmpty,
+            previousDayQuestIds: prevIds,
+          )
+        : state.activeDailyQuests;
+
     return state.copyWith(
       weekCompletion: weekChanged
           ? const [false, false, false, false, false, false, false]
           : state.weekCompletion,
       lastWeekStamp: currentWeek,
       sessionsCompletedToday: dayChanged ? 0 : state.sessionsCompletedToday,
+      dailyHighAccSessions: dayChanged ? 0 : state.dailyHighAccSessions,
+      dailySoundSessions: dayChanged ? 0 : state.dailySoundSessions,
+      dailyChestClaimed: dayChanged ? false : state.dailyChestClaimed,
+      activeDailyQuests: nextQuests,
+      previousQuestIds: prevIds,
+      highestSeenClockIso: now.toIso8601String(),
       dailyMysteryCompleted: dayChanged ? false : state.dailyMysteryCompleted,
+      friendsList: dayChanged
+          ? [for (final f in state.friendsList) f.copyWith(nudgedToday: false)]
+          : state.friendsList,
       mysteryOutcomes: dayChanged ? const [] : state.mysteryOutcomes,
       tryEconomy: dayChanged
           ? refreshedEconomy.copyWith(
@@ -1731,7 +1938,10 @@ class AppController extends Notifier<AppState> {
     _persist();
   }
 
-  void nudgeFriend(String friendId) {
+  bool nudgeFriend(String friendId, {String message = 'Keep learning!'}) {
+    if (state.blockedFriendIds.contains(friendId)) return false;
+    final match = state.friendsList.where((f) => f.id == friendId);
+    if (match.isEmpty || match.first.nudgedToday) return false;
     state = state.copyWith(
       friendsList: [
         for (final f in state.friendsList)
@@ -1739,6 +1949,7 @@ class AppController extends Notifier<AppState> {
       ],
     );
     _persist();
+    return true;
   }
 
   void addFriendByCode(String codeOrName) {
@@ -1754,9 +1965,22 @@ class AppController extends Notifier<AppState> {
     _persist();
   }
 
-  void blockOrRemoveFriend(String friendId) {
+  void blockOrRemoveFriend(String friendId, {bool block = true}) {
+    final nextBlocked = List<String>.from(state.blockedFriendIds);
+    if (block && !nextBlocked.contains(friendId)) {
+      nextBlocked.add(friendId);
+    }
     state = state.copyWith(
       friendsList: state.friendsList.where((f) => f.id != friendId).toList(),
+      blockedFriendIds: nextBlocked,
+    );
+    _persist();
+  }
+
+  void unblockFriend(String friendId) {
+    state = state.copyWith(
+      blockedFriendIds:
+          state.blockedFriendIds.where((id) => id != friendId).toList(),
     );
     _persist();
   }
@@ -1853,6 +2077,8 @@ class AppController extends Notifier<AppState> {
     required bool isBaseline,
     bool countsAsTry = true,
     bool isDailyMystery = false,
+    bool isSoundChallenge = false,
+    bool advancesPath = true,
     List<bool>? mysteryOutcomes,
     required Map<CognitiveField, List<ObservedResponse>> resultsByField,
     required List<QuestionItem> missedItems,
@@ -1978,8 +2204,9 @@ class AppController extends Notifier<AppState> {
             ? economy.sessionsToday + 1
             : economy.sessionsToday;
     final earnedPractice = itemTotal > 0 && !isMysteryReplay;
+    final shouldAdvancePath = earnedPractice && !isBaseline && advancesPath;
     final nextTotalCompleted =
-        earnedPractice ? rolled.sessionsCompleted + 1 : rolled.sessionsCompleted;
+        shouldAdvancePath ? rolled.sessionsCompleted + 1 : rolled.sessionsCompleted;
 
     // Grant +1 bonus heart on every 5th completed task (capped at 5).
     var nextHearts = economy.heartsRemaining;
@@ -2059,6 +2286,88 @@ class AppController extends Notifier<AppState> {
       }
     }
 
+    final highAccuracy =
+        itemTotal > 0 && (correctTotal / itemTotal) >= 0.80 && !isMysteryReplay;
+
+    var rolledState = rolled;
+    var quests = List<DailyQuestProgress>.from(rolledState.effectiveDailyQuests);
+    var processed = List<String>.from(rolledState.processedEventIds);
+    var questXp = 0;
+    var ledger = List<RewardTransaction>.from(rolledState.rewardLedger);
+
+    void applyEv(EngagementEvent ev) {
+      if (!RewardEngine.isNewEvent(ev.eventId, processed)) return;
+      processed = RewardEngine.recordEventId(ev.eventId, processed);
+      final updatedQuests = DailyQuestCatalog.applyEvent(quests, ev);
+      for (var i = 0; i < updatedQuests.length; i++) {
+        if (updatedQuests[i].done && !updatedQuests[i].rewarded) {
+          final bonus = updatedQuests[i].template.bonusXp;
+          questXp += bonus;
+          ledger = RewardEngine.appendLedger(
+            RewardTransaction(
+              txId: 'quest_${updatedQuests[i].template.id}_$todayStamp',
+              source: 'daily_quest',
+              xp: bonus,
+              timestamp: now,
+            ),
+            ledger,
+          );
+          updatedQuests[i] = updatedQuests[i].copyWith(rewarded: true);
+        }
+      }
+      quests = updatedQuests;
+    }
+
+    final sessionTag = '${todayStamp}_${rolled.sessionsCompleted}_${now.microsecondsSinceEpoch}';
+    if (earnedPractice && !isBaseline && !isDailyMystery) {
+      applyEv(EngagementEvent(
+        eventId: 'ev_task_$sessionTag',
+        type: EngagementEventType.taskCompleted,
+        value: 1,
+        timestamp: now,
+      ));
+    }
+    if (correctTotal > 0 && !isMysteryReplay) {
+      applyEv(EngagementEvent(
+        eventId: 'ev_q_$sessionTag',
+        type: EngagementEventType.questionAnswered,
+        value: correctTotal,
+        timestamp: now,
+      ));
+    }
+    if (highAccuracy) {
+      applyEv(EngagementEvent(
+        eventId: 'ev_acc_$sessionTag',
+        type: EngagementEventType.accuracyTargetReached,
+        value: 1,
+        timestamp: now,
+      ));
+    }
+    if (isSoundChallenge) {
+      applyEv(EngagementEvent(
+        eventId: 'ev_snd_$sessionTag',
+        type: EngagementEventType.soundChallengeCompleted,
+        value: 1,
+        timestamp: now,
+      ));
+    }
+    if (isDailyMystery && !isMysteryReplay) {
+      applyEv(EngagementEvent(
+        eventId: 'ev_mys_$sessionTag',
+        type: EngagementEventType.bonusTaskCompleted,
+        value: 1,
+        timestamp: now,
+      ));
+    }
+    if (earnedXp > 0) {
+      applyEv(EngagementEvent(
+        eventId: 'ev_xp_$sessionTag',
+        type: EngagementEventType.xpEarned,
+        value: earnedXp,
+        timestamp: now,
+      ));
+    }
+
     state = rolled.copyWith(
       hasCompletedBaseline: rolled.hasCompletedBaseline || isBaseline,
       streakDays: newStreak,
@@ -2067,6 +2376,12 @@ class AppController extends Notifier<AppState> {
       weekCompletion: nextWeek,
       lastWeekStamp: currentWeek,
       dailyMysteryCompleted: rolled.dailyMysteryCompleted || isDailyMystery,
+      dailyHighAccSessions: rolled.dailyHighAccSessions + (highAccuracy ? 1 : 0),
+      dailySoundSessions: rolled.dailySoundSessions + (isSoundChallenge ? 1 : 0),
+      activeDailyQuests: quests,
+      processedEventIds: processed,
+      rewardLedger: ledger,
+      highestSeenClockIso: now.toIso8601String(),
       mysteryOutcomes: isDailyMystery && mysteryOutcomes != null && !isMysteryReplay
           ? mysteryOutcomes
           : rolled.mysteryOutcomes,
@@ -2080,9 +2395,8 @@ class AppController extends Notifier<AppState> {
       exposureHistory: nextExposures,
       mistakesQueue: updatedMistakes,
       trendHistory: nextTrends,
-      totalXp: rolled.totalXp + earnedXp,
-      sessionsCompleted:
-          earnedPractice ? rolled.sessionsCompleted + 1 : rolled.sessionsCompleted,
+      totalXp: rolled.totalXp + earnedXp + questXp,
+      sessionsCompleted: nextTotalCompleted,
       sessionsCompletedToday: nextTodayCount,
       lastSessionDate: todayStamp,
       clearPausedSession: true,
@@ -2122,6 +2436,211 @@ class AppController extends Notifier<AppState> {
       mistakesQueue: updated,
       totalXp: state.totalXp + (mastered ? 15 : 5),
     );
+    _persist();
+  }
+
+  /// Feature 1: Centralized idempotent engagement event dispatcher (prevents duplicate progress).
+  bool dispatchEngagementEvent(EngagementEvent event) {
+    final rolled = _rolledState(event.timestamp);
+    if (!RewardEngine.isNewEvent(event.eventId, rolled.processedEventIds)) {
+      return false;
+    }
+    final nextProcessed =
+        RewardEngine.recordEventId(event.eventId, rolled.processedEventIds);
+    final updatedQuests =
+        DailyQuestCatalog.applyEvent(rolled.effectiveDailyQuests, event);
+    var questXp = 0;
+    var nextLedger = List<RewardTransaction>.from(rolled.rewardLedger);
+    final stamp = _dateStamp(event.timestamp);
+    for (var i = 0; i < updatedQuests.length; i++) {
+      if (updatedQuests[i].done && !updatedQuests[i].rewarded) {
+        final bonus = updatedQuests[i].template.bonusXp;
+        questXp += bonus;
+        nextLedger = RewardEngine.appendLedger(
+          RewardTransaction(
+            txId: 'quest_${updatedQuests[i].template.id}_$stamp',
+            source: 'daily_quest',
+            xp: bonus,
+            timestamp: event.timestamp,
+          ),
+          nextLedger,
+        );
+        updatedQuests[i] = updatedQuests[i].copyWith(rewarded: true);
+      }
+    }
+    state = rolled.copyWith(
+      activeDailyQuests: updatedQuests,
+      processedEventIds: nextProcessed,
+      rewardLedger: nextLedger,
+      totalXp: rolled.totalXp + questXp,
+    );
+    _persist();
+    return true;
+  }
+
+  /// Feature 3: Records solved interactive tactile puzzles via idempotent events.
+  bool recordInteractivePuzzleSolved(TactilePuzzleSpec spec) {
+    final now = DateTime.now();
+    final eventId = 'puz_${spec.puzzleId}_${_dateStamp(now)}';
+    final accepted = dispatchEngagementEvent(
+      EngagementEvent(
+        eventId: eventId,
+        type: EngagementEventType.puzzleCompleted,
+        puzzleFamily: spec.family.name,
+        value: 1,
+        timestamp: now,
+      ),
+    );
+    if (!accepted) return false;
+    final tx = RewardTransaction(
+      txId: 'tx_$eventId',
+      source: 'interactive_puzzle',
+      xp: 15,
+      timestamp: now,
+    );
+    state = state.copyWith(
+      totalXp: state.totalXp + 15,
+      rewardLedger: RewardEngine.appendLedger(tx, state.rewardLedger),
+    );
+    _persist();
+    return true;
+  }
+
+  /// Feature 1: Opens the Mystery Treasure Chest once all 3 daily quests are completed.
+  ({int bonusXp, int bonusHearts, int bonusFreezes, int bonusHints})?
+      claimDailyQuestChest([DateTime? nowOverride]) {
+    final now = RewardEngine.authoritativeNow(
+      deviceNow: nowOverride ?? DateTime.now(),
+      highestSeenIso: state.highestSeenClockIso,
+    );
+    final rolled = _rolledState(now);
+    final todayStamp = _dateStamp(now);
+    final chestTxId = 'chest_$todayStamp';
+    if (!rolled.canClaimDailyChest ||
+        rolled.rewardLedger.any((t) => t.txId == chestTxId)) {
+      return null;
+    }
+
+    final nextHearts = (rolled.tryEconomy.heartsRemaining + 1)
+        .clamp(0, TryEconomyState.maxHearts);
+    final gainedHeart = nextHearts - rolled.tryEconomy.heartsRemaining;
+    final nextFreezes = (rolled.streakFreezes + 1).clamp(0, 2);
+    final gainedFreeze = nextFreezes - rolled.streakFreezes;
+    const bonusXp = RewardConfig.chestBonusXp;
+    const bonusHints = RewardConfig.chestHintTokens;
+    final nextHints =
+        (rolled.hintTokens + bonusHints).clamp(0, RewardConfig.maxHintTokens);
+
+    final tx = RewardTransaction(
+      txId: chestTxId,
+      source: 'daily_chest',
+      xp: bonusXp,
+      hearts: gainedHeart,
+      freezes: gainedFreeze,
+      hintTokens: bonusHints,
+      timestamp: now,
+    );
+
+    state = rolled.copyWith(
+      dailyChestClaimed: true,
+      totalXp: rolled.totalXp + bonusXp,
+      streakFreezes: nextFreezes,
+      hintTokens: nextHints,
+      highestSeenClockIso: now.toIso8601String(),
+      rewardLedger: RewardEngine.appendLedger(tx, rolled.rewardLedger),
+      tryEconomy: rolled.tryEconomy.copyWith(
+        heartsRemaining: nextHearts,
+        clearHeartAnchor: nextHearts >= TryEconomyState.maxHearts,
+      ),
+    );
+    _persist();
+    return (
+      bonusXp: bonusXp,
+      bonusHearts: gainedHeart,
+      bonusFreezes: gainedFreeze,
+      bonusHints: bonusHints,
+    );
+  }
+
+  /// Feature 6: Equips an unlocked Chapter Accent Theme ('' resets to default).
+  bool selectTheme(String themeId) {
+    if (themeId.isEmpty) {
+      state = state.copyWith(equippedThemeId: '');
+      _persist();
+      return true;
+    }
+    final item = CollectiblesCatalog.byId(themeId);
+    if (item == null || item.kind != CollectibleKind.theme) return false;
+    final unlocked = CollectiblesCatalog.isUnlocked(
+      item: item,
+      highestChapterReached: state.highestUnlockedChapter,
+      streakDays: state.streakDays,
+      sessionsCompleted: state.sessionsCompleted,
+    );
+    if (!unlocked) return false;
+    state = state.copyWith(equippedThemeId: themeId);
+    _persist();
+    return true;
+  }
+
+  /// Consumes 1 Hint Token when available.
+  bool consumeHintToken() {
+    if (state.hintTokens <= 0) return false;
+    state = state.copyWith(hintTokens: state.hintTokens - 1);
+    _persist();
+    return true;
+  }
+
+  /// Feature 6: Equips an unlocked Chapter Avatar Frame.
+  bool selectAvatarFrame(int frameIndex) {
+    if (!state.isFrameUnlocked(frameIndex)) return false;
+    state = state.copyWith(
+      avatarConfig: state.avatarConfig.copyWith(photoTintIndex: frameIndex),
+    );
+    _persist();
+    return true;
+  }
+
+  /// Feature 5: Builds a compact "Beat My Score" challenge code for a 7-question seed.
+  static String buildDuelCode({required int seed, required int myScore}) {
+    final codeSeed = (seed.abs() % 9000) + 1000;
+    final score = myScore.clamp(0, 7);
+    return 'DUEL-$codeSeed-$score';
+  }
+
+  /// Parses `DUEL-4829-6` into (seed, targetScore).
+  static ({int seed, int targetScore})? parseDuelCode(String raw) {
+    final match = RegExp(
+      r'^DUEL-(\d{4})-(\d)$',
+      caseSensitive: false,
+    ).firstMatch(raw.trim());
+    if (match == null) return null;
+    final seed = int.tryParse(match.group(1) ?? '');
+    final targetScore = int.tryParse(match.group(2) ?? '');
+    if (seed == null || targetScore == null) return null;
+    return (seed: seed, targetScore: targetScore.clamp(0, 7));
+  }
+
+  /// Feature 5: Records a completed 7-question seeded Friend Mini-Duel.
+  void recordFriendDuelResult({
+    required String opponentName,
+    required int seed,
+    required int myScore,
+    required int friendScore,
+    int totalQuestions = 7,
+  }) {
+    final rec = FriendDuelRecord(
+      id: 'duel_${DateTime.now().millisecondsSinceEpoch}',
+      opponentName: opponentName,
+      seed: seed,
+      myScore: myScore,
+      friendScore: friendScore,
+      totalQuestions: totalQuestions,
+      createdIso: DateTime.now().toIso8601String(),
+    );
+    final updated = [rec, ...state.friendDuels];
+    if (updated.length > 12) updated.removeLast();
+    state = state.copyWith(friendDuels: updated);
     _persist();
   }
 
