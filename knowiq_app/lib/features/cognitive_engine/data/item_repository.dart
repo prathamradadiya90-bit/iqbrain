@@ -197,8 +197,12 @@ class ItemRepository {
     );
 
     // Progressive escalation: after playing multiple games (3+), inject complex multi-step IQ challenges
-    final orderedCore = List<QuestionItem>.from(coreItems)
-      ..sort((a, b) => a.eloRating.compareTo(b.eloRating));
+    // while avoiding back-to-back identical mechanics whenever alternatives exist.
+    final orderedCore = SessionShuffler.diversifyMechanicSequence(
+      coreItems,
+      seed: sessionSeed + 17,
+      preserveGentleEloSlope: true,
+    );
     if (sessionsCompleted >= 3 && orderedCore.isNotEmpty) {
       final complexity = 1 + (sessionsCompleted ~/ 4);
       orderedCore[orderedCore.length - 1] =

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/brand_tokens.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/seeded_rng.dart';
 import '../../../core/utils/sound_fx_service.dart';
 import '../../../core/widgets/confetti_burst.dart';
 import '../../../core/widgets/know_brand_widgets.dart';
@@ -82,11 +83,17 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
   Timer? _memoryTimer;
   Timer? _paceTimer;
 
-  // Interactive exercise state for Symbol Hunt (#8), Matching Pairs (#10), Typing (#12)
+  // Interactive exercise state for Symbol Hunt (#8), Matching Pairs (#10),
+  // Reverse Builder (#7), Number Recall (#3), Typing (#12) & contextual tips.
   final Set<int> _huntSelectedIndices = {};
   final Map<String, String> _matchedPairs = {};
   String? _selectedCueLeft;
   final TextEditingController _typingCtrl = TextEditingController();
+  final List<int> _reverseOrderSlotIndices = [];
+  List<String> _reversePoolTokens = [];
+  bool _numberSeriesTypingMode = false;
+  bool _tipDismissedForCurrent = false;
+  bool _tipForceOpened = false;
 
   final Map<CognitiveField, List<ObservedResponse>> _resultsByField = {};
   final List<QuestionItem> _missedItems = [];
@@ -160,6 +167,17 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
     _matchedPairs.clear();
     _selectedCueLeft = null;
     _typingCtrl.clear();
+    _reverseOrderSlotIndices.clear();
+    _numberSeriesTypingMode = false;
+    _tipDismissedForCurrent = false;
+    _tipForceOpened = false;
+    final revTokens = _current.memoryTokens;
+    _reversePoolTokens = (_current.mechanic == QuestionMechanic.reverseOrder &&
+            revTokens != null &&
+            revTokens.isNotEmpty)
+        ? SeededRng(_current.seed ^ _current.itemId.hashCode)
+            .shuffled(revTokens)
+        : const [];
     _isSubmitting = false;
     _showHint = false;
     _readingAloud = false;
@@ -199,17 +217,36 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
   }
 
   bool get _canCheck {
+    if (!_memoryRevealed) return false;
     switch (_current.mechanic) {
       case QuestionMechanic.symbolHunt:
         return _huntSelectedIndices.isNotEmpty;
       case QuestionMechanic.matchingPairs:
         final pairs = _current.matchingPairs ?? const {};
         return _matchedPairs.length == pairs.length && pairs.isNotEmpty;
+      case QuestionMechanic.reverseOrder:
+        if (_reversePoolTokens.isNotEmpty) {
+          return _reverseOrderSlotIndices.length == _reversePoolTokens.length;
+        }
+        return _selectedId != null;
+      case QuestionMechanic.numberSeries:
+        if (_numberSeriesTypingMode) {
+          return _typingCtrl.text.trim().isNotEmpty;
+        }
+        return _selectedId != null;
       case QuestionMechanic.wordFluencyTyping:
         return _typingCtrl.text.trim().isNotEmpty;
       default:
         return _selectedId != null;
     }
+  }
+
+  String _normalizeAnswer(String raw) {
+    return raw
+        .trim()
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .replaceAll(RegExp(r'^[.,!?;:]+|[.,!?;:]+$'), '')
+        .toLowerCase();
   }
 
   bool _evaluateCurrentAnswer() {
@@ -230,10 +267,50 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
         if (_matchedPairs.length != expected.length) return false;
         return expected.entries
             .every((e) => _matchedPairs[e.key] == e.value);
+      case QuestionMechanic.reverseOrder:
+        final tokens = item.memoryTokens;
+        if (_reversePoolTokens.isNotEmpty &&
+            tokens != null &&
+            tokens.isNotEmpty) {
+          final expected = tokens.reversed.toList();
+          if (_reverseOrderSlotIndices.length != expected.length) return false;
+          for (var i = 0; i < expected.length; i++) {
+            final idx = _reverseOrderSlotIndices[i];
+            if (idx < 0 || idx >= _reversePoolTokens.length) return false;
+            if (_reversePoolTokens[idx] != expected[i]) return false;
+          }
+          return true;
+        }
+        return _selectedId == item.correctId;
+      case QuestionMechanic.numberSeries:
+        if (_numberSeriesTypingMode) {
+          final expectedOpt = item.options
+              .where((o) => o.id == item.correctId)
+              .firstOrNull;
+          if (expectedOpt == null) return false;
+          final typedNorm = _normalizeAnswer(_typingCtrl.text);
+          final expectedNorm = _normalizeAnswer(expectedOpt.label);
+          if (typedNorm == expectedNorm) return true;
+          final typedNum = num.tryParse(typedNorm);
+          final expectedNum = num.tryParse(expectedNorm);
+          return typedNum != null &&
+              expectedNum != null &&
+              typedNum == expectedNum;
+        }
+        return _selectedId == item.correctId;
       case QuestionMechanic.wordFluencyTyping:
-        final typed = _typingCtrl.text.trim().toLowerCase();
-        final accepted = item.acceptedAnswers ?? const [];
-        return accepted.any((a) => _isSpellingClose(typed, a.toLowerCase()));
+        final typed = _normalizeAnswer(_typingCtrl.text);
+        if (typed.isEmpty) return false;
+        final accepted = <String>[
+          ...?item.acceptedAnswers,
+          if ((item.acceptedAnswers == null || item.acceptedAnswers!.isEmpty) &&
+              item.options.isNotEmpty)
+            item.options.first.label,
+        ];
+        return accepted
+            .map(_normalizeAnswer)
+            .where((a) => a.isNotEmpty)
+            .any((a) => _isSpellingClose(typed, a));
       default:
         return _selectedId == item.correctId;
     }
@@ -413,6 +490,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
               total: _activeItems.length,
               correct: _correctCount,
               outcomes: _outcomeHistory,
+              items: List<QuestionItem>.from(_activeItems),
               missedItems: List<QuestionItem>.from(_missedItems),
               isFirstSessionEver: prevSessions == 0,
             ),
@@ -584,7 +662,13 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
         const SingleActivator(LogicalKeyboardKey.digit4): () =>
             _selectOptionByIndex(3),
         const SingleActivator(LogicalKeyboardKey.enter): () {
-          if (_canCheck) _submitAnswer();
+          final isTyping =
+              _current.mechanic == QuestionMechanic.wordFluencyTyping ||
+                  (_current.mechanic == QuestionMechanic.numberSeries &&
+                      _numberSeriesTypingMode);
+          if (!isTyping && _canCheck && !_isSubmitting) {
+            _submitAnswer();
+          }
         },
       },
       child: PopScope(
@@ -614,6 +698,10 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                               children: [
                                 IconButton(
                                   tooltip: 'Leave this session',
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                      minWidth: 36, minHeight: 36),
                                   onPressed: () => Navigator.of(context).pop(),
                                   icon: const Icon(Icons.close_rounded),
                                 ),
@@ -625,11 +713,11 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                     color: c.primary,
                                   ),
                                 ),
-                                const SizedBox(width: 10),
+                                const SizedBox(width: 6),
                                 // Remaining Hearts (start 5, -1 mistake, +1/5h & +1/5 tasks)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 4),
+                                      horizontal: 7, vertical: 3),
                                   decoration: BoxDecoration(
                                     color: c.danger.withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(999),
@@ -638,8 +726,8 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Icon(Icons.favorite_rounded,
-                                          size: 16, color: c.danger),
-                                      const SizedBox(width: 4),
+                                          size: 15, color: c.danger),
+                                      const SizedBox(width: 3),
                                       Text(
                                         '${state.tryEconomy.heartsRemaining}',
                                         style: TextStyle(
@@ -651,24 +739,32 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                     ],
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: 6),
                                 Text(
                                   '${_index + 1}/${_activeItems.length}',
                                   style: theme.textTheme.titleMedium,
                                 ),
                                 IconButton(
                                   tooltip: AppStrings.askQuestion(uiLang),
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                      minWidth: 34, minHeight: 34),
                                   onPressed: _openAskQuestion,
                                   icon: const Icon(
                                     Icons.live_help_outlined,
-                                    size: 21,
+                                    size: 20,
                                   ),
                                 ),
                                 IconButton(
                                   tooltip: AppStrings.reportQuestion(uiLang),
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                      minWidth: 34, minHeight: 34),
                                   onPressed: _reportQuestion,
-                                  icon:
-                                      const Icon(Icons.flag_outlined, size: 22),
+                                  icon: const Icon(Icons.flag_outlined,
+                                      size: 20),
                                 ),
                               ],
                             ),
@@ -683,6 +779,22 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                       _current.field.localizedShortName(uiLang)),
                                   visualDensity: VisualDensity.compact,
                                 ),
+                                if (AppStrings.mechanicTip(
+                                        uiLang, _current.mechanic.name)
+                                    .isNotEmpty)
+                                  ActionChip(
+                                    avatar: Icon(
+                                      Icons.help_outline_rounded,
+                                      size: 16,
+                                      color: c.primary,
+                                    ),
+                                    label: Text(AppStrings.mechanicLabel(
+                                        uiLang, _current.mechanic.name)),
+                                    onPressed: () => setState(() {
+                                      _tipForceOpened = !_tipForceOpened;
+                                    }),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
                                 ActionChip(
                                   avatar: Icon(
                                     _readingAloud
@@ -738,11 +850,50 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                             // Region C: Stimulus & Answer Area
                             Expanded(
                               child: SingleChildScrollView(
+                                keyboardDismissBehavior:
+                                    ScrollViewKeyboardDismissBehavior.onDrag,
                                 child: Column(
                                   children: [
+                                    if (_shouldShowMechanicTip(
+                                        state, uiLang)) ...[
+                                      _MechanicTipBanner(
+                                        mechanicLabel:
+                                            AppStrings.mechanicLabel(
+                                                uiLang, _current.mechanic.name),
+                                        tipText: AppStrings.mechanicTip(
+                                            uiLang, _current.mechanic.name),
+                                        gotItLabel:
+                                            AppStrings.gotItBtn(uiLang),
+                                        skipLabel:
+                                            AppStrings.skipTipsBtn(uiLang),
+                                        onGotIt: () {
+                                          ref
+                                              .read(appControllerProvider
+                                                  .notifier)
+                                              .markMechanicTipSeen(
+                                                  _current.mechanic.name);
+                                          setState(() {
+                                            _tipDismissedForCurrent = true;
+                                            _tipForceOpened = false;
+                                          });
+                                        },
+                                        onSkipAll: () {
+                                          ref
+                                              .read(appControllerProvider
+                                                  .notifier)
+                                              .skipAllMechanicTips();
+                                          setState(() {
+                                            _tipDismissedForCurrent = true;
+                                            _tipForceOpened = false;
+                                          });
+                                        },
+                                      ),
+                                      const SizedBox(height: 10),
+                                    ],
                                     _StimulusView(
                                       item: _current,
                                       questionLang: qLang,
+                                      uiLang: uiLang,
                                       isMemoryFlashing: _isMemoryFlashing,
                                       memorySpotlightIdx: _memorySpotlightIdx,
                                       soundEnabled: state.soundEnabled,
@@ -751,6 +902,9 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                           : _current.options
                                               .where((o) => o.id == _selectedId)
                                               .firstOrNull,
+                                      typedNumberPreview: _numberSeriesTypingMode
+                                          ? _typingCtrl.text.trim()
+                                          : null,
                                       onReplayMemory: () =>
                                           setState(() => _prepareCurrentItem()),
                                     ),
@@ -782,6 +936,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                       c,
                                       theme,
                                       qLang,
+                                      uiLang,
                                       wideOptions,
                                       tileMinHeight,
                                     ),
@@ -816,8 +971,9 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                         Icons.tips_and_updates_outlined,
                                         size: 18),
                                     label: Text(_showHint
-                                        ? 'Hide hint'
-                                        : 'Hint (${state.hintTokens})'),
+                                        ? AppStrings.hideHint(uiLang)
+                                        : AppStrings.hintTokensLabel(
+                                            uiLang, state.hintTokens)),
                                   ),
                                 ],
                               ),
@@ -842,17 +998,223 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
     );
   }
 
+  bool _shouldShowMechanicTip(AppState state, String uiLang) {
+    final tip = AppStrings.mechanicTip(uiLang, _current.mechanic.name);
+    if (tip.isEmpty) return false;
+    if (_tipForceOpened) return true;
+    if (_tipDismissedForCurrent) return false;
+    return !state.seenMechanicTips.contains(_current.mechanic.name);
+  }
+
   Widget _buildAnswerArea(
     KnowColors c,
     ThemeData theme,
     String qLang,
+    String uiLang,
     bool wideOptions,
     double tileMinHeight,
   ) {
     if (!_memoryRevealed) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 20),
-        child: Text('Watch and remember...', style: theme.textTheme.bodyLarge),
+        child: Semantics(
+          liveRegion: true,
+          child: Text(
+            AppStrings.watchAndRemember(uiLang),
+            style: theme.textTheme.bodyLarge,
+          ),
+        ),
+      );
+    }
+
+    // Exercise 7: Reverse Order Interactive Sequence Builder
+    if (_current.mechanic == QuestionMechanic.reverseOrder &&
+        _reversePoolTokens.isNotEmpty) {
+      final totalSlots = _reversePoolTokens.length;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            AppStrings.reverseOrderTapHint(uiLang),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(color: c.textSecondary),
+          ),
+          const SizedBox(height: 10),
+          KnowSurfaceCard(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      AppStrings.reverseOrderSlotsLabel(uiLang),
+                      style: theme.textTheme.labelMedium
+                          ?.copyWith(color: c.textSecondary),
+                    ),
+                    Text(
+                      '${_reverseOrderSlotIndices.length}/$totalSlots',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: c.primary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: List.generate(totalSlots, (slotIdx) {
+                    final hasToken = slotIdx < _reverseOrderSlotIndices.length;
+                    final poolIdx =
+                        hasToken ? _reverseOrderSlotIndices[slotIdx] : -1;
+                    final label =
+                        hasToken ? _reversePoolTokens[poolIdx] : '${slotIdx + 1}';
+                    return Semantics(
+                      button: hasToken,
+                      label: hasToken
+                          ? 'Position ${slotIdx + 1}: $label. Tap to remove'
+                          : 'Empty position ${slotIdx + 1}',
+                      child: hasToken
+                          ? KnowInteractiveSurface(
+                              onTap: () {
+                                SoundFxService.tapSelection();
+                                setState(() {
+                                  _reverseOrderSlotIndices.removeAt(slotIdx);
+                                });
+                              },
+                              color: c.primarySoft,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: c.primary, width: 1.8),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 10),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    label,
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w800,
+                                      color: c.primary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Icon(Icons.close_rounded,
+                                      size: 15, color: c.primary),
+                                ],
+                              ),
+                            )
+                          : Container(
+                              constraints: const BoxConstraints(
+                                  minWidth: 48, minHeight: 44),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: c.surfaceSubtle,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: c.border),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                label,
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: c.textSecondary,
+                                ),
+                              ),
+                            ),
+                    );
+                  }),
+                ),
+                if (_reverseOrderSlotIndices.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton.icon(
+                        onPressed: () {
+                          SoundFxService.tapSelection();
+                          setState(() => _reverseOrderSlotIndices.removeLast());
+                        },
+                        icon: const Icon(Icons.undo_rounded, size: 17),
+                        label: Text(AppStrings.reverseOrderUndo(uiLang)),
+                      ),
+                      const SizedBox(width: 6),
+                      TextButton.icon(
+                        onPressed: () {
+                          SoundFxService.tapSelection();
+                          setState(() => _reverseOrderSlotIndices.clear());
+                        },
+                        icon: const Icon(Icons.restart_alt_rounded, size: 17),
+                        label: Text(AppStrings.reverseOrderReset(uiLang)),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            alignment: WrapAlignment.center,
+            children: List.generate(_reversePoolTokens.length, (poolIdx) {
+              final token = _reversePoolTokens[poolIdx];
+              final used = _reverseOrderSlotIndices.contains(poolIdx);
+              return Semantics(
+                button: true,
+                enabled: !used,
+                selected: used,
+                label: used ? '$token already placed' : 'Place $token',
+                child: KnowInteractiveSurface(
+                  onTap: used
+                      ? null
+                      : () {
+                          SoundFxService.tapSelection();
+                          setState(() => _reverseOrderSlotIndices.add(poolIdx));
+                        },
+                  color: used ? c.surfaceSubtle : c.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: used ? c.border : c.primary.withValues(alpha: 0.65),
+                    width: used ? 1.0 : 1.5,
+                  ),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minWidth: 36,
+                      minHeight: (tileMinHeight - 28).clamp(24, 52),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          token,
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: used ? c.textSecondary : c.textPrimary,
+                          ),
+                        ),
+                        if (used) ...[
+                          const SizedBox(width: 6),
+                          Icon(Icons.check_rounded,
+                              size: 16, color: c.textSecondary),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ],
       );
     }
 
@@ -860,59 +1222,125 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
     if (_current.mechanic == QuestionMechanic.symbolHunt &&
         _current.huntGrid != null) {
       final grid = _current.huntGrid!;
-      return GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 4,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-          childAspectRatio: 1.2,
-        ),
-        itemCount: grid.length,
-        itemBuilder: (_, idx) {
-          final picked = _huntSelectedIndices.contains(idx);
-          return KnowInteractiveSurface(
-            onTap: () {
-              SoundFxService.tapSelection();
-              setState(() {
-                if (picked) {
-                  _huntSelectedIndices.remove(idx);
-                } else {
-                  _huntSelectedIndices.add(idx);
-                }
-              });
-            },
-            color: picked ? c.secondary : c.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: picked ? c.primary : c.border,
-              width: picked ? 2.2 : 1.0,
-            ),
-            child: Center(
-              child: Text(
-                grid[idx],
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  color: picked ? c.secondaryInk : c.textPrimary,
-                ),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: Chip(
+              avatar: Icon(Icons.touch_app_rounded, size: 16, color: c.primary),
+              label: Text(
+                AppStrings.symbolHuntSelected(
+                    uiLang, _huntSelectedIndices.length),
               ),
+              visualDensity: VisualDensity.compact,
             ),
-          );
-        },
+          ),
+          const SizedBox(height: 8),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 1.2,
+            ),
+            itemCount: grid.length,
+            itemBuilder: (_, idx) {
+              final picked = _huntSelectedIndices.contains(idx);
+              return Semantics(
+                button: true,
+                selected: picked,
+                label: 'Cell ${idx + 1}: ${grid[idx]}',
+                child: KnowInteractiveSurface(
+                  onTap: () {
+                    SoundFxService.tapSelection();
+                    setState(() {
+                      if (picked) {
+                        _huntSelectedIndices.remove(idx);
+                      } else {
+                        _huntSelectedIndices.add(idx);
+                      }
+                    });
+                  },
+                  color: picked ? c.secondary : c.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: picked ? c.primary : c.border,
+                    width: picked ? 2.2 : 1.0,
+                  ),
+                  child: Stack(
+                    children: [
+                      Center(
+                        child: Text(
+                          grid[idx],
+                          style: TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w800,
+                            color: picked ? c.secondaryInk : c.textPrimary,
+                          ),
+                        ),
+                      ),
+                      if (picked)
+                        Positioned(
+                          top: 4,
+                          right: 4,
+                          child: Icon(
+                            Icons.check_circle_rounded,
+                            size: 16,
+                            color: c.secondaryInk,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
       );
     }
 
-    // Exercise 10: Matching Pairs interactive connector
+    // Exercise 10: Matching Pairs interactive 1-to-1 connector
     if (_current.mechanic == QuestionMechanic.matchingPairs &&
         _current.matchingPairs != null) {
       final pairs = _current.matchingPairs!;
       final leftKeys = pairs.keys.toList();
       final rightValues = pairs.values.toList()..sort();
+      final pairNumberByLeft = <String, int>{};
+      var pairBadgeIdx = 1;
+      for (final left in leftKeys) {
+        if (_matchedPairs.containsKey(left)) {
+          pairNumberByLeft[left] = pairBadgeIdx++;
+        }
+      }
       return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              Text(
+                AppStrings.matchingPairsHint(uiLang),
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: c.textSecondary),
+              ),
+              Chip(
+                label: Text(
+                  AppStrings.matchingPairsProgress(
+                      uiLang, _matchedPairs.length, pairs.length),
+                ),
+                visualDensity: VisualDensity.compact,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
@@ -920,32 +1348,58 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                     for (final left in leftKeys)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
-                        child: KnowInteractiveSurface(
-                          onTap: () => setState(() => _selectedCueLeft = left),
-                          color: _selectedCueLeft == left
-                              ? c.primarySoft
-                              : (_matchedPairs.containsKey(left)
-                                  ? c.lightMint
-                                  : c.surface),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
+                        child: Semantics(
+                          button: true,
+                          selected: _selectedCueLeft == left,
+                          label: _matchedPairs[left] != null
+                              ? '$left paired with ${_matchedPairs[left]}'
+                              : left,
+                          child: KnowInteractiveSurface(
+                            onTap: () {
+                              SoundFxService.tapSelection();
+                              setState(() {
+                                if (_selectedCueLeft == left) {
+                                  _selectedCueLeft = null;
+                                } else {
+                                  _selectedCueLeft = left;
+                                }
+                              });
+                            },
                             color: _selectedCueLeft == left
-                                ? c.primary
-                                : c.border,
-                            width: _selectedCueLeft == left ? 2 : 1,
-                          ),
-                          padding: const EdgeInsets.all(12),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(left, style: theme.textTheme.titleMedium),
-                              if (_matchedPairs[left] != null)
-                                Text('→ ${_matchedPairs[left]}',
-                                    style: TextStyle(
-                                      color: c.secondaryInk,
-                                      fontWeight: FontWeight.w700,
-                                    )),
-                            ],
+                                ? c.primarySoft
+                                : (_matchedPairs.containsKey(left)
+                                    ? c.lightMint
+                                    : c.surface),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: _selectedCueLeft == left
+                                  ? c.primary
+                                  : (_matchedPairs.containsKey(left)
+                                      ? c.secondaryInk.withValues(alpha: 0.45)
+                                      : c.border),
+                              width: _selectedCueLeft == left ? 2 : 1,
+                            ),
+                            padding: const EdgeInsets.all(12),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Flexible(
+                                  child: Text(left,
+                                      style: theme.textTheme.titleMedium),
+                                ),
+                                if (_matchedPairs[left] != null)
+                                  Flexible(
+                                    child: Text(
+                                      '#${pairNumberByLeft[left]} → ${_matchedPairs[left]}',
+                                      textAlign: TextAlign.end,
+                                      style: TextStyle(
+                                        color: c.secondaryInk,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -957,28 +1411,74 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                 child: Column(
                   children: [
                     for (final right in rightValues)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: KnowInteractiveSurface(
-                          onTap: _selectedCueLeft == null
+                      Builder(
+                        builder: (_) {
+                          final linkedLeft = _matchedPairs.entries
+                              .where((e) => e.value == right)
+                              .map((e) => e.key)
+                              .firstOrNull;
+                          final linkedIdx = linkedLeft == null
                               ? null
-                              : () {
-                                  SoundFxService.tapSelection();
-                                  setState(() {
-                                    _matchedPairs[_selectedCueLeft!] = right;
-                                    _selectedCueLeft = null;
-                                  });
-                                },
-                          color: _matchedPairs.containsValue(right)
-                              ? c.surfaceSubtle
-                              : c.surface,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: c.border),
-                          padding: const EdgeInsets.all(12),
-                          child: Center(
-                            child: Text(right, style: theme.textTheme.titleMedium),
-                          ),
-                        ),
+                              : pairNumberByLeft[linkedLeft];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Semantics(
+                              button: _selectedCueLeft != null,
+                              selected: linkedIdx != null,
+                              label: linkedIdx != null
+                                  ? '$right paired (#$linkedIdx)'
+                                  : right,
+                              child: KnowInteractiveSurface(
+                                onTap: _selectedCueLeft == null
+                                    ? null
+                                    : () {
+                                        SoundFxService.tapSelection();
+                                        setState(() {
+                                          final cue = _selectedCueLeft!;
+                                          if (_matchedPairs[cue] == right) {
+                                            _matchedPairs.remove(cue);
+                                          } else {
+                                            // Maintain clean 1-to-1 bijection
+                                            _matchedPairs.removeWhere(
+                                                (_, v) => v == right);
+                                            _matchedPairs[cue] = right;
+                                          }
+                                          _selectedCueLeft = null;
+                                        });
+                                      },
+                                color: linkedIdx != null
+                                    ? c.surfaceSubtle
+                                    : c.surface,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: _selectedCueLeft != null &&
+                                          linkedIdx == null
+                                      ? c.primary.withValues(alpha: 0.5)
+                                      : c.border,
+                                ),
+                                padding: const EdgeInsets.all(12),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    if (linkedIdx != null) ...[
+                                      Text(
+                                        '#$linkedIdx ',
+                                        style: TextStyle(
+                                          color: c.primary,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ],
+                                    Flexible(
+                                      child: Text(right,
+                                          style: theme.textTheme.titleMedium),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
                       ),
                   ],
                 ),
@@ -989,8 +1489,11 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
-                onPressed: () => setState(() => _matchedPairs.clear()),
-                child: const Text('Clear pairs'),
+                onPressed: () => setState(() {
+                  _matchedPairs.clear();
+                  _selectedCueLeft = null;
+                }),
+                child: Text(AppStrings.clearPairsBtn(uiLang)),
               ),
             ),
         ],
@@ -1003,15 +1506,93 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
         padding: const EdgeInsets.all(16),
         child: TextField(
           controller: _typingCtrl,
+          textInputAction: TextInputAction.done,
+          scrollPadding: const EdgeInsets.only(bottom: 120),
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) {
-            if (_canCheck) _submitAnswer();
+            if (_canCheck && !_isSubmitting) _submitAnswer();
           },
-          decoration: const InputDecoration(
-            labelText: 'Type your answer',
-            hintText: 'Any valid spelling matching the rule',
+          decoration: InputDecoration(
+            labelText: AppStrings.typeYourAnswer(uiLang),
+            hintText: AppStrings.typeAnswerHint(uiLang),
+            suffixIcon: _typingCtrl.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: AppStrings.reverseOrderReset(uiLang),
+                    onPressed: () {
+                      _typingCtrl.clear();
+                      setState(() {});
+                    },
+                    icon: const Icon(Icons.close_rounded),
+                  ),
           ),
         ),
+      );
+    }
+
+    // Exercise 3: Number Series with optional active-recall typing toggle
+    if (_current.mechanic == QuestionMechanic.numberSeries) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_numberSeriesTypingMode)
+            KnowSurfaceCard(
+              padding: const EdgeInsets.all(16),
+              child: TextField(
+                controller: _typingCtrl,
+                keyboardType: const TextInputType.numberWithOptions(
+                    signed: true, decimal: true),
+                textInputAction: TextInputAction.done,
+                scrollPadding: const EdgeInsets.only(bottom: 120),
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) {
+                  if (_canCheck && !_isSubmitting) _submitAnswer();
+                },
+                decoration: InputDecoration(
+                  labelText: AppStrings.typeYourAnswer(uiLang),
+                  hintText: AppStrings.typeNumberHint(uiLang),
+                  suffixIcon: _typingCtrl.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: AppStrings.reverseOrderReset(uiLang),
+                          onPressed: () {
+                            _typingCtrl.clear();
+                            setState(() {});
+                          },
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                ),
+              ),
+            )
+          else
+            _buildStandardOptions(c, theme, qLang, wideOptions, tileMinHeight),
+          if (_current.options.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () {
+                  setState(() {
+                    _numberSeriesTypingMode = !_numberSeriesTypingMode;
+                    _selectedId = null;
+                    _typingCtrl.clear();
+                  });
+                },
+                icon: Icon(
+                  _numberSeriesTypingMode
+                      ? Icons.grid_view_rounded
+                      : Icons.keyboard_alt_outlined,
+                  size: 17,
+                ),
+                label: Text(
+                  _numberSeriesTypingMode
+                      ? AppStrings.chooseFromOptions(uiLang)
+                      : AppStrings.typeAnswerInstead(uiLang),
+                ),
+              ),
+            ),
+          ],
+        ],
       );
     }
 
@@ -1029,18 +1610,33 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
         childAspectRatio: 1.6,
         children: _current.options.map((opt) {
           final selected = _selectedId == opt.id;
-          return _VisualOptionTile(
-            option: opt,
+          return Semantics(
+            button: true,
             selected: selected,
-            onTap: () {
-              SoundFxService.tapSelection();
-              setState(() => _selectedId = opt.id);
-            },
+            label: opt.localizedLabel(qLang),
+            child: _VisualOptionTile(
+              option: opt,
+              selected: selected,
+              onTap: () {
+                SoundFxService.tapSelection();
+                setState(() => _selectedId = opt.id);
+              },
+            ),
           );
         }).toList(),
       );
     }
 
+    return _buildStandardOptions(c, theme, qLang, wideOptions, tileMinHeight);
+  }
+
+  Widget _buildStandardOptions(
+    KnowColors c,
+    ThemeData theme,
+    String qLang,
+    bool wideOptions,
+    double tileMinHeight,
+  ) {
     // Standard 2-4 option tiles
     return LayoutBuilder(
       builder: (_, box) {
@@ -1058,51 +1654,56 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
 
             return SizedBox(
               width: itemW,
-              child: KnowInteractiveSurface(
-                borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
-                color: selected ? c.primarySoft : c.surface,
-                hoverColor: c.surfaceSubtle,
-                border: Border.all(
-                  color: selected ? c.primary : c.border,
-                  width: selected ? 2.0 : 1.0,
-                ),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                onTap: () {
-                  SoundFxService.tapSelection();
-                  setState(() => _selectedId = opt.id);
-                },
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: tileMinHeight - 20),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 28,
-                        height: 28,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: selected ? c.primary : c.primarySoft,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          badge,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13,
-                            color: selected ? Colors.white : c.primary,
+              child: Semantics(
+                button: true,
+                selected: selected,
+                label: 'Option $badge: ${opt.localizedLabel(qLang)}',
+                child: KnowInteractiveSurface(
+                  borderRadius: BorderRadius.circular(BrandTokens.radiusMd),
+                  color: selected ? c.primarySoft : c.surface,
+                  hoverColor: c.surfaceSubtle,
+                  border: Border.all(
+                    color: selected ? c.primary : c.border,
+                    width: selected ? 2.0 : 1.0,
+                  ),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  onTap: () {
+                    SoundFxService.tapSelection();
+                    setState(() => _selectedId = opt.id);
+                  },
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: tileMinHeight - 20),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 28,
+                          height: 28,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: selected ? c.primary : c.primarySoft,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            badge,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                              color: selected ? Colors.white : c.primary,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          opt.localizedLabel(qLang),
-                          style: theme.textTheme.titleMedium,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            opt.localizedLabel(qLang),
+                            style: theme.textTheme.titleMedium,
+                          ),
                         ),
-                      ),
-                      if (selected)
-                        Icon(Icons.check_circle_rounded, color: c.primary),
-                    ],
+                        if (selected)
+                          Icon(Icons.check_circle_rounded, color: c.primary),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1114,22 +1715,99 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
   }
 }
 
+class _MechanicTipBanner extends StatelessWidget {
+  final String mechanicLabel;
+  final String tipText;
+  final String gotItLabel;
+  final String skipLabel;
+  final VoidCallback onGotIt;
+  final VoidCallback onSkipAll;
+
+  const _MechanicTipBanner({
+    required this.mechanicLabel,
+    required this.tipText,
+    required this.gotItLabel,
+    required this.skipLabel,
+    required this.onGotIt,
+    required this.onSkipAll,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.kc;
+    final theme = Theme.of(context);
+    return KnowSurfaceCard(
+      color: c.primarySoft,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.tips_and_updates_rounded, size: 17, color: c.primary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  mechanicLabel,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: c.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          Text(
+            tipText,
+            style: theme.textTheme.bodyMedium?.copyWith(color: c.textPrimary),
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 4,
+            runSpacing: 4,
+            children: [
+              TextButton(
+                onPressed: onSkipAll,
+                style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact),
+                child: Text(skipLabel),
+              ),
+              FilledButton.tonal(
+                onPressed: onGotIt,
+                style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact),
+                child: Text(gotItLabel),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _StimulusView extends StatefulWidget {
   final QuestionItem item;
   final String questionLang;
+  final String uiLang;
   final bool isMemoryFlashing;
   final int memorySpotlightIdx;
   final bool soundEnabled;
   final QuestionOption? selectedOption;
+  final String? typedNumberPreview;
   final VoidCallback onReplayMemory;
 
   const _StimulusView({
     required this.item,
     required this.questionLang,
+    this.uiLang = 'en',
     required this.isMemoryFlashing,
     required this.memorySpotlightIdx,
     required this.soundEnabled,
     this.selectedOption,
+    this.typedNumberPreview,
     required this.onReplayMemory,
   });
 
@@ -1262,7 +1940,7 @@ class _StimulusViewState extends State<_StimulusView> {
               TextButton.icon(
                 onPressed: onReplayMemory,
                 icon: const Icon(Icons.replay_rounded),
-                label: const Text('Show sequence again'),
+                label: Text(AppStrings.showSequenceAgain(widget.uiLang)),
               ),
           ],
         ),
@@ -1338,10 +2016,20 @@ class _StimulusViewState extends State<_StimulusView> {
 
     final sub = item.localizedSubPrompt(questionLang);
     if (sub != null) {
+      String displaySub = sub;
+      if (item.mechanic == QuestionMechanic.numberSeries && sub.endsWith('?')) {
+        final preview = (widget.typedNumberPreview != null &&
+                widget.typedNumberPreview!.isNotEmpty)
+            ? widget.typedNumberPreview!
+            : widget.selectedOption?.localizedLabel(questionLang);
+        if (preview != null && preview.isNotEmpty) {
+          displaySub = '${sub.substring(0, sub.length - 1)}$preview';
+        }
+      }
       return KnowSurfaceCard(
         child: Center(
           child: Text(
-            sub,
+            displaySub,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   color: c.primary,
@@ -1379,13 +2067,27 @@ class _VisualOptionTile extends StatelessWidget {
         color: selected ? c.primary : c.border,
         width: selected ? 2.2 : 1.0,
       ),
-      child: Center(
-        child: option.visual != null
-            ? ShapeCellCanvas(
-                cell: option.visual!,
-                size: option.visual!.count == 1 ? 34 : 22,
-              )
-            : Text(option.label),
+      child: Stack(
+        children: [
+          Center(
+            child: option.visual != null
+                ? ShapeCellCanvas(
+                    cell: option.visual!,
+                    size: option.visual!.count == 1 ? 34 : 22,
+                  )
+                : Text(option.label),
+          ),
+          if (selected)
+            Positioned(
+              top: 6,
+              right: 6,
+              child: Icon(
+                Icons.check_circle_rounded,
+                size: 18,
+                color: c.primary,
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -1429,75 +2131,81 @@ class _FeedbackSheet extends StatelessWidget {
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  if (isCorrect)
-                    KnowAnimatedCheckmark(
-                      size: 28,
-                      color: c.secondaryInk,
-                      showRing: true,
-                      strokeWidth: 2.6,
-                    )
-                  else
-                    Icon(
-                      Icons.cancel_rounded,
-                      color: c.danger,
-                      size: 28,
-                    ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      headerText,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: isCorrect ? c.secondaryInk : c.danger,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                item.localizedExplanation(questionLang),
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: isCorrect ? c.secondaryInk : c.danger,
-                ),
-              ),
-              const SizedBox(height: 18),
-              if (isCorrect)
-                KnowPrimaryButton(
-                  label: isLast
-                      ? 'SEE RESULTS'
-                      : AppStrings.continueBtn(lang),
-                  backgroundColor: c.secondary,
-                  foregroundColor: c.secondaryInk,
-                  onPressed: () => Navigator.of(context).pop('next'),
-                )
-              else
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Semantics(
+            liveRegion: true,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    KnowPrimaryButton(
-                      label: AppStrings.trySimilar(lang),
-                      backgroundColor: c.danger,
-                      foregroundColor: Colors.white,
-                      onPressed: () => Navigator.of(context).pop('similar'),
-                    ),
-                    const SizedBox(height: 8),
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop('next'),
+                    if (isCorrect)
+                      KnowAnimatedCheckmark(
+                        size: 28,
+                        color: c.secondaryInk,
+                        showRing: true,
+                        strokeWidth: 2.6,
+                      )
+                    else
+                      Icon(
+                        Icons.cancel_rounded,
+                        color: c.danger,
+                        size: 28,
+                      ),
+                    const SizedBox(width: 10),
+                    Expanded(
                       child: Text(
-                        isLast ? 'See Results' : AppStrings.continueBtn(lang),
-                        style: TextStyle(color: c.danger, fontWeight: FontWeight.w700),
+                        headerText,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: isCorrect ? c.secondaryInk : c.danger,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ],
                 ),
-            ],
+                const SizedBox(height: 10),
+                Text(
+                  item.localizedExplanation(questionLang),
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: isCorrect ? c.secondaryInk : c.danger,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                if (isCorrect)
+                  KnowPrimaryButton(
+                    label: isLast
+                        ? AppStrings.seeResultsBtn(lang)
+                        : AppStrings.continueBtn(lang),
+                    backgroundColor: c.secondary,
+                    foregroundColor: c.secondaryInk,
+                    onPressed: () => Navigator.of(context).pop('next'),
+                  )
+                else
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      KnowPrimaryButton(
+                        label: AppStrings.trySimilar(lang),
+                        backgroundColor: c.danger,
+                        foregroundColor: Colors.white,
+                        onPressed: () => Navigator.of(context).pop('similar'),
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop('next'),
+                        child: Text(
+                          isLast
+                              ? AppStrings.seeResultsBtn(lang)
+                              : AppStrings.continueBtn(lang),
+                          style: TextStyle(
+                              color: c.danger, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1511,6 +2219,7 @@ class _SessionSummaryScreen extends ConsumerStatefulWidget {
   final int total;
   final int correct;
   final List<bool> outcomes;
+  final List<QuestionItem> items;
   final List<QuestionItem> missedItems;
   final bool isFirstSessionEver;
 
@@ -1519,6 +2228,7 @@ class _SessionSummaryScreen extends ConsumerStatefulWidget {
     required this.total,
     required this.correct,
     required this.outcomes,
+    this.items = const [],
     this.missedItems = const [],
     this.isFirstSessionEver = false,
   });
@@ -1586,18 +2296,20 @@ class _SessionSummaryScreenState extends ConsumerState<_SessionSummaryScreen> {
     final String headline;
     final String message;
     if (isChild) {
-      headline = 'Stars earned!';
+      headline = AppStrings.summaryStarsEarned(lang);
       message = 'You explored new brain puzzles today. Great curiosity!';
     } else if (isWin) {
-      headline = pct == 100 ? 'Perfect round!' : 'Session complete!';
+      headline = pct == 100
+          ? AppStrings.summaryPerfectRound(lang)
+          : AppStrings.summaryComplete(lang);
       message = pct == 100
           ? AppStrings.perfectSessionLine(lang)
           : winLines[state.sessionsCompleted % winLines.length];
     } else if (isClose) {
-      headline = 'So close!';
+      headline = AppStrings.summarySoClose(lang);
       message = closeLines[state.sessionsCompleted % closeLines.length];
     } else {
-      headline = 'Learning round';
+      headline = AppStrings.summaryLearningRound(lang);
       message = lossLines[state.sessionsCompleted % lossLines.length];
     }
 
@@ -1753,7 +2465,9 @@ class _SessionSummaryScreenState extends ConsumerState<_SessionSummaryScreen> {
                               color: c.textSecondary,
                             ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 16),
+                      _buildSessionBreakdownCard(context, c, lang, pct),
+                      const SizedBox(height: 16),
                       if (isWin && !isChild) ...[
                         KnowPrimaryButton(
                           label: AppStrings.tryHarder(lang),
@@ -1775,7 +2489,7 @@ class _SessionSummaryScreenState extends ConsumerState<_SessionSummaryScreen> {
                                   items: hardItems,
                                   isBaseline: false,
                                   countsAsTry: false,
-                                  sessionTitle: 'Harder Round',
+                                  sessionTitle: AppStrings.harderRoundTitle(lang),
                                   untimed: !state.effectiveTimedMode,
                                 ),
                               ),
@@ -1808,7 +2522,7 @@ class _SessionSummaryScreenState extends ConsumerState<_SessionSummaryScreen> {
                             );
                           },
                           icon: const Icon(Icons.bolt_rounded),
-                          label: const Text('Beat My Score Challenge'),
+                          label: Text(AppStrings.beatMyScoreChallenge(lang)),
                         ),
                         const SizedBox(height: 10),
                         OutlinedButton.icon(
@@ -1819,7 +2533,7 @@ class _SessionSummaryScreenState extends ConsumerState<_SessionSummaryScreen> {
                             activity: widget.title,
                           ),
                           icon: const Icon(Icons.ios_share_rounded),
-                          label: const Text('Share streak card'),
+                          label: Text(AppStrings.shareStreakCard(lang)),
                         ),
                         const SizedBox(height: 10),
                       ],
@@ -1828,7 +2542,7 @@ class _SessionSummaryScreenState extends ConsumerState<_SessionSummaryScreen> {
                         child: Text(
                           isWin
                               ? AppStrings.doneToday(lang)
-                              : 'BACK TO HOME',
+                              : AppStrings.backToHomeBtn(lang),
                         ),
                       ),
                     ],
@@ -1838,6 +2552,108 @@ class _SessionSummaryScreenState extends ConsumerState<_SessionSummaryScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildSessionBreakdownCard(
+    BuildContext context,
+    KnowColors c,
+    String lang,
+    int pct,
+  ) {
+    final theme = Theme.of(context);
+    final skillStats = <CognitiveField, ({int ok, int total})>{};
+    final formats = <QuestionMechanic>{};
+    final count = widget.items.length < widget.outcomes.length
+        ? widget.items.length
+        : widget.outcomes.length;
+    for (var i = 0; i < count; i++) {
+      final item = widget.items[i];
+      final ok = widget.outcomes[i];
+      formats.add(item.mechanic);
+      final prev = skillStats[item.field];
+      skillStats[item.field] = (
+        ok: (prev?.ok ?? 0) + (ok ? 1 : 0),
+        total: (prev?.total ?? 0) + 1,
+      );
+    }
+
+    return KnowSurfaceCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              Text(
+                AppStrings.practiceAccuracyLabel(lang),
+                style: theme.textTheme.labelLarge,
+              ),
+              Chip(
+                label: Text(
+                  '$pct%',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: c.primary,
+                  ),
+                ),
+                visualDensity: VisualDensity.compact,
+              ),
+            ],
+          ),
+          if (skillStats.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              AppStrings.skillsPracticedLabel(lang),
+              style: theme.textTheme.labelMedium
+                  ?.copyWith(color: c.textSecondary),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final entry in skillStats.entries)
+                  Chip(
+                    label: Text(
+                      '${entry.key.localizedShortName(lang)} · ${entry.value.ok}/${entry.value.total}',
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
+              ],
+            ),
+          ],
+          if (formats.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              AppStrings.formatsCompletedLabel(lang),
+              style: theme.textTheme.labelMedium
+                  ?.copyWith(color: c.textSecondary),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final mech in formats)
+                  Chip(
+                    label: Text(AppStrings.mechanicLabel(lang, mech.name)),
+                    visualDensity: VisualDensity.compact,
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 10),
+          Text(
+            AppStrings.practiceDisclaimer(lang),
+            style: theme.textTheme.bodySmall?.copyWith(color: c.textSecondary),
+          ),
+        ],
       ),
     );
   }

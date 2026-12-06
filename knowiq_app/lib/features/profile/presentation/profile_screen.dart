@@ -413,6 +413,24 @@ class ProfileScreen extends ConsumerWidget {
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 leading: iconBadge(
+                    Icons.tips_and_updates_outlined, c.primary, c.primarySoft),
+                title: Text(AppStrings.resetExerciseTipsTitle(lang)),
+                subtitle: Text(AppStrings.resetExerciseTipsSub(lang)),
+                trailing: const Icon(Icons.refresh_rounded),
+                onTap: () {
+                  ref.read(appControllerProvider.notifier).resetMechanicTips();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(AppStrings.resetExerciseTipsSub(lang)),
+                    ),
+                  );
+                },
+              ),
+              const Divider(),
+              ListTile(
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                leading: iconBadge(
                     Icons.policy_outlined, c.textPrimary, c.surfaceSubtle),
                 title: Text(AppStrings.tr(lang, 'Privacy Policy')),
                 subtitle: const Text('Your data stays on this device'),

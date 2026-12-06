@@ -438,6 +438,7 @@ class AppState {
   final bool lowPressureMode;
   final bool isGuest;
   final bool widgetPromptShown;
+  final List<String> seenMechanicTips;
   final String? lastStreakBrokenAtIso;
   final String joinDateIso;
 
@@ -511,6 +512,7 @@ class AppState {
     this.lowPressureMode = false,
     this.isGuest = true,
     this.widgetPromptShown = false,
+    this.seenMechanicTips = const [],
     this.lastStreakBrokenAtIso,
     this.joinDateIso = '2026-12-03',
     this.interests = const ['Logic & Puzzles', 'Pattern Recognition', 'Memory Boost'],
@@ -904,6 +906,7 @@ class AppState {
     bool? lowPressureMode,
     bool? isGuest,
     bool? widgetPromptShown,
+    List<String>? seenMechanicTips,
     String? lastStreakBrokenAtIso,
     bool clearStreakBroken = false,
     String? joinDateIso,
@@ -997,6 +1000,7 @@ class AppState {
       lowPressureMode: lowPressureMode ?? this.lowPressureMode,
       isGuest: isGuest ?? this.isGuest,
       widgetPromptShown: widgetPromptShown ?? this.widgetPromptShown,
+      seenMechanicTips: seenMechanicTips ?? this.seenMechanicTips,
       lastStreakBrokenAtIso: clearStreakBroken
           ? null
           : (lastStreakBrokenAtIso ?? this.lastStreakBrokenAtIso),
@@ -1367,6 +1371,9 @@ class AppController extends Notifier<AppState> {
         lowPressureMode: map['lowPressureMode'] as bool? ?? false,
         isGuest: map['isGuest'] as bool? ?? true,
         widgetPromptShown: map['widgetPromptShown'] as bool? ?? false,
+        seenMechanicTips: (map['seenMechanicTips'] as List<dynamic>? ?? const [])
+            .map((e) => e.toString())
+            .toList(),
         lastStreakBrokenAtIso: map['lastStreakBrokenAtIso'] as String?,
         joinDateIso: map['joinDateIso'] as String? ?? state.joinDateIso,
         interests: savedInterests,
@@ -1471,6 +1478,7 @@ class AppController extends Notifier<AppState> {
       'lowPressureMode': s.lowPressureMode,
       'isGuest': s.isGuest,
       'widgetPromptShown': s.widgetPromptShown,
+      'seenMechanicTips': s.seenMechanicTips,
       if (s.lastStreakBrokenAtIso != null)
         'lastStreakBrokenAtIso': s.lastStreakBrokenAtIso,
       'joinDateIso': s.joinDateIso,
@@ -2589,6 +2597,29 @@ class AppController extends Notifier<AppState> {
     state = state.copyWith(hintTokens: state.hintTokens - 1);
     _persist();
     return true;
+  }
+
+  /// Marks a contextual per-mechanic exercise tip as seen so it stays unobtrusive.
+  void markMechanicTipSeen(String mechanicName) {
+    if (state.seenMechanicTips.contains(mechanicName)) return;
+    state = state.copyWith(
+      seenMechanicTips: [...state.seenMechanicTips, mechanicName],
+    );
+    _persist();
+  }
+
+  /// Dismisses all contextual mechanic tips across all 12 exercise types.
+  void skipAllMechanicTips() {
+    state = state.copyWith(
+      seenMechanicTips: [for (final m in QuestionMechanic.values) m.name],
+    );
+    _persist();
+  }
+
+  /// Allows learners to replay contextual exercise tips from Profile/Settings.
+  void resetMechanicTips() {
+    state = state.copyWith(seenMechanicTips: const []);
+    _persist();
   }
 
   /// Feature 6: Equips an unlocked Chapter Avatar Frame.

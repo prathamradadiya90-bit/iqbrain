@@ -932,9 +932,10 @@ abstract final class SessionShuffler {
     }
 
     final source = fresh.length >= count ? fresh : List<QuestionItem>.from(pool);
-    final selected = rng.shuffled(source).take(count).toList();
+    final selected = _pickMechanicDiverseSubset(source, count: count, seed: seed);
+    final ordered = diversifyMechanicSequence(selected, seed: seed + 31);
 
-    return selected.map((item) {
+    return ordered.map((item) {
       if (item.preserveOptionOrder || item.options.length <= 1) return item;
       return QuestionItem(
         itemId: item.itemId,
@@ -971,5 +972,90 @@ abstract final class SessionShuffler {
         reviewerTag: item.reviewerTag,
       );
     }).toList();
+  }
+
+  /// Selects up to [count] items across distinct [QuestionMechanic] buckets
+  /// when available, falling back cleanly if a pool has few or one mechanic.
+  static List<QuestionItem> _pickMechanicDiverseSubset(
+    List<QuestionItem> source, {
+    required int count,
+    required int seed,
+  }) {
+    if (source.length <= count) return SeededRng(seed).shuffled(source);
+    final rng = SeededRng(seed);
+    final shuffled = rng.shuffled(source);
+    final buckets = <QuestionMechanic, List<QuestionItem>>{};
+    for (final item in shuffled) {
+      buckets.putIfAbsent(item.mechanic, () => []).add(item);
+    }
+    final keys = rng.shuffled(buckets.keys.toList());
+    final picked = <QuestionItem>[];
+    var round = 0;
+    while (picked.length < count) {
+      var addedInRound = false;
+      for (final mech in keys) {
+        final list = buckets[mech]!;
+        if (round < list.length) {
+          picked.add(list[round]);
+          addedInRound = true;
+          if (picked.length >= count) break;
+        }
+      }
+      if (!addedInRound) break;
+      round++;
+    }
+    return picked;
+  }
+
+  /// Interleaves [items] so back-to-back exercises avoid repeating the same
+  /// [QuestionMechanic] whenever alternatives remain. When [preserveGentleEloSlope]
+  /// is true, picks the lowest-Elo non-repeating candidate next to keep the ramp gentle.
+  static List<QuestionItem> diversifyMechanicSequence(
+    List<QuestionItem> items, {
+    required int seed,
+    bool preserveGentleEloSlope = false,
+  }) {
+    if (items.length <= 1) return List<QuestionItem>.from(items);
+    final remaining = preserveGentleEloSlope
+        ? (List<QuestionItem>.from(items)
+          ..sort((a, b) => a.eloRating.compareTo(b.eloRating)))
+        : SeededRng(seed).shuffled(items);
+
+    final out = <QuestionItem>[];
+    QuestionMechanic? lastMechanic;
+
+    while (remaining.isNotEmpty) {
+      int chosenIdx = -1;
+      if (preserveGentleEloSlope) {
+        for (var i = 0; i < remaining.length; i++) {
+          if (remaining[i].mechanic != lastMechanic) {
+            chosenIdx = i;
+            break;
+          }
+        }
+      } else {
+        // Prefer the most abundant non-repeating mechanic to minimize trailing clumps.
+        final counts = <QuestionMechanic, int>{};
+        for (final item in remaining) {
+          counts[item.mechanic] = (counts[item.mechanic] ?? 0) + 1;
+        }
+        var bestCount = -1;
+        for (var i = 0; i < remaining.length; i++) {
+          final mech = remaining[i].mechanic;
+          if (mech != lastMechanic) {
+            final c = counts[mech] ?? 0;
+            if (c > bestCount) {
+              bestCount = c;
+              chosenIdx = i;
+            }
+          }
+        }
+      }
+      if (chosenIdx < 0) chosenIdx = 0;
+      final next = remaining.removeAt(chosenIdx);
+      out.add(next);
+      lastMechanic = next.mechanic;
+    }
+    return out;
   }
 }

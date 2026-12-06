@@ -736,4 +736,276 @@ abstract final class AppStrings {
         '¡Perfecto! Prueba una ronda difícil y mira hasta dónde llegas.',
         'Parfait ! Essayez le niveau difficile pour voir jusqu’où vous allez.',
       );
+
+  // Interactive Practice UX & Exercise Tutorials
+  static String gotItBtn(String l) =>
+      t(l, 'Got it', 'समझ गया', 'સમજાયું', 'Entendido', 'Compris');
+  static String skipTipsBtn(String l) =>
+      t(l, 'Skip tips', 'सुझाव छोड़ें', 'ટિપ્સ છોડો', 'Omitir', 'Ignorer');
+  static String howToSolveTip(String l) =>
+      t(l, 'How to solve', 'हल करने का तरीका', 'કેવી રીતે ઉકેલવું', 'Cómo resolver', 'Comment résoudre');
+
+  static String reverseOrderTapHint(String l) => t(
+        l,
+        'Tap symbols below in REVERSE order (last shown first).',
+        'नीचे दिए गए प्रतीकों को उल्टे क्रम में चुनें (आखिरी पहले)।',
+        'નીચેના પ્રતીકોને ઊંધા ક્રમમાં ટૅપ કરો (છેલ્લું પહેલા).',
+        'Toca los símbolos abajo en orden INVERSO (el último primero).',
+        'Touchez les symboles dans l’ordre INVERSE (le dernier d’abord).',
+      );
+  static String reverseOrderSlotsLabel(String l) => t(
+        l,
+        'Your reversed sequence',
+        'आपका उल्टा क्रम',
+        'તમારો ઊંધો ક્રમ',
+        'Tu secuencia inversa',
+        'Votre séquence inversée',
+      );
+  static String reverseOrderUndo(String l) =>
+      t(l, 'Undo', 'पूर्ववत', 'પાછું ખેંચો', 'Deshacer', 'Annuler');
+  static String reverseOrderReset(String l) =>
+      t(l, 'Reset', 'रीसेट', 'રીસેટ', 'Reiniciar', 'Réinitialiser');
+
+  static String matchingPairsHint(String l) => t(
+        l,
+        'Tap an item on the left, then tap its matching partner on the right.',
+        'बाईं ओर का आइटम चुनें, फिर दाईं ओर उसकी सही जोड़ी चुनें।',
+        'ડાબી બાજુનું પદ પસંદ કરો, પછી જમણી બાજુ તેની યોગ્ય જોડી ટૅપ કરો.',
+        'Toca un elemento a la izquierda y luego su pareja a la derecha.',
+        'Touchez un élément à gauche, puis son correspondant à droite.',
+      );
+  static String matchingPairsProgress(String l, int done, int total) => t(
+        l,
+        'Matched $done of $total',
+        '$done / $total जोड़ियाँ बनीं',
+        '$done / $total જોડીઓ પૂર્ણ',
+        '$done de $total emparejados',
+        '$done sur $total associés',
+      );
+  static String clearPairsBtn(String l) =>
+      t(l, 'Clear pairs', 'जोड़ियाँ साफ़ करें', 'જોડીઓ સાફ કરો', 'Limpiar pares', 'Effacer les paires');
+
+  static String symbolHuntSelected(String l, int count) => t(
+        l,
+        'Selected: $count',
+        'चुने गए: $count',
+        'પસંદ કરેલ: $count',
+        'Seleccionados: $count',
+        'Sélectionnés : $count',
+      );
+
+  static String typeYourAnswer(String l) =>
+      t(l, 'Type your answer', 'अपना उत्तर लिखें', 'તમારો જવાબ લખો', 'Escribe tu respuesta', 'Saisissez votre réponse');
+  static String typeAnswerHint(String l) => t(
+        l,
+        'Single word or short answer matching the rule',
+        'नियम से मेल खाने वाला सही शब्द लिखें',
+        'નિયમ મુજબ યોગ્ય શબ્દ અથવા જવાબ લખો',
+        'Palabra o respuesta corta según la regla',
+        'Mot ou réponse courte correspondant à la règle',
+      );
+  static String typeNumberHint(String l) => t(
+        l,
+        'Enter the next value',
+        'अगली संख्या लिखें',
+        'આગળનો અંક લખો',
+        'Ingresa el siguiente número',
+        'Entrez la valeur suivante',
+      );
+  static String typeAnswerInstead(String l) => t(
+        l,
+        'Type answer',
+        'टाइप करें',
+        'લખીને જવાબ આપો',
+        'Escribir respuesta',
+        'Saisir la réponse',
+      );
+  static String chooseFromOptions(String l) => t(
+        l,
+        'Show options',
+        'विकल्प दिखाएँ',
+        'વિકલ્પો બતાવો',
+        'Ver opciones',
+        'Voir les choix',
+      );
+
+  static String hideHint(String l) =>
+      t(l, 'Hide hint', 'संकेत छिपाएँ', 'હિન્ટ છુપાવો', 'Ocultar pista', 'Masquer l’indice');
+  static String hintTokensLabel(String l, int count) =>
+      t(l, 'Hint ($count)', 'संकेत ($count)', 'હિન્ટ ($count)', 'Pista ($count)', 'Indice ($count)');
+  static String watchAndRemember(String l) => t(
+        l,
+        'Watch and remember...',
+        'ध्यान से देखें और याद रखें...',
+        'ધ્યાનથી જુઓ અને યાદ રાખો...',
+        'Observa y recuerda...',
+        'Observez et mémorisez...',
+      );
+  static String showSequenceAgain(String l) => t(
+        l,
+        'Show sequence again',
+        'क्रम फिर से देखें',
+        'ક્રમ ફરી જુઓ',
+        'Ver secuencia otra vez',
+        'Revoir la séquence',
+      );
+  static String seeResultsBtn(String l) =>
+      t(l, 'SEE RESULTS', 'परिणाम देखें', 'પરિણામ જુઓ', 'VER RESULTADOS', 'VOIR LES RÉSULTATS');
+  static String backToHomeBtn(String l) =>
+      t(l, 'BACK TO HOME', 'होम पर वापस', 'હોમ પર પાછા', 'VOLVER AL INICIO', 'RETOUR À L’ACCUEIL');
+
+  static String summaryStarsEarned(String l) =>
+      t(l, 'Stars earned!', 'सितारे मिले!', 'સ્ટાર્સ મળ્યા!', '¡Estrellas ganadas!', 'Étoiles gagnées !');
+  static String summaryPerfectRound(String l) =>
+      t(l, 'Perfect round!', 'बिल्कुल सटीक राउंड!', 'સચોટ રાઉન્ડ!', '¡Ronda perfecta!', 'Manche parfaite !');
+  static String summaryComplete(String l) =>
+      t(l, 'Session complete!', 'सत्र पूरा हुआ!', 'સેશન પૂર્ણ!', '¡Sesión completada!', 'Session terminée !');
+  static String summarySoClose(String l) =>
+      t(l, 'So close!', 'बहुत करीब!', 'ખૂબ નજીક!', '¡Muy cerca!', 'Presque !');
+  static String summaryLearningRound(String l) =>
+      t(l, 'Learning round', 'सीखने का राउंड', 'શીખવાનો રાઉન્ડ', 'Ronda de práctica', 'Session d’apprentissage');
+  static String beatMyScoreChallenge(String l) => t(
+        l,
+        'Beat My Score Challenge',
+        'मेरा स्कोर चुनौती भेजें',
+        'મારો સ્કોર ચેલેન્જ મોકલો',
+        'Desafío: Supera mi puntuación',
+        'Défi : Bats mon score',
+      );
+  static String shareStreakCard(String l) =>
+      t(l, 'Share streak card', 'स्ट्रीक कार्ड साझा करें', 'સ્ટ્રીક કાર્ડ શેર કરો', 'Compartir tarjeta', 'Partager la série');
+  static String harderRoundTitle(String l) =>
+      t(l, 'Harder Round', 'कठिन राउंड', 'અઘરો રાઉન્ડ', 'Ronda difícil', 'Manche difficile');
+
+  static String practiceAccuracyLabel(String l) =>
+      t(l, 'Accuracy', 'सटीकता', 'ચોકસાઈ', 'Precisión', 'Précision');
+  static String skillsPracticedLabel(String l) =>
+      t(l, 'Skills practiced', 'अभ्यास किए गए कौशल', 'પ્રેક્ટિસ કરેલ કૌશલ્યો', 'Habilidades practicadas', 'Compétences pratiquées');
+  static String formatsCompletedLabel(String l) =>
+      t(l, 'Exercise formats', 'प्रश्नों के प्रकार', 'પ્રશ્નોના પ્રકાર', 'Formatos completados', 'Formats complétés');
+  static String practiceDisclaimer(String l) => t(
+        l,
+        'Reflects your practice performance in this round, not a clinical test or IQ score.',
+        'यह केवल इस अभ्यास सत्र के प्रदर्शन को दर्शाता है, कोई चिकित्सकीय या आधिकारिक IQ परीक्षण नहीं।',
+        'આ માત્ર આ પ્રેક્ટિસ સેશનનું પ્રદર્શન દર્શાવે છે, ક્લિનિકલ અથવા સત્તાવાર IQ પરીક્ષણ નથી.',
+        'Refleja tu rendimiento de práctica en esta ronda, no una medición clínica ni un diagnóstico de CI.',
+        'Reflète uniquement votre performance d’entraînement sur cette manche, pas un test clinique de QI.',
+      );
+
+  static String resetExerciseTipsTitle(String l) =>
+      t(l, 'Reset Exercise Tips', 'अभ्यास सुझाव रीसेट करें', 'પ્રશ્ન ટિપ્સ રીસેટ કરો', 'Restablecer consejos', 'Réinitialiser les conseils');
+  static String resetExerciseTipsSub(String l) => t(
+        l,
+        'Show first-time tips again inside puzzle sessions',
+        'सत्र के दौरान पहली बार वाले सुझाव फिर से दिखाएँ',
+        'સેશન દરમિયાન પ્રથમ વખતની ટિપ્સ ફરીથી બતાવો',
+        'Volver a mostrar los consejos iniciales en cada ejercicio',
+        'Afficher à nouveau les astuces de première utilisation',
+      );
+
+  static String mechanicLabel(String l, String mechanicName) =>
+      switch (mechanicName) {
+        'chooseAnswer' =>
+          t(l, 'Choice', 'चयन', 'પસંદગી', 'Elección', 'Choix'),
+        'completePattern' =>
+          t(l, 'Matrix Pattern', 'पैटर्न मैट्रिक्स', 'પેટર્ન મેટ્રિક્સ', 'Patrón', 'Matrice'),
+        'numberSeries' =>
+          t(l, 'Number Series', 'संख्या क्रम', 'સંખ્યા શ્રેણી', 'Serie numérica', 'Série'),
+        'oddOneOut' =>
+          t(l, 'Odd One Out', 'विषम चुनें', 'અલગ શોધો', 'Diferente', 'Intrus'),
+        'wordMatch' =>
+          t(l, 'Word Match', 'शब्द मिलान', 'શબ્દ જોડી', 'Palabras', 'Mots'),
+        'memoryFlash' =>
+          t(l, 'Memory Flash', 'स्मृति झलक', 'મેમરી ફ્લેશ', 'Memoria', 'Mémoire'),
+        'reverseOrder' =>
+          t(l, 'Reverse Builder', 'उल्टा क्रम', 'ઊંધો ક્રમ', 'Orden inverso', 'Ordre inverse'),
+        'symbolHunt' =>
+          t(l, 'Symbol Hunt', 'प्रतीक खोज', 'પ્રતીક શોધ', 'Búsqueda', 'Repérage'),
+        'rotateAndFold' =>
+          t(l, 'Spatial Rotate', 'घूर्णन व मोड़', 'ફેરવો અને જુઓ', 'Rotación', 'Rotation'),
+        'matchingPairs' =>
+          t(l, 'Matching Pairs', 'जोड़ी मिलान', 'જોડીઓ મિલાવો', 'Emparejar', 'Paires'),
+        'quickLogic' =>
+          t(l, 'Quick Logic', 'तर्क पहेली', 'ઝડપી તર્ક', 'Lógica', 'Logique'),
+        'wordFluencyTyping' =>
+          t(l, 'Active Recall', 'शब्द लेखन', 'સક્રિય યાદ', 'Escritura', 'Saisie'),
+        _ => mechanicName,
+      };
+
+  static String mechanicTip(String l, String mechanicName) =>
+      switch (mechanicName) {
+        'completePattern' => t(
+            l,
+            'Scan rows and columns. Tap an option to preview how it fits in the ? tile.',
+            'पंक्तियों और स्तंभों का नियम देखें। ? बॉक्स में जाँचने के लिए विकल्प पर टैप करें।',
+            'હરોળ અને સ્તંભનો નિયમ જુઓ. ? ખાનામાં તપાસવા વિકલ્પ ટૅપ કરો.',
+            'Observa filas y columnas. Toca una opción para previsualizarla en el cuadro ?.',
+            'Observez lignes et colonnes. Touchez un choix pour le prévisualiser dans ?.',
+          ),
+        'numberSeries' => t(
+            l,
+            'Compare the step between neighbors, then pick an option or switch to Type answer.',
+            'लगातार संख्याओं के बीच का अंतर देखें, फिर चुनें या खुद उत्तर टाइप करें।',
+            'પાસેની સંખ્યાઓ વચ્ચેનો તફાવત જુઓ, પછી પસંદ કરો અથવા જવાબ લખો.',
+            'Compara la diferencia entre números vecinos y elige o escribe la respuesta.',
+            'Comparez l’écart entre les nombres puis choisissez ou saisissez la suite.',
+          ),
+        'oddOneOut' => t(
+            l,
+            'Three items follow a shared rule. Spot the one tile that breaks it.',
+            'तीन विकल्प एक ही नियम का पालन करते हैं। जो अलग है उसे चुनें।',
+            'ત્રણ વિકલ્પ એક સરખા નિયમ મુજબ છે. અલગ પડતું પદ શોધો.',
+            'Tres elementos siguen la misma regla. Toca el único que no encaja.',
+            'Trois éléments suivent la même règle. Touchez l’unique intrus.',
+          ),
+        'memoryFlash' => t(
+            l,
+            'Watch each flashed symbol closely, then recall the sequence in exact order.',
+            'दिखाए गए प्रतीकों को ध्यान से देखें और बिल्कुल उसी क्रम में याद करें।',
+            'દેખાતા પ્રતીકોને ધ્યાનથી જુઓ અને એ જ ક્રમમાં યાદ રાખો.',
+            'Observa cada símbolo con atención y recuérdalo en el mismo orden.',
+            'Observez attentivement chaque symbole puis retrouvez l’ordre exact.',
+          ),
+        'reverseOrder' => t(
+            l,
+            'Watch the sequence flash, then tap the tiles from LAST to FIRST to build it backwards.',
+            'क्रम को देखें, फिर इसे उल्टे क्रम (आखिरी से पहले) में बनाने के लिए टाइल्स चुनें।',
+            'ક્રમ જુઓ, પછી છેલ્લાથી પહેલા ક્રમમાં ટાઇલ્સ ટૅપ કરીને ઊંધો ક્રમ બનાવો.',
+            'Observa la secuencia y toca las fichas del ÚLTIMO al PRIMERO.',
+            'Observez la séquence puis touchez les tuiles du DERNIER au PREMIER.',
+          ),
+        'symbolHunt' => t(
+            l,
+            'Tap every matching target symbol in the grid before pressing Check.',
+            'Check दबाने से पहले ग्रिड में सभी मेल खाने वाले प्रतीकों पर टैप करें।',
+            'Check દબાવતા પહેલા ગ્રીડમાં મળતા દરેક પ્રતીકને ટૅપ કરો.',
+            'Toca todos los símbolos objetivo en la cuadrícula antes de comprobar.',
+            'Touchez chaque symbole cible dans la grille avant de vérifier.',
+          ),
+        'rotateAndFold' => t(
+            l,
+            'Drag or tap -90° / +90° to rotate the figure mentally, then select the result.',
+            'आकृति को घुमाने के लिए स्वाइप करें या -90° / +90° दबाएँ, फिर सही विकल्प चुनें।',
+            'આકૃતિ ફેરવવા સ્વાઇપ કરો અથવા -90° / +90° દબાવો, પછી યોગ્ય વિકલ્પ પસંદ કરો.',
+            'Desliza o pulsa -90° / +90° para girar la figura y elige el resultado.',
+            'Glissez ou touchez -90° / +90° pour faire pivoter la figure puis choisissez.',
+          ),
+        'matchingPairs' => t(
+            l,
+            'Tap an item on the left, then tap its matching partner on the right to link every pair.',
+            'पहले बाईं ओर का आइटम चुनें, फिर दाईं ओर उसकी सही जोड़ी चुनकर सभी जोड़ियाँ मिलाएँ।',
+            'ડાબી બાજુનું પદ ટૅપ કરો, પછી જમણી બાજુ તેની જોડી ટૅપ કરીને બધી જોડીઓ જોડો.',
+            'Toca un elemento izquierdo y luego su pareja derecha para unir cada par.',
+            'Touchez un élément à gauche puis son partenaire à droite pour tout relier.',
+          ),
+        'wordFluencyTyping' => t(
+            l,
+            'Recall a valid word from memory and type it in the box. Minor typos are forgiven.',
+            'नियम के अनुसार शब्द याद करके बॉक्स में लिखें। हल्की टाइपिंग त्रुटि माफ़ है।',
+            'નિયમ મુજબ શબ્દ યાદ કરીને બોક્સમાં લખો. નાની ટાઇપ ભૂલ ચાલશે.',
+            'Recuerda una palabra válida y escríbela en el recuadro.',
+            'Retrouvez un mot valide de mémoire et saisissez-le dans le champ.',
+          ),
+        _ => '',
+      };
 }
