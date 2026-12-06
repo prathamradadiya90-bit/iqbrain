@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/brand_tokens.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/sound_fx_service.dart';
 import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
 import '../../../core/widgets/know_motion.dart';
@@ -227,7 +228,15 @@ class ProfileScreen extends ConsumerWidget {
                 subtitle:
                     AppStrings.tr(lang, 'Play tones on taps and answers'),
                 value: state.soundEnabled,
-                onChanged: controller.toggleSound,
+                onChanged: (v) {
+                  controller.toggleSound(v);
+                  if (v) {
+                    SoundFxService.playAnswerFeedback(
+                      isCorrect: true,
+                      soundEnabled: true,
+                    );
+                  }
+                },
               ),
             ),
           ],

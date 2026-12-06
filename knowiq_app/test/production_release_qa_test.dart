@@ -1,11 +1,14 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:knowiq_app/core/constants/brand_tokens.dart';
 import 'package:knowiq_app/core/theme/app_theme.dart';
 import 'package:knowiq_app/core/utils/seeded_rng.dart';
+import 'package:knowiq_app/core/utils/sound_fx_service.dart';
 import 'package:knowiq_app/features/app_state/app_controller.dart';
 import 'package:knowiq_app/features/coach_and_more/presentation/extra_screens.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/cognitive_field.dart';
@@ -305,6 +308,42 @@ void main() {
       }
 
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Android Native SoundFxService Channel', () {
+    test('dispatches tap, chime, tone sequence, and celebration on Android and respects soundEnabled=false',
+        () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final calls = <MethodCall>[];
+      const channel = MethodChannel('com.knowiq.knowiq_app/sound_fx');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return null;
+      });
+      addTearDown(() {
+        debugDefaultTargetPlatformOverride = null;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+      });
+
+      await SoundFxService.tapSelection(soundEnabled: true);
+      await SoundFxService.playAnswerFeedback(isCorrect: true, soundEnabled: true);
+      await SoundFxService.playToneSequence(const [1, 3, 4], soundEnabled: true);
+      await SoundFxService.playCelebration(soundEnabled: true);
+      expect(
+        calls.map((c) => c.method).toList(),
+        ['playTap', 'playChime', 'playToneSequence', 'playCelebration'],
+      );
+
+      calls.clear();
+      await SoundFxService.tapSelection(soundEnabled: false);
+      await SoundFxService.playAnswerFeedback(isCorrect: false, soundEnabled: false);
+      await SoundFxService.playToneSequence(const [1, 2], soundEnabled: false);
+      await SoundFxService.playCelebration(soundEnabled: false);
+      expect(calls, isEmpty);
     });
   });
 }

@@ -334,7 +334,8 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
   void _selectOptionByIndex(int idx) {
     if (!_memoryRevealed) return;
     if (idx >= 0 && idx < _current.options.length) {
-      SoundFxService.tapSelection();
+      SoundFxService.tapSelection(
+          soundEnabled: ref.read(appControllerProvider).soundEnabled);
       setState(() => _selectedId = _current.options[idx].id);
     }
   }
@@ -1624,7 +1625,8 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
               option: opt,
               selected: selected,
               onTap: () {
-                SoundFxService.tapSelection();
+                SoundFxService.tapSelection(
+                    soundEnabled: ref.read(appControllerProvider).soundEnabled);
                 setState(() => _selectedId = opt.id);
               },
             ),
@@ -1675,7 +1677,9 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   onTap: () {
-                    SoundFxService.tapSelection();
+                    SoundFxService.tapSelection(
+                        soundEnabled:
+                            ref.read(appControllerProvider).soundEnabled);
                     setState(() => _selectedId = opt.id);
                   },
                   child: ConstrainedBox(
@@ -2245,6 +2249,21 @@ class _SessionSummaryScreen extends ConsumerStatefulWidget {
 }
 
 class _SessionSummaryScreenState extends ConsumerState<_SessionSummaryScreen> {
+  @override
+  void initState() {
+    super.initState();
+    final pct =
+        widget.total == 0 ? 0 : ((widget.correct / widget.total) * 100).round();
+    if (pct >= 70) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        SoundFxService.playCelebration(
+          soundEnabled: ref.read(appControllerProvider).soundEnabled,
+        );
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.kc;

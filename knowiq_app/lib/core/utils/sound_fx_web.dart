@@ -61,6 +61,11 @@ void _playFrequencyHz(double freqHz, double durationSec, double gainPeak) {
   }
 }
 
+/// Plays a subtle crisp tap tone via Web Audio.
+Future<void> playTapPlatform() async {
+  _playFrequencyHz(660.0, 0.04, 0.05);
+}
+
 /// Plays a clean 4-level musical pitch sequence (C4, E4, G4, C5) via Web Audio.
 Future<void> playToneSequencePlatform(List<int> steps) async {
   const freqs = <int, double>{
@@ -84,4 +89,13 @@ Future<void> playChimePlatform({required bool positive}) async {
   } else {
     _playFrequencyHz(311.13, 0.14, 0.06);
   }
+}
+
+/// Plays a celebratory 3-note arpeggio via Web Audio.
+Future<void> playCelebrationPlatform() async {
+  _playFrequencyHz(523.25, 0.11, 0.09);
+  await Future<void>.delayed(const Duration(milliseconds: 95));
+  _playFrequencyHz(659.25, 0.11, 0.10);
+  await Future<void>.delayed(const Duration(milliseconds: 95));
+  _playFrequencyHz(783.99, 0.20, 0.11);
 }
