@@ -1,35 +1,35 @@
 # Testing & Quality Verification Report — KnowIQ? (`com.knowiq.knowiq_app`)
 
-**Date:** 29 November 2026  
+**Date:** 6 December 2026  
 **Environment:** Windows x64, Flutter `3.47.5` (stable), Dart `3.13.4`, Android SDK `android-36`, Android NDK `28.2.13676358`
 
 ---
 
-## 1. Automated Static Analysis & Regression Tests (Executed & Verified)
+## 1. Automated Verification Results (Executed After Final Code Edits)
 
-| Suite / Tool | Scope Covered | Result | Status |
+| Suite / Command | Scope | Result | Status |
 |---|---|---|---|
-| `flutter analyze` | Full Dart codebase (`lib/` + `test/`) | `No issues found!` (`0` errors, `0` warnings, `0` lints) | **PASS** |
-| `test/ad_policy_guard_test.dart` (3 tests) | `<13` & `unknown` ad SDK suppression, `13–17` parental gate & rewarded block, `18+` cap (`5/day`) & active-puzzle ad block | `3/3 passed` | **PASS** |
-| `test/cognitive_engine_test.dart` (11 tests) | 12-field baseline (`24` items), Daily Mystery determinism, Tiers 1–5 procedural generators (incl. Spatial Rotation), Paired Memory Anchor + Delayed Recall (`10` items), 2PL IRT monotonicity & SE convergence, Wilson tier band, Mulberry32 shuffle + 30-day exclusion, `QuestionItem` JSON visual roundtrip, full `AppController` restart persistence + skipped-baseline zero-XP fix + Daily Mystery zero-try fix + Mistake resolution + local wipe | `11/11 passed` | **PASS** |
-| `test/widget_flow_test.dart` (6 tests) | `320×640` Compact Mobile (`--` Age Gate, skip, `NavigationBar`, Growth/Radar/Milestones, Train filters, Privacy disclosures, Data Erasure, Question Canvas `1/10`), `768×1024` Tablet (`NavigationRail`), `1920×1080` Desktop (`_DesktopSidebar`, Dark mode, Search), `390×844` Under-13 Youth protection (zero ads, hidden 13+ social, locked untimed pacing), `390×844` Adult Daily Goal customization (`2 / day`) + 25s Gentle Pacing Spatial Rotation session + timer disposal, `QuestionCanvasScreen` empty-items guard | `6/6 passed` | **PASS** |
-| **TOTAL AUTOMATED TESTS** | **`flutter test`** | **`20 / 20 passed, 0 failed, 0 skipped`** | **PASS** |
+| `flutter analyze --no-pub` | Full `lib/` + `test/` | `0` errors (`33` pre-existing info/warning lints; exit code `1` due to lint warnings) | **PASS (0 errors)** |
+| `test/ad_policy_guard_test.dart` | Age bands (`unknown`, `<13`, `13-17`, `18+`, `50+`), rewarded caps, banner rules | `4 / 4 passed` | **PASS** |
+| `test/bank_and_engine_stress_test.dart` | All `4,860` bank items (`2,700` static + `2,160` hybrid), `8,000` procedural seeds (`1,000` × 8 generators), IRT/Elo adaptive patterns, equivalent mistake review | `11 / 11 passed` | **PASS** |
+| `test/cognitive_engine_test.dart` | Starter Check, Daily Puzzle, generators, IRT/Elo, persistence, quests/duels/frames | `13 / 13 passed` | **PASS** |
+| `test/curriculum_and_localization_test.dart` | 195 countries, 17 languages, 10-chapter curriculum, avatar config, expeditions | `6 / 6 passed` | **PASS** |
+| `test/interactive_practice_qa_test.dart` | `SessionShuffler` diversity + fallback, `reverseOrder` builder, `matchingPairs` 1-to-1 bijection, `numberSeries` typing + double-tap guard, `wordFluencyTyping` normalization, `320×640` `1.4x` text scale, tip persistence | `9 / 9 passed` | **PASS** |
+| `test/portrait_story_test.dart` | Photo cartoon transform & share card widget | `2 / 2 passed` | **PASS** |
+| `test/production_release_qa_test.dart` | Corrupt JSON & nulls, `recommendedField` empty tags, `deleteAllLocalData`, midnight/month/year/leap-year rollovers, claims & Free Plan honesty, `GrowthScreen` real metrics, `320×568`–`768×1024` at `2.0x` textScale, 60-step seeded Monkey test | `14 / 14 passed` | **PASS** |
+| `test/v2_engagement_qa_test.dart` | Daily quests (`64`), `RewardEngine` anti-exploit, 6 tactile puzzle families (`180` seeds), collectibles, Day-1 adaptive curve, drawer & friends | `7 / 7 passed` | **PASS** |
+| `test/widget_flow_test.dart` | `320×640`, `768×1024`, `1920×1080`, `<13` private mode, empty guard, reduced motion, Big Text, localization, mascot loader, tactile rotation | `10 / 10 passed` | **PASS** |
+| **TOTAL (`flutter test --no-pub --concurrency=1`)** | **Full 9-file automated suite** | **`76 / 76 passed, 0 failed, 0 skipped`** | **PASS** |
 
 ---
 
-## 2. Build Verification Results (Executed & Verified)
-
-| Build Target | Command | Output Artifact & Result | Status |
-|---|---|---|---|
-| **Android Release APK (R8)** | `flutter build apk --release` | `√ Built build\app\outputs\flutter-apk\app-release.apk` (`58,555,203` bytes / `55.8MB` in `22.9s`); merged manifest `minSdk=24`, `targetSdk=36` verified. Signed with debug fallback pending `android/key.properties`. | **PASS** *(keystore `REVIEW REQUIRED`)* |
-| **Android Release App Bundle** | `flutter build appbundle --release` | Built `build\app\outputs\bundle\release\app-release.aab` (`59,235,672` bytes); Flutter CLI printed symbol-stripping warning (`Release app bundle failed to strip debug symbols from native libraries`) due to local NDK alignment; debug fallback signing active without `android/key.properties`. | **REVIEW REQUIRED** *(symbol strip + keystore)* |
-| **Web Production Bundle** | `flutter build web` | `√ Built build\web` (Wasm dry-run succeeded, `110.7s`); actively served locally at `http://localhost:8765`. | **PASS** |
+## 2. Build & Binary Verification
+- **`flutter build appbundle --release`:** Gradle `bundleRelease` built `build/app/outputs/bundle/release/app-release.aab` (`67,021,276` bytes / `63.9 MB`) with R8 minification, resource shrinking, and ` material-icons` tree-shaking (`98.5%` reduction).
+- **Failure / Blocker:** Flutter CLI native symbol stripping failed (`Release app bundle failed to strip debug symbols from native libraries`) because `cmdline-tools` / Android licenses are missing in `flutter doctor`, and `android/key.properties` is absent (debug signing fallback).
+- **16 KB Page Size Binary Check:** Verified all 64-bit `.so` files in `base/lib/arm64-v8a/` and `base/lib/x86_64/` (`libapp.so`, `libflutter.so`, `libdartjni.so`, `libdatastore_shared_counter.so`) have `PT_LOAD` alignment `>= 16384` (`16KB_OK=True`).
 
 ---
 
-## 3. Manual / Device Scenarios Requiring Physical Hardware Before Store Launch
-- Live AdMob UMP Consent dialog (`EEA` & `US State`) + real `BannerAd` & `RewardedAd` playback on physical Android/iOS devices (`SimulatedAdGateway` used in headless tests): **REVIEW REQUIRED**.
-- Android 8.0+ Home-Screen Widget pinning & tap behavior (`KnowIQWidgetProvider.kt`) on physical hardware: **REVIEW REQUIRED**.
-- TalkBack / VoiceOver screen-reader navigation & `200%` OS system font scale audit: **REVIEW REQUIRED**.
-- Headless browser visual & responsive screenshot audit executed via **Playwright** (`http://127.0.0.1:8765`) at Mobile (`390×844` Light & Dark) and Desktop (`1440×900` Dark): **PASS** (`0` console errors, `0` warnings). Verified Neutral Age Gate, Baseline Snapshot, Home Bento, Session Question Canvas, Growth Trajectory empty state, Profile Settings, and NavigationBar active icon contrast after post-audit fixes.
-- Remaining physical-device manual checks before Play Console upload (**REVIEW REQUIRED**): Live AdMob UMP consent + SDK ads, Android 8.0+ home-screen widget pin (`KnowIQWidgetProvider`), TalkBack/VoiceOver screen-reader sweep, and `200%` OS system font scale.
+## 3. Unexecuted / External Verification
+- Physical Android device / 16 KB emulator runtime install & TalkBack sweep: **Not executed** (no physical device or Android emulator attached in test environment).
+- Live AdMob UMP consent form & real ad impression/reward callbacks: **Not executed** (`SimulatedAdGateway` used in headless tests; production AdMob IDs not yet configured).
