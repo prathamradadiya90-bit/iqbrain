@@ -92,8 +92,8 @@ Future<void> _completeV3Onboarding(WidgetTester tester, int age) async {
   await tester.tap(find.text('CONTINUE'));
   await tester.pumpAndSettle();
 
-  // Step 4 (4 / 4): Multi-Domain IQ Calibration Intro -> enter Level 1 directly for fast flow test
-  expect(find.text('Find Your Starting IQ Level'), findsOneWidget);
+  // Step 4 (4 / 4): Multi-Domain Practice Check Intro -> enter Level 1 directly for fast flow test
+  expect(find.text('Find Your Starting Practice Level'), findsOneWidget);
   expect(find.text('4 / 4'), findsOneWidget);
   await tester.ensureVisible(find.text('Start at Level 1 directly'));
   await tester.tap(find.text('Start at Level 1 directly'));
@@ -113,10 +113,10 @@ void main() {
     expect(find.text('Friends'), findsOneWidget);
     expect(find.text('Me'), findsOneWidget);
 
-    // Growth tab shows 9-field strength map & KnowIQ score (beta)
+    // Growth tab shows 9-field strength map & Practice Index (beta)
     await tester.tap(find.text('Growth'));
     await tester.pumpAndSettle();
-    expect(find.text('KnowIQ score (beta)'), findsOneWidget);
+    expect(find.text('Practice Index (beta)'), findsOneWidget);
     expect(find.text('0/9'), findsOneWidget);
 
     // Friends tab

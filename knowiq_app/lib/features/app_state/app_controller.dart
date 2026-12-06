@@ -769,7 +769,9 @@ class AppState {
       return interests.any((tag) =>
           text.contains(tag.split(' ').first.toLowerCase()));
     }).toList();
-    final pool = matching.isNotEmpty ? matching : CognitiveField.values;
+    final pool = List<CognitiveField>.from(
+      matching.isNotEmpty ? matching : CognitiveField.values,
+    );
     pool.sort((a, b) => (fieldEstimates[a]?.attemptCount ?? 0)
         .compareTo(fieldEstimates[b]?.attemptCount ?? 0));
     return pool.first;

@@ -116,19 +116,25 @@ class ProfileScreen extends ConsumerWidget {
                   value ? Colors.white : accent,
                   value ? accent : accentSoft,
                 ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: value ? accent : c.surfaceSubtle,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    value ? 'ON' : 'OFF',
-                    style: TextStyle(
-                      color: value ? Colors.white : c.textSecondary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
+                const SizedBox(width: 4),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: value ? accent : c.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        value ? 'ON' : 'OFF',
+                        style: TextStyle(
+                          color: value ? Colors.white : c.textSecondary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -370,10 +376,8 @@ class ProfileScreen extends ConsumerWidget {
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 leading: iconBadge(
                     Icons.workspace_premium_outlined, c.amber, c.amberSoft),
-                title: const Text('KnowIQ? Plus'),
-                subtitle: Text(state.tryEconomy.isPremium
-                    ? 'Active (Plus Plan)'
-                    : 'Free plan · 3 daily games'),
+                title: const Text('Plan & Practice Limits'),
+                subtitle: const Text('Free plan · All practice modes included'),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
@@ -469,14 +473,15 @@ class ProfileScreen extends ConsumerWidget {
                   AppStrings.tr(lang, 'Reset All Data'),
                   style: TextStyle(color: c.danger, fontWeight: FontWeight.w700),
                 ),
-                subtitle: const Text('Delete all scores, age & streak'),
+                subtitle: const Text(
+                    'Erase scores, skill progress, streak, mistakes & local settings'),
                 onTap: () async {
                   final confirm = await showKnowDialog<bool>(
                     context: context,
                     builder: (ctx) => AlertDialog(
-                      title: const Text('Reset all data?'),
+                      title: const Text('Reset all local data?'),
                       content: const Text(
-                        'This deletes your scores, streak, and settings from this device.',
+                        'This permanently erases your local profile, practice history, skill estimates, streaks, achievements, mistakes queue, and preferences from this device. This cannot be undone.',
                       ),
                       actions: [
                         TextButton(
@@ -487,7 +492,7 @@ class ProfileScreen extends ConsumerWidget {
                           style:
                               FilledButton.styleFrom(backgroundColor: c.danger),
                           onPressed: () => Navigator.of(ctx).pop(true),
-                          child: const Text('Reset'),
+                          child: const Text('Delete Local Data'),
                         ),
                       ],
                     ),
@@ -496,6 +501,13 @@ class ProfileScreen extends ConsumerWidget {
                     await controller.deleteAllLocalData();
                   }
                 },
+              ),
+              const Divider(),
+              const ListTile(
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                title: Text('App Version'),
+                subtitle: Text('KnowIQ? v1.0.0+2 · Local-First Edition'),
               ),
             ],
           ),
@@ -525,31 +537,31 @@ class ProfileScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    Flexible(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          AppStrings.tr(lang, 'Profile & Settings'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.4,
-                          ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        AppStrings.tr(lang, 'Profile & Settings'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.4,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
                     InkWell(
                       borderRadius: BorderRadius.circular(999),
                       onTap: () => Navigator.of(context).push(
@@ -755,15 +767,15 @@ class ProfileScreen extends ConsumerWidget {
         title: const Text('Privacy Policy'),
         content: SingleChildScrollView(
           child: Text(
-            '1. Stored on your device: Your age band, progress, and settings stay locally on your device (with optional sync when enabled).\n\n'
-            '2. Child Safety: Under-13 profiles have no open chat, no public leaderboards, and no share cards. Nicknames are used instead of real names.\n\n'
-            '3. Child-Safe Contextual Ads (Current: ${band.label}):\n'
-            '• Under 13 & unknown: Child-safe contextual ads only; extra-try ads and any ad links sit behind a Parent Gate (max 2 extra tries/day).\n'
-            '• Ages 13–17: Contextual, non-personalised ads only (no behavioural monitoring).\n'
-            '• Ages 18+: Contextual by default; optional consent choices.\n'
-            '• KnowIQ? Plus removes all ads.\n\n'
-            '4. Delete anytime: Tap "Reset All Data" to wipe everything.\n\n'
-            '5. Scientific Honesty: ${BrandTokens.clinicalDisclaimer}',
+            '1. Local-First Storage: Your age band, practice scores, streaks, mistakes queue, and settings stay strictly on this device. No account or cloud sync is required.\n\n'
+            '2. Child Safety: Under-13 and unknown-age profiles have no open chat, no public leaderboards, and no share cards.\n\n'
+            '3. Advertising & Consent (Current: ${band.label}):\n'
+            '• Unknown age: Ad requests remain paused until age preferences are confirmed.\n'
+            '• Under 13: Strictly contextual child-safe ad configuration behind a Parent Gate (max 2 rewarded heart refills/day).\n'
+            '• Ages 13–17: Contextual, non-personalised ads only (no behavioural profiling).\n'
+            '• Ages 18+: Contextual by default; optional UMP privacy choices under Ad Preferences.\n\n'
+            '4. Delete Anytime: Tap "Reset All Data" in Profile & Settings to permanently erase all local data from this device.\n\n'
+            '5. Practice Framing: ${BrandTokens.clinicalDisclaimer}',
             style: Theme.of(ctx).textTheme.bodyLarge,
           ),
         ),

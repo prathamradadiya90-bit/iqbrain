@@ -21,6 +21,8 @@ class AdMobGateway implements AdGateway {
   bool _allowBanner = false;
   bool _allowRewarded = false;
   bool _contextualOnly = true;
+  bool _loadingRewarded = false;
+  Future<void>? _configuring;
 
   AdRequest get _adRequest => AdRequest(nonPersonalizedAds: _contextualOnly);
 
@@ -60,7 +62,26 @@ class AdMobGateway implements AdGateway {
     AgeBand band, {
     required bool isPremium,
   }) async {
-    if (isPremium) {
+    final inFlight = _configuring;
+    if (inFlight != null) {
+      await inFlight;
+    }
+    final task = _doConfigureForAgeBand(band, isPremium: isPremium);
+    _configuring = task;
+    try {
+      await task;
+    } finally {
+      if (identical(_configuring, task)) {
+        _configuring = null;
+      }
+    }
+  }
+
+  Future<void> _doConfigureForAgeBand(
+    AgeBand band, {
+    required bool isPremium,
+  }) async {
+    if (isPremium || band == AgeBand.unknown) {
       _allowBanner = false;
       _allowRewarded = false;
       _disposeBanner();
@@ -68,7 +89,7 @@ class AdMobGateway implements AdGateway {
       return;
     }
 
-    // Section 15.2: Child-safe contextual ads for all non-Plus age groups.
+    // Child-safe contextual ads only when age band is confirmed and non-Plus.
     _allowBanner = true;
     _allowRewarded = true;
     _contextualOnly = true; // Contextual by default for all ages; strict for <18
@@ -97,13 +118,14 @@ class AdMobGateway implements AdGateway {
               await ConsentInformation.instance.isConsentFormAvailable()) {
             await _loadAndShowConsentFormIfRequired();
           }
-          final allowed = band.isChildOrUnknown ||
-              await ConsentInformation.instance.canRequestAds();
+          final allowed = await ConsentInformation.instance.canRequestAds();
           if (allowed && !_sdkInitialized) {
             await MobileAds.instance.initialize();
             _sdkInitialized = true;
             _preloadRewarded();
           }
+        } catch (e) {
+          debugPrint('AdMob init/consent error: $e');
         } finally {
           if (!completer.isCompleted) completer.complete();
         }
@@ -129,13 +151,22 @@ class AdMobGateway implements AdGateway {
   }
 
   void _preloadRewarded() {
-    if (!_sdkInitialized) return;
+    if (!_sdkInitialized || !_allowRewarded || _loadingRewarded || _cachedRewarded != null) {
+      return;
+    }
+    _loadingRewarded = true;
     RewardedAd.load(
       adUnitId: _rewardedUnitId,
       request: _adRequest,
       rewardedAdLoadCallback: RewardedAdLoadCallback(
-        onAdLoaded: (ad) => _cachedRewarded = ad,
-        onAdFailedToLoad: (_) => _cachedRewarded = null,
+        onAdLoaded: (ad) {
+          _loadingRewarded = false;
+          _cachedRewarded = ad;
+        },
+        onAdFailedToLoad: (_) {
+          _loadingRewarded = false;
+          _cachedRewarded = null;
+        },
       ),
     );
   }
@@ -198,11 +229,16 @@ class AdMobGateway implements AdGateway {
       },
     );
 
-    await ad.show(
-      onUserEarnedReward: (_, _) {
-        earned = true;
-      },
-    );
+    try {
+      await ad.show(
+        onUserEarnedReward: (_, _) {
+          earned = true;
+        },
+      );
+    } catch (e) {
+      debugPrint('Rewarded ad show error: $e');
+      if (!completer.isCompleted) completer.complete(false);
+    }
 
     return completer.future;
   }
@@ -221,9 +257,14 @@ class AdMobGateway implements AdGateway {
   @override
   Future<void> openPrivacyOptions() async {
     final completer = Completer<void>();
-    ConsentForm.showPrivacyOptionsForm((_) {
+    try {
+      ConsentForm.showPrivacyOptionsForm((_) {
+        if (!completer.isCompleted) completer.complete();
+      });
+    } catch (e) {
+      debugPrint('Privacy options error: $e');
       if (!completer.isCompleted) completer.complete();
-    });
+    }
     await completer.future;
   }
 

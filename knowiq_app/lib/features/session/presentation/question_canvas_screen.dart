@@ -30,6 +30,7 @@ class QuestionCanvasScreen extends ConsumerStatefulWidget {
   final bool countsAsTry;
   final bool isDailyMystery;
   final bool isMistakeReview;
+  final List<String>? mistakeSourceParentIds;
   final bool advancesPath;
   final String sessionTitle;
   final bool untimed;
@@ -47,6 +48,7 @@ class QuestionCanvasScreen extends ConsumerStatefulWidget {
     this.countsAsTry = true,
     this.isDailyMystery = false,
     this.isMistakeReview = false,
+    this.mistakeSourceParentIds,
     this.advancesPath = false,
     required this.sessionTitle,
     this.untimed = true,
@@ -457,8 +459,12 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
       if (widget.isMistakeReview) {
         for (var i = 0; i < _activeItems.length; i++) {
           final solved = i < _outcomeHistory.length && _outcomeHistory[i];
+          final srcIds = widget.mistakeSourceParentIds;
+          final targetId = (srcIds != null && i < srcIds.length)
+              ? srcIds[i]
+              : _activeItems[i].parentBaseId;
           controller.resolveMistakeItem(
-            _activeItems[i].parentBaseId,
+            targetId,
             mastered: solved,
           );
         }
@@ -838,22 +844,22 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                   ),
                                 ),
                               ),
-                            const SizedBox(height: 10),
-                            // Region B: Question Area
-                            Text(
-                              _current.localizedPrompt(qLang),
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontSize: 22,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            // Region C: Stimulus & Answer Area
+                            const SizedBox(height: 8),
+                            // Region B + C: Question, Stimulus & Answer Area
                             Expanded(
                               child: SingleChildScrollView(
                                 keyboardDismissBehavior:
                                     ScrollViewKeyboardDismissBehavior.onDrag,
                                 child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
+                                    Text(
+                                      _current.localizedPrompt(qLang),
+                                      style: theme.textTheme.titleLarge
+                                          ?.copyWith(fontSize: 22),
+                                    ),
+                                    const SizedBox(height: 12),
                                     if (_shouldShowMechanicTip(
                                         state, uiLang)) ...[
                                       _MechanicTipBanner(
@@ -2239,45 +2245,6 @@ class _SessionSummaryScreen extends ConsumerStatefulWidget {
 }
 
 class _SessionSummaryScreenState extends ConsumerState<_SessionSummaryScreen> {
-  bool _adBreakPending = false;
-  int _adCountdown = 5;
-  Timer? _adTimer;
-
-  @override
-  void initState() {
-    super.initState();
-    final state = ref.read(appControllerProvider);
-    final shouldShowAd = AdPolicyGuard.canShowAdBreakAfterSession(
-      band: state.ageBand,
-      economy: state.tryEconomy,
-      isFirstSessionEver: widget.isFirstSessionEver,
-    );
-    if (shouldShowAd) {
-      _adBreakPending = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        ref.read(appControllerProvider.notifier).recordAdBreakShown();
-      });
-      _adTimer = Timer.periodic(const Duration(seconds: 1), (t) {
-        if (!mounted) {
-          t.cancel();
-          return;
-        }
-        if (_adCountdown > 1) {
-          setState(() => _adCountdown--);
-        } else {
-          t.cancel();
-          setState(() => _adCountdown = 0);
-        }
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _adTimer?.cancel();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.kc;
@@ -2311,105 +2278,6 @@ class _SessionSummaryScreenState extends ConsumerState<_SessionSummaryScreen> {
     } else {
       headline = AppStrings.summaryLearningRound(lang);
       message = lossLines[state.sessionsCompleted % lossLines.length];
-    }
-
-    // Section 15.2: Optional after-session child-safe contextual ad break (Mockup 12)
-    if (_adBreakPending) {
-      return Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Nice work today',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                    KnowSurfaceCard(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text('SPONSORED',
-                                  style: Theme.of(context).textTheme.labelSmall),
-                              Text(
-                                _adCountdown > 0
-                                    ? 'Close in ${_adCountdown}s'
-                                    : 'Ready to close',
-                                style: Theme.of(context).textTheme.bodyMedium,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          Container(
-                            height: 140,
-                            width: double.infinity,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: c.amberSoft,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Icon(Icons.eco_rounded,
-                                size: 54, color: c.emerald),
-                          ),
-                          const SizedBox(height: 12),
-                          Text('Child-safe contextual break',
-                              style: Theme.of(context).textTheme.titleMedium),
-                          Text(
-                            'Contextual ad only · Not personalised · Restricted categories filtered.',
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              TextButton(
-                                onPressed: () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Ad reported for review.'),
-                                    ),
-                                  );
-                                },
-                                child: const Text('Report this ad'),
-                              ),
-                              TextButton(
-                                onPressed: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                      builder: (_) =>
-                                          const PremiumPlansScreen()),
-                                ),
-                                child: const Text('Remove ads with Plus'),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    KnowPrimaryButton(
-                      label: _adCountdown > 0
-                          ? 'WAIT ${_adCountdown}S'
-                          : AppStrings.continueBtn(lang),
-                      onPressed: _adCountdown > 0
-                          ? null
-                          : () => setState(() => _adBreakPending = false),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
     }
 
     return Scaffold(

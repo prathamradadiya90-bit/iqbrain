@@ -337,6 +337,42 @@ class ItemRepository {
     ];
   }
 
+  /// Generates equivalent non-identical practice items for missed exercises
+  /// so review builds understanding rather than answer memorization.
+  List<({QuestionItem reviewItem, String sourceParentBaseId})>
+      buildEquivalentMistakeReview(
+    List<QuestionItem> missed, {
+    required int sessionSeed,
+  }) {
+    final usedIds = <String>{for (final q in missed) q.itemId};
+    final out = <({QuestionItem reviewItem, String sourceParentBaseId})>[];
+    for (var i = 0; i < missed.length; i++) {
+      final orig = missed[i];
+      final candidates = getItemsForField(
+        field: orig.field,
+        targetTier: orig.difficultyTier,
+        sessionSeed: SeededRng.hashSeed('review_${orig.itemId}_${sessionSeed}_$i'),
+        count: 8,
+      );
+      QuestionItem? picked;
+      for (final c in candidates) {
+        if (!usedIds.contains(c.itemId) &&
+            c.parentBaseId != orig.parentBaseId) {
+          picked = c;
+          break;
+        }
+      }
+      picked ??= candidates.where((c) => c.itemId != orig.itemId).firstOrNull;
+      final finalItem = picked ?? orig;
+      usedIds.add(finalItem.itemId);
+      out.add((
+        reviewItem: finalItem,
+        sourceParentBaseId: orig.parentBaseId,
+      ));
+    }
+    return out;
+  }
+
   /// Section 18.5 Offline Cache: pre-caches ~3 days (90 items) + today's Daily Puzzle.
   List<QuestionItem> buildOfflineCache({
     required Map<CognitiveField, int> fieldTiers,

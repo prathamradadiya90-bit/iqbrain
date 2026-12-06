@@ -1062,7 +1062,7 @@ class FamilyControlsScreen extends ConsumerWidget {
   }
 }
 
-/// Transparent Free vs KnowIQ? Plus Subscription screen.
+/// Honest Plan & Practice Limits overview (no unbacked in-app billing or fake prices).
 class PremiumPlansScreen extends ConsumerWidget {
   const PremiumPlansScreen({super.key});
 
@@ -1070,12 +1070,11 @@ class PremiumPlansScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.kc;
     final state = ref.watch(appControllerProvider);
-    final ctrl = ref.read(appControllerProvider.notifier);
     final theme = Theme.of(context);
-    final isPrem = state.tryEconomy.isPremium;
+    final testsLeft = state.tryEconomy.testsRemainingIn24Hours();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('KnowIQ? Plans')),
+      appBar: AppBar(title: const Text('Plan & Practice Limits')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
@@ -1085,26 +1084,10 @@ class PremiumPlansScreen extends ConsumerWidget {
               const KnowCalloutBanner(
                 icon: Icons.verified_user_rounded,
                 message:
-                    'Clear, honest pricing—cancel anytime with zero fake urgency.',
+                    'All 10 chapters, interactive puzzles, and progress insights are included free in this release.',
               ),
               const SizedBox(height: 16),
               KnowSurfaceCard(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Free Plan', style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 6),
-                    Text(
-                      '• Daily Brain Workout & Mystery\n• All 12 cognitive practice fields\n• Core accuracy & streak tracking',
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              KnowSurfaceCard(
-                color: c.primarySoft,
                 padding: const EdgeInsets.all(18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1113,49 +1096,37 @@ class PremiumPlansScreen extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(
-                          child: Text('KnowIQ? Plus',
+                          child: Text('Free Practice Plan',
                               style: theme.textTheme.titleLarge
                                   ?.copyWith(color: c.primary)),
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          isPrem ? 'Active' : '\$4.16/mo billed yearly',
-                          style: theme.textTheme.titleMedium
-                              ?.copyWith(color: c.primary),
+                        Chip(
+                          label: const Text('Active'),
+                          backgroundColor: c.lightMint,
+                          visualDensity: VisualDensity.compact,
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '• Unlimited skill practice sessions\n• AI Brain Coach step-by-step walkthroughs\n• Up to 4 family profiles\n• Zero ads across all screens',
+                      '• All 9 cognitive skills and 10 themed chapters\n'
+                      '• Daily Brain Workout, Daily Mystery & Tactile Puzzles\n'
+                      '• Interactive practice tutorials & offline local tracking\n'
+                      '• Up to 3 timed/scored tests per 24h ($testsLeft remaining today)\n'
+                      '• 5 hearts (regenerates +1 every 5h or +1 every 5 wins)',
                       style: theme.textTheme.bodyLarge,
                     ),
-                    const SizedBox(height: 14),
-                    ElevatedButton(
-                      onPressed: () async {
-                        if (AdPolicyGuard.requiresParentalGate(state.ageBand)) {
-                          final ok = await ParentalGateDialog.verify(
-                            context,
-                            purpose: 'changing subscription plans',
-                          );
-                          if (!ok || !context.mounted) return;
-                        }
-                        ctrl.setPremium(!isPrem);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              !isPrem
-                                  ? 'KnowIQ? Plus activated (demo preview).'
-                                  : 'Switched back to Free plan.',
-                            ),
-                          ),
-                        );
-                      },
-                      child: Text(
-                        isPrem ? 'Switch to Free Plan' : 'Activate KnowIQ? Plus',
-                      ),
-                    ),
                   ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              KnowSurfaceCard(
+                color: c.surfaceSubtle,
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  'Note: Paid subscriptions and in-app purchases are not enabled in this release. All data stays locally on this device.',
+                  style: theme.textTheme.bodyMedium,
                 ),
               ),
             ],

@@ -1,0 +1,310 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:knowiq_app/core/constants/brand_tokens.dart';
+import 'package:knowiq_app/core/theme/app_theme.dart';
+import 'package:knowiq_app/core/utils/seeded_rng.dart';
+import 'package:knowiq_app/features/app_state/app_controller.dart';
+import 'package:knowiq_app/features/coach_and_more/presentation/extra_screens.dart';
+import 'package:knowiq_app/features/cognitive_engine/domain/cognitive_field.dart';
+import 'package:knowiq_app/features/cognitive_engine/domain/irt_engine.dart';
+import 'package:knowiq_app/features/cognitive_engine/domain/procedural_generators.dart';
+import 'package:knowiq_app/features/growth/presentation/growth_screen.dart';
+import 'package:knowiq_app/features/monetization/data/ad_consent_service.dart';
+import 'package:knowiq_app/features/profile/presentation/profile_screen.dart';
+import 'package:knowiq_app/features/session/presentation/question_canvas_screen.dart';
+import 'package:knowiq_app/features/train/presentation/train_screen.dart';
+import 'package:knowiq_app/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Widget _hostScreen(
+  Widget child, {
+  double textScale = 1.0,
+  bool dark = false,
+}) {
+  GoogleFonts.config.allowRuntimeFetching = false;
+  return ProviderScope(
+    overrides: [
+      adGatewayProvider.overrideWithValue(const SimulatedAdGateway()),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.build(
+        brightness: dark ? Brightness.dark : Brightness.light,
+        comfortMode: false,
+      ),
+      builder: (context, inner) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(textScale),
+          disableAnimations: true,
+        ),
+        child: inner!,
+      ),
+      home: (child is QuestionCanvasScreen || child is PremiumPlansScreen)
+          ? child
+          : Scaffold(body: child),
+    ),
+  );
+}
+
+void main() {
+  group('Data Integrity, Corrupt JSON & Storage Boundaries', () {
+    test('corrupt/truncated JSON and unexpected nulls do not crash hydration', () async {
+      SharedPreferences.setMockInitialValues({
+        'knowiq_profile_v2': '{bad json truncated',
+      });
+      final container1 = ProviderContainer(
+        overrides: [adGatewayProvider.overrideWithValue(const SimulatedAdGateway())],
+      );
+      addTearDown(container1.dispose);
+      container1.read(appControllerProvider);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(container1.read(appControllerProvider).isHydrated, isTrue);
+
+      SharedPreferences.setMockInitialValues({
+        'knowiq_profile_v2': jsonEncode({
+          'userName': null,
+          'userAge': null,
+          'totalXp': null,
+          'interests': ['NonExistentTagXYZ'],
+          'fieldTiers': {'999': 99},
+        }),
+      });
+      final container2 = ProviderContainer(
+        overrides: [adGatewayProvider.overrideWithValue(const SimulatedAdGateway())],
+      );
+      addTearDown(container2.dispose);
+      container2.read(appControllerProvider);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final st = container2.read(appControllerProvider);
+      expect(st.isHydrated, isTrue);
+      // Verify recommendedField never throws UnsupportedError on unmatched tags!
+      expect(CognitiveField.values, contains(st.recommendedField));
+    });
+
+    test('recommendedField works safely when interests list is completely empty', () {
+      const st = AppState(interests: []);
+      expect(CognitiveField.values, contains(st.recommendedField));
+    });
+
+    test('deleteAllLocalData clears persisted keys cleanly', () async {
+      SharedPreferences.setMockInitialValues({
+        'knowiq_profile_v2': jsonEncode({'userName': 'Sam', 'totalXp': 120}),
+        'streak_days': 4,
+        'done_today': true,
+      });
+      final container = ProviderContainer(
+        overrides: [adGatewayProvider.overrideWithValue(const SimulatedAdGateway())],
+      );
+      addTearDown(container.dispose);
+      container.read(appControllerProvider);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await container.read(appControllerProvider.notifier).deleteAllLocalData();
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('knowiq_profile_v2'), isNull);
+      expect(container.read(appControllerProvider).totalXp, 0);
+    });
+  });
+
+  group('Date, Time, Rollover & Leap-Year Tests', () {
+    test('handles midnight, month-end, year-end, and Feb 29 leap-day rollovers cleanly', () async {
+      SharedPreferences.setMockInitialValues({});
+      final container = ProviderContainer(
+        overrides: [adGatewayProvider.overrideWithValue(const SimulatedAdGateway())],
+      );
+      addTearDown(container.dispose);
+      container.read(appControllerProvider);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final ctrl = container.read(appControllerProvider.notifier);
+
+      const sampleObs = {
+        CognitiveField.fluidReasoning: [
+          ObservedResponse(irtA: 1.2, irtB: -0.5, isCorrect: true),
+        ],
+      };
+
+      final dec31 = DateTime(2026, 12, 31, 23, 55);
+      ctrl.recordSessionCompletion(
+        isBaseline: false,
+        countsAsTry: true,
+        resultsByField: sampleObs,
+        missedItems: const [],
+        nowOverride: dec31,
+      );
+      expect(container.read(appControllerProvider).streakDays, 1);
+
+      final jan1 = DateTime(2027, 1, 1, 0, 5);
+      ctrl.recordSessionCompletion(
+        isBaseline: false,
+        countsAsTry: true,
+        resultsByField: sampleObs,
+        missedItems: const [],
+        nowOverride: jan1,
+      );
+      expect(container.read(appControllerProvider).sessionsCompleted, 2);
+
+      // Leap year transition (2028-02-29 -> 2028-03-01)
+      final feb29 = DateTime(2028, 2, 29, 12, 0);
+      final mar1 = DateTime(2028, 3, 1, 12, 0);
+      ctrl.recordSessionCompletion(
+        isBaseline: false,
+        countsAsTry: true,
+        resultsByField: sampleObs,
+        missedItems: const [],
+        nowOverride: feb29,
+      );
+      ctrl.recordSessionCompletion(
+        isBaseline: false,
+        countsAsTry: true,
+        resultsByField: sampleObs,
+        missedItems: const [],
+        nowOverride: mar1,
+      );
+      expect(container.read(appControllerProvider).sessionsCompleted, 4);
+    });
+  });
+
+  group('Policy Claims, Free Plan Honesty & Real Progress Metrics', () {
+    test('BrandTokens carries honest non-clinical framing without IQ-rise promises', () {
+      expect(BrandTokens.tagline.toLowerCase(), isNot(contains('watch your iq rise')));
+      expect(BrandTokens.clinicalDisclaimer.toLowerCase(), contains('not a clinical assessment'));
+      expect(BrandTokens.clinicalDisclaimer.toLowerCase(), contains('cognitive practice'));
+    });
+
+    testWidgets('PremiumPlansScreen shows Free Practice Plan honestly with no fake price or demo toggle',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(_hostScreen(const PremiumPlansScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Free Practice Plan'), findsOneWidget);
+      expect(find.textContaining('4.16'), findsNothing);
+      expect(find.textContaining('Activate KnowIQ? Plus'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('GrowthScreen shows zero fabricated gain percentages when 0 sessions completed',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(_hostScreen(const GrowthScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('momentum'), findsNothing);
+      expect(find.textContaining('+18.0%'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('—'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('—'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Responsive Viewport Matrix & 200% Text Scaling', () {
+    const viewports = <Size>[
+      Size(320, 568),
+      Size(360, 640),
+      Size(360, 800),
+      Size(393, 852),
+      Size(412, 915),
+      Size(768, 1024),
+    ];
+
+    for (final size in viewports) {
+      testWidgets('Screens render without overflow at ${size.width.toInt()}x${size.height.toInt()} & 2.0x textScale',
+          (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        SharedPreferences.setMockInitialValues({});
+
+        await tester.pumpWidget(_hostScreen(const ProfileScreen(), textScale: 2.0, dark: true));
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.textContaining('v1.0.0+2'),
+          300,
+          scrollable: find.byType(Scrollable).last,
+        );
+        expect(find.textContaining('v1.0.0+2'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(_hostScreen(const TrainScreen(), textScale: 2.0));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        final sample = ProceduralGenerators.generatePatternMatrix(tier: 1, seed: 88);
+        await tester.pumpWidget(
+          _hostScreen(
+            QuestionCanvasScreen(
+              items: [sample],
+              isBaseline: false,
+              countsAsTry: false,
+              sessionTitle: 'Responsive Check',
+              untimed: true,
+            ),
+            textScale: 1.5,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('CHECK'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  group('Seeded Monkey Randomized Interaction Stress Test', () {
+    testWidgets('survives 60 rapid seeded random navigation, toggle, and dialog interactions cleanly',
+        (tester) async {
+      GoogleFonts.config.allowRuntimeFetching = false;
+      tester.view.physicalSize = const Size(393, 852);
+      tester.view.devicePixelRatio = 1.0;
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
+      });
+      SharedPreferences.setMockInitialValues({
+        'knowiq_profile_v2': jsonEncode({
+          'userName': 'QAUser',
+          'userAge': 26,
+          'hasCompletedBaseline': true,
+          'sessionsCompleted': 2,
+          'totalXp': 90,
+        }),
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [adGatewayProvider.overrideWithValue(const SimulatedAdGateway())],
+          child: const KnowIQApp(),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final rng = SeededRng(20261206);
+      const tabLabels = ['Home', 'Growth', 'Friends', 'Me'];
+
+      for (var step = 0; step < 60; step++) {
+        final action = rng.nextInt(4);
+        if (action <= 2) {
+          final tab = tabLabels[rng.nextInt(tabLabels.length)];
+          final finder = find.text(tab);
+          if (finder.evaluate().isNotEmpty) {
+            await tester.tap(finder.first, warnIfMissed: false);
+            await tester.pump(const Duration(milliseconds: 40));
+          }
+        } else {
+          // Dismiss any open dialog/sheet safely if present.
+          await tester.binding.handlePopRoute();
+          await tester.pump(const Duration(milliseconds: 40));
+        }
+      }
+
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

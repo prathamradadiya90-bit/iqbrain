@@ -208,17 +208,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     void launchMistakesReview() {
-      final items = state.mistakesQueue.take(5).map((m) => m.item).toList();
-      if (items.isEmpty) {
+      final missedOrig = state.mistakesQueue.take(5).map((m) => m.item).toList();
+      if (missedOrig.isEmpty) {
         Navigator.of(context).push(
           KnowPageRoute(builder: (_) => const TrainScreen()),
         );
         return;
       }
+      final pairs = ref.read(itemRepositoryProvider).buildEquivalentMistakeReview(
+            missedOrig,
+            sessionSeed: DateTime.now().millisecondsSinceEpoch,
+          );
       Navigator.of(context).push(
         KnowPageRoute(
           builder: (_) => QuestionCanvasScreen(
-            items: items,
+            items: [for (final p in pairs) p.reviewItem],
+            mistakeSourceParentIds: [
+              for (final p in pairs) p.sourceParentBaseId,
+            ],
             isBaseline: false,
             countsAsTry: false,
             isMistakeReview: true,
@@ -1232,7 +1239,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Take the 18-question Starter Check for your free KnowIQ score (beta)',
+                        'Take the 18-question Starter Check for your KnowIQ practice snapshot',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: c.textPrimary,
                           fontWeight: FontWeight.w600,

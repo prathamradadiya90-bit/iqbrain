@@ -36,15 +36,16 @@ abstract final class BrandTokens {
   // Core Taglines & Honest Non-Clinical Copy (Section 2, 3.4, 6.2, 7.3, 10.4)
   static const String brandName = 'KnowIQ?';
   static const String handleName = 'KnowIQ';
-  static const String tagline = 'Play daily puzzles. Watch your IQ rise.';
+  static const String tagline =
+      'Practice daily puzzles. Track your cognitive progress.';
   static const String welcomeHeadline = 'Train your thinking in 2 minutes a day';
   static const String welcomeSubline =
-      'Play daily puzzles. Watch your IQ rise.';
+      'Practice daily puzzles. Track your cognitive progress.';
   static const String dailyExcitementHook = 'Level Up Daily!';
   static const String baselineTitle = "Let's find your starting point.";
   static const String clinicalDisclaimer =
-      'Not a clinical or certified IQ test. For learning and personal tracking.';
-  static const String betaScoreLabel = 'KnowIQ score (beta)';
+      'KnowIQ? provides cognitive practice activities for learning and entertainment. Results represent performance within the application and are not a clinical assessment, standardized IQ measurement, medical diagnosis, or guarantee of improved intelligence.';
+  static const String betaScoreLabel = 'Practice Index (beta)';
   static const String coachDisclaimer =
       'Step-by-step puzzle explanations only — never medical or psychological diagnosis.';
   static const String neutralDismissLabel = 'Not now';

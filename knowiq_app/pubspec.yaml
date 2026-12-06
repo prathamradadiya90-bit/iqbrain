@@ -63,7 +63,11 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
-    - assets/images/
+    - assets/images/knowiq_logo.png
+    - assets/images/knowiq_hero_mascot.png
+    - assets/images/knowiq_logo_square.png
+    - assets/images/trophy_3d_cup.png
+    - assets/images/hero_3d_iq.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

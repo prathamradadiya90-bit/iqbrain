@@ -55,24 +55,21 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
         .where((pt) => pt.recordedAt == null || !pt.recordedAt!.isBefore(cutoff))
         .toList();
 
+    var totalAttempts = 0;
+    var totalCorrect = 0;
+    for (final w in state.recentWindows.values) {
+      totalAttempts += w.length;
+      totalCorrect += w.where((ok) => ok).length;
+    }
+    final accuracyLabel = totalAttempts == 0
+        ? '—'
+        : '${((totalCorrect / totalAttempts) * 100).round()}%';
+
     final periodSessions = switch (_timeframe) {
       'Daily' => state.sessionsCompletedToday,
-      'Weekly' => state.sessionsCompleted.clamp(0, 21),
-      'Monthly' => state.sessionsCompleted.clamp(0, 90),
       _ => state.sessionsCompleted,
     };
-    final periodXp = switch (_timeframe) {
-      'Daily' => state.sessionsCompletedToday * 45,
-      'Weekly' => state.totalXp.clamp(0, 950),
-      'Monthly' => state.totalXp,
-      _ => state.totalXp,
-    };
-    final periodGainPct = switch (_timeframe) {
-      'Daily' => '+${(state.sessionsCompletedToday * 2.4).toStringAsFixed(1)}%',
-      'Weekly' => '+${(3.2 + state.weeklyActiveDays * 1.4).toStringAsFixed(1)}%',
-      'Monthly' => '+${(8.5 + state.sessionsCompleted * 0.9).toStringAsFixed(1)}%',
-      _ => '+${(18.0 + state.sessionsCompleted * 1.5).toStringAsFixed(1)}%',
-    };
+    final periodXp = state.totalXp;
 
     final levelCard = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,7 +127,7 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                     child: Column(
                       children: [
                         Text(
-                          '${AppStrings.tr(lang, _timeframe)} Tasks',
+                          _timeframe == 'Daily' ? 'Today Tasks' : 'Total Tasks',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodySmall,
                         ),
@@ -145,12 +142,12 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                     child: Column(
                       children: [
                         Text(
-                          '${AppStrings.tr(lang, _timeframe)} XP',
+                          'Total XP',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodySmall,
                         ),
                         const SizedBox(height: 4),
-                        Text('+$periodXp',
+                        Text('$periodXp',
                             style: theme.textTheme.titleLarge
                                 ?.copyWith(color: c.amber)),
                       ],
@@ -160,12 +157,12 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                     child: Column(
                       children: [
                         Text(
-                          '${AppStrings.tr(lang, _timeframe)} Gain',
+                          AppStrings.practiceAccuracyLabel(lang),
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodySmall,
                         ),
                         const SizedBox(height: 4),
-                        Text(periodGainPct,
+                        Text(accuracyLabel,
                             style: theme.textTheme.titleLarge
                                 ?.copyWith(color: c.emerald)),
                       ],
@@ -243,19 +240,25 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        // Top 3 Improving Fields
+        // Least-Practiced Skills (honest stored attempt counts & accuracy)
         KnowSurfaceCard(
           padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Top 3 Improving Fields',
+              Text('Skills Ready for Practice',
                   style: theme.textTheme.titleMedium?.copyWith(color: c.primary)),
               const SizedBox(height: 8),
               for (var i = 0; i < top3Improving.length; i++) ...[
                 Builder(builder: (_) {
                   final f = top3Improving[i];
-                  final gain = 4 + (3 - i) * 3;
+                  final attempts = state.fieldEstimates[f]?.attemptCount ?? 0;
+                  final win = state.recentWindows[f] ?? const [];
+                  final statusText = attempts == 0
+                      ? 'Not tried yet'
+                      : win.isEmpty
+                          ? '$attempts Q practiced'
+                          : '${((win.where((e) => e).length / win.length) * 100).round()}% ($attempts Q)';
                   return ListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
@@ -265,8 +268,8 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                       child: Icon(f.icon, size: 16, color: c.primary),
                     ),
                     title: Text(f.shortName, style: theme.textTheme.titleSmall),
-                    trailing: Text('+$gain% momentum',
-                        style: TextStyle(color: c.primary, fontWeight: FontWeight.w800)),
+                    trailing: Text(statusText,
+                        style: TextStyle(color: c.primary, fontWeight: FontWeight.w700)),
                   );
                 }),
               ],
@@ -284,9 +287,9 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              state.sessionsCompleted == 0
-                  ? 'Play your first game on Home to start tracking your skills.'
-                  : 'Strongest: ${strongest.title}. Good one to practice next: ${opportunity.title}.',
+              state.sessionsCompleted == 0 || totalAttempts < 5
+                  ? 'Play a few short sessions on Home to unlock meaningful practice insights.'
+                  : 'Strongest recent skill: ${strongest.title}. Good one to practice next: ${opportunity.title}.',
               style: theme.textTheme.bodyLarge,
             ),
           ),
@@ -361,20 +364,123 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
     final mistakesButton = state.mistakesQueue.isEmpty
         ? null
         : KnowPrimaryButton(
-            label: 'Practice Mistakes (${state.mistakesQueue.length})',
+            label: 'Review & Practice Mistakes (${state.mistakesQueue.length})',
             icon: Icons.refresh_rounded,
             onPressed: () {
-              final reviewItems =
+              final missedOrig =
                   state.mistakesQueue.map((m) => m.item).toList();
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => QuestionCanvasScreen(
-                    items: reviewItems,
-                    isBaseline: false,
-                    countsAsTry: false,
-                    isMistakeReview: true,
-                    sessionTitle: 'Practice Mistakes',
-                    untimed: true,
+              showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                builder: (sheetCtx) => SafeArea(
+                  child: DraggableScrollableSheet(
+                    expand: false,
+                    initialChildSize: 0.7,
+                    maxChildSize: 0.9,
+                    builder: (_, scrollCtrl) => Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'Learning History & Explanations',
+                            style: theme.textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Review your missed exercises and explanations without altering past scores, then try fresh equivalent variations.',
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: 12),
+                          Expanded(
+                            child: ListView.separated(
+                              controller: scrollCtrl,
+                              itemCount: missedOrig.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 10),
+                              itemBuilder: (_, idx) {
+                                final q = missedOrig[idx];
+                                final ansLabel = q.options
+                                    .where((o) => o.id == q.correctId)
+                                    .map((o) => o.localizedLabel(lang))
+                                    .firstOrNull;
+                                return KnowSurfaceCard(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        q.field.localizedShortName(lang),
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(color: c.primary),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        q.localizedPrompt(lang),
+                                        style: theme.textTheme.titleSmall,
+                                      ),
+                                      if (ansLabel != null) ...[
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          'Answer: $ansLabel',
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                            color: c.emerald,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        q.localizedExplanation(lang),
+                                        style: theme.textTheme.bodyMedium,
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          KnowPrimaryButton(
+                            label: 'Practice Equivalent Questions',
+                            icon: Icons.play_arrow_rounded,
+                            onPressed: () {
+                              Navigator.of(sheetCtx).pop();
+                              final pairs = ref
+                                  .read(itemRepositoryProvider)
+                                  .buildEquivalentMistakeReview(
+                                    missedOrig,
+                                    sessionSeed:
+                                        DateTime.now().millisecondsSinceEpoch,
+                                  );
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => QuestionCanvasScreen(
+                                    items: [
+                                      for (final p in pairs) p.reviewItem,
+                                    ],
+                                    mistakeSourceParentIds: [
+                                      for (final p in pairs)
+                                        p.sourceParentBaseId,
+                                    ],
+                                    isBaseline: false,
+                                    countsAsTry: false,
+                                    isMistakeReview: true,
+                                    sessionTitle: 'Equivalent Mistake Practice',
+                                    untimed: true,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               );

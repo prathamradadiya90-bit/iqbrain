@@ -928,8 +928,8 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
           Text(
             AppStrings.t(
               lang,
-              'Find Your Starting IQ Level',
-              'अपना शुरुआती IQ स्तर जानें',
+              'Find Your Starting Practice Level',
+              'अपना शुरुआती अभ्यास स्तर जानें',
             ),
             textAlign: TextAlign.center,
             style: theme.textTheme.headlineMedium,
@@ -938,8 +938,8 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
           Text(
             AppStrings.t(
               lang,
-              'Nine skills. Two questions each. One crystal-clear IQ score.',
-              'सभी 9 क्षेत्रों से 2-2 प्रश्न — आपका सटीक IQ स्कोर जानने के लिए।',
+              'Nine skills. Two questions each. A clear practice snapshot.',
+              'सभी 9 कौशलों से 2-2 प्रश्न — आपकी शुरुआती अभ्यास झलक के लिए।',
             ),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium,
@@ -963,7 +963,7 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
           ),
           const SizedBox(height: 20),
           KnowPrimaryButton(
-            label: 'FIND MY IQ LEVEL (9 DOMAINS)',
+            label: 'FIND MY PRACTICE LEVEL (9 DOMAINS)',
             onPressed: () {
               setState(() => _startWithCalibration = true);
               _finishOnboarding();
@@ -1046,7 +1046,7 @@ class BaselineIntroAndResultScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'Multi-Domain IQ Calibration',
+                    'Multi-Domain Practice Check',
                     style: theme.textTheme.headlineMedium,
                   ),
                   const SizedBox(height: 8),
@@ -1058,7 +1058,7 @@ class BaselineIntroAndResultScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Tests all 9 IQ pillars: Patterns, Logic, Memory, Speed, Spatial, Verbal, Knowledge, Recall & Arithmetic.',
+                    'Explores all 9 cognitive skills: Patterns, Logic, Memory, Speed, Spatial, Verbal, Knowledge, Recall & Arithmetic.',
                     style: theme.textTheme.bodyLarge,
                   ),
                   const SizedBox(height: 14),
@@ -1085,7 +1085,7 @@ class BaselineIntroAndResultScreen extends ConsumerWidget {
                             items: items,
                             isBaseline: true,
                             countsAsTry: false,
-                            sessionTitle: 'Multi-Domain IQ Calibration',
+                            sessionTitle: 'Multi-Domain Practice Check',
                             untimed: true,
                           ),
                         ),
