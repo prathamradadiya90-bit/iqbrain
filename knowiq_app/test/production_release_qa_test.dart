@@ -10,6 +10,7 @@ import 'package:knowiq_app/core/theme/app_theme.dart';
 import 'package:knowiq_app/core/utils/seeded_rng.dart';
 import 'package:knowiq_app/core/utils/sound_fx_service.dart';
 import 'package:knowiq_app/features/app_state/app_controller.dart';
+import 'package:knowiq_app/features/coach_and_more/domain/ai_coach_engine.dart';
 import 'package:knowiq_app/features/coach_and_more/presentation/extra_screens.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/cognitive_field.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/irt_engine.dart';
@@ -409,6 +410,79 @@ void main() {
       await tester.tap(playButton);
       await tester.pump(const Duration(milliseconds: 1400));
       expect(tester.takeException(), isNull);
+    });
+
+    test('AiCoachEngine safely handles oversized integers and huge math results', () {
+      final seqReply = AiCoachEngine.generateReply(
+        prompt: '99999999999999999999999999, 1, 2',
+        userName: 'Tester',
+        iqScore: 105,
+        iqLevel: 3,
+        xp: 120,
+        streakDays: 2,
+        heartsRemaining: 5,
+        weakestField: CognitiveField.fluidReasoning,
+      );
+      expect(seqReply.reply, isNotEmpty);
+
+      final mathReply = AiCoachEngine.generateReply(
+        prompt: '999999999999 * 999999999999',
+        userName: 'Tester',
+        iqScore: 105,
+        iqLevel: 3,
+        xp: 120,
+        streakDays: 2,
+        heartsRemaining: 5,
+        weakestField: CognitiveField.fluidReasoning,
+      );
+      expect(mathReply.reply, isNotEmpty);
+    });
+
+    test('All 8 ProceduralGenerators produce valid unique options across tiers 1-5', () {
+      for (var tier = 1; tier <= 5; tier++) {
+        for (var seed = 1; seed <= 25; seed++) {
+          final items = [
+            ProceduralGenerators.generateNumericalSeries(tier: tier, seed: seed),
+            ProceduralGenerators.generatePatternMatrix(tier: tier, seed: seed),
+            ProceduralGenerators.generateVisualOddOneOut(tier: tier, seed: seed),
+            ProceduralGenerators.generateMemorySpan(
+              tier: tier,
+              seed: seed,
+              reverseOrder: seed.isEven,
+            ),
+            ProceduralGenerators.generateProcessingSpeed(tier: tier, seed: seed),
+            ProceduralGenerators.generateSymbolHunt(tier: tier, seed: seed),
+            ProceduralGenerators.generateSpatialRotation(tier: tier, seed: seed),
+            ProceduralGenerators.generateMegaComplexChallenge(
+              complexityLevel: tier,
+              seed: seed,
+            ),
+          ];
+          for (final item in items) {
+            expect(item.prompt.trim(), isNotEmpty, reason: '${item.itemId} empty prompt');
+            expect(item.explanation.trim(), isNotEmpty,
+                reason: '${item.itemId} empty explanation');
+            expect(item.options, isNotEmpty, reason: '${item.itemId} empty options');
+            expect(
+              item.options.any((o) => o.id == item.correctId),
+              isTrue,
+              reason: '${item.itemId} missing correctId ${item.correctId}',
+            );
+            expect(
+              item.options.map((o) => o.id).toSet().length,
+              item.options.length,
+              reason: '${item.itemId} duplicate option IDs',
+            );
+            if (item.options.every((o) => o.visual == null)) {
+              expect(
+                item.options.map((o) => o.label).toSet().length,
+                item.options.length,
+                reason: '${item.itemId} duplicate labels: ${item.options.map((o) => o.label).toList()}',
+              );
+            }
+          }
+        }
+      }
     });
   });
 }

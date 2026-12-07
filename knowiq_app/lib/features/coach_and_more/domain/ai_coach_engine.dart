@@ -241,7 +241,12 @@ class AiCoachEngine {
     }
     final matches = RegExp(r'-?\d+').allMatches(text).toList();
     if (matches.length < 3) return null;
-    final nums = matches.map((m) => int.parse(m.group(0)!)).toList();
+    final nums = <int>[];
+    for (final m in matches) {
+      final parsed = int.tryParse(m.group(0)!);
+      if (parsed == null) return null;
+      nums.add(parsed);
+    }
 
     // Check constant arithmetic difference
     final diffs = <int>[
@@ -300,7 +305,7 @@ class AiCoachEngine {
     try {
       final val = _SimpleExprParser(expr).parse();
       if (val.isNaN || val.isInfinite) return null;
-      final formatted = (val - val.round()).abs() < 1e-9
+      final formatted = val.abs() < 1e15 && (val - val.round()).abs() < 1e-9
           ? '${val.round()}'
           : val.toStringAsFixed(2);
       return "Let's walk through **$expr** cleanly using order of operations (Brackets → ×/÷ → +/−):\n\n"
