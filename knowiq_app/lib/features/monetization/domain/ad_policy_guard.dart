@@ -300,12 +300,14 @@ class TryEconomyState {
   }
 
   List<String> _prunedTimestamps(DateTime now) {
-    return [
-      for (final raw in testTimestampsIso)
-        if (DateTime.tryParse(raw) != null &&
-            now.difference(DateTime.parse(raw)).inSeconds < 24 * 3600)
-          raw,
-    ];
+    final out = <String>[];
+    for (final raw in testTimestampsIso) {
+      final dt = DateTime.tryParse(raw);
+      if (dt != null && now.difference(dt).inSeconds < 24 * 3600) {
+        out.add(raw);
+      }
+    }
+    return out;
   }
 
   TryEconomyState copyWith({

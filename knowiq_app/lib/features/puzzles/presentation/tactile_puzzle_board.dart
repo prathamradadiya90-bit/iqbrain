@@ -11,6 +11,7 @@ class TactilePuzzleStudioScreen extends StatefulWidget {
   final TactilePuzzleFamily initialFamily;
   final int difficulty;
   final int seed;
+  final bool soundEnabled;
   final void Function(TactilePuzzleSpec spec)? onSolved;
 
   const TactilePuzzleStudioScreen({
@@ -18,6 +19,7 @@ class TactilePuzzleStudioScreen extends StatefulWidget {
     this.initialFamily = TactilePuzzleFamily.slidingTile,
     this.difficulty = 1,
     this.seed = 1042,
+    this.soundEnabled = true,
     this.onSolved,
   });
 
@@ -69,7 +71,10 @@ class _TactilePuzzleStudioScreenState extends State<TactilePuzzleStudioScreen> {
   void _handleSolved() {
     if (_solved) return;
     _solved = true;
-    SoundFxService.playAnswerFeedback(isCorrect: true, soundEnabled: true);
+    SoundFxService.playAnswerFeedback(
+      isCorrect: true,
+      soundEnabled: widget.soundEnabled,
+    );
     widget.onSolved?.call(_spec);
   }
 
@@ -83,7 +88,7 @@ class _TactilePuzzleStudioScreenState extends State<TactilePuzzleStudioScreen> {
     final c2 = emptyIdx % cols;
     if ((r1 - r2).abs() + (c1 - c2).abs() != 1) return;
 
-    SoundFxService.tapSelection();
+    SoundFxService.tapSelection(soundEnabled: widget.soundEnabled);
     setState(() {
       _tileUndo.add(List<int>.from(_tiles));
       _tiles[emptyIdx] = _tiles[idx];
@@ -98,7 +103,7 @@ class _TactilePuzzleStudioScreenState extends State<TactilePuzzleStudioScreen> {
     if (_solved) return;
     final last = _spec.gridRows * _spec.gridCols - 1;
     if (idx == 0 || idx == last || _spec.blockedCells.contains(idx)) return;
-    SoundFxService.tapSelection();
+    SoundFxService.tapSelection(soundEnabled: widget.soundEnabled);
     setState(() {
       if (_circuitActive.contains(idx)) {
         _circuitActive.remove(idx);
@@ -118,7 +123,7 @@ class _TactilePuzzleStudioScreenState extends State<TactilePuzzleStudioScreen> {
 
   void _toggleWeight(int w) {
     if (_solved) return;
-    SoundFxService.tapSelection();
+    SoundFxService.tapSelection(soundEnabled: widget.soundEnabled);
     setState(() {
       if (_selectedWeights.contains(w)) {
         _selectedWeights.remove(w);
@@ -135,7 +140,7 @@ class _TactilePuzzleStudioScreenState extends State<TactilePuzzleStudioScreen> {
 
   void _rotateDial(int delta) {
     if (_solved) return;
-    SoundFxService.tapSelection();
+    SoundFxService.tapSelection(soundEnabled: widget.soundEnabled);
     setState(() {
       _quarterTurns = (_quarterTurns + delta) % 4;
       if (_quarterTurns < 0) _quarterTurns += 4;
@@ -150,7 +155,7 @@ class _TactilePuzzleStudioScreenState extends State<TactilePuzzleStudioScreen> {
     if (_spec.foldSourceCells.contains(idx)) return;
     final inExpectedHalf = _spec.foldHorizontalAxis ? (idx >= 8) : ((idx % 4) >= 2);
     if (!inExpectedHalf) return;
-    SoundFxService.tapSelection();
+    SoundFxService.tapSelection(soundEnabled: widget.soundEnabled);
     setState(() {
       if (_foldPicks.contains(idx)) {
         _foldPicks.remove(idx);
@@ -168,7 +173,7 @@ class _TactilePuzzleStudioScreenState extends State<TactilePuzzleStudioScreen> {
     if (_solved) return;
     if (_spec.blockedCells.contains(idx)) return;
     if (_routeSteps.length > 1 && idx == _routeSteps[_routeSteps.length - 2]) {
-      SoundFxService.tapSelection();
+      SoundFxService.tapSelection(soundEnabled: widget.soundEnabled);
       setState(() => _routeSteps.removeLast());
       return;
     }
@@ -178,7 +183,7 @@ class _TactilePuzzleStudioScreenState extends State<TactilePuzzleStudioScreen> {
     final dr = (prev ~/ cols - idx ~/ cols).abs();
     final dc = (prev % cols - idx % cols).abs();
     if (dr + dc != 1) return;
-    SoundFxService.tapSelection();
+    SoundFxService.tapSelection(soundEnabled: widget.soundEnabled);
     setState(() {
       _routeSteps.add(idx);
       if (TactilePuzzleValidator.hasValidRouteViaWaypoint(

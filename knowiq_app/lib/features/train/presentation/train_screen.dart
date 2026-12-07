@@ -257,6 +257,7 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (_) => TactilePuzzleStudioScreen(
+                                  soundEnabled: state.soundEnabled,
                                   onSolved: (spec) => ref
                                       .read(appControllerProvider.notifier)
                                       .recordInteractivePuzzleSolved(spec),

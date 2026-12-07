@@ -365,5 +365,16 @@ void main() {
       expect(find.textContaining('· 8Q'), findsNothing);
       expect(tester.takeException(), isNull);
     });
+
+    test('spatial rotation generator emits localized Hindi turn labels', () {
+      for (var s = 1; s <= 12; s++) {
+        final item = ProceduralGenerators.generateSpatialRotation(tier: 3, seed: s);
+        expect(item.promptHi, isNotNull);
+        expect(item.explanationHi, isNotNull);
+        expect(item.promptHi!.toLowerCase(), isNot(contains('clockwise')));
+        expect(item.explanationHi!.toLowerCase(), isNot(contains('clockwise')));
+        expect(item.promptHi!.toLowerCase(), isNot(contains('half-turn')));
+      }
+    });
   });
 }

@@ -622,7 +622,7 @@ abstract final class ProceduralGenerators {
       irtA: 1.25,
       irtB: (t - 2) * 0.85,
       prompt: 'Mentally rotate this tile $turnLabel.',
-      promptHi: 'इस टाइल को मन में $turnLabel घुमाएँ।',
+      promptHi: 'इस टाइल को मन में $turnLabelHi घुमाएँ।',
       subPrompt: 'Track the pointed tip or marker notch as it turns.',
       subPromptHi: 'ऊपरी नोक या निशान को घूमते हुए देखें।',
       stimulusVisual: stimulus,
@@ -632,7 +632,7 @@ abstract final class ProceduralGenerators {
       hintHi: 'देखें कि घुमाने के बाद निशान किस दिशा में जाता है।',
       explanation:
           'Starting at $baseRot° and rotating $turnLabel lands at $targetRot°.',
-      explanationHi: '$baseRot° से $turnLabel घुमाने पर आकृति $targetRot° पर आती है।',
+      explanationHi: '$baseRot° से $turnLabelHi घुमाने पर आकृति $targetRot° पर आती है।',
       generatorName: 'rotate_fold',
       seed: seed,
     );

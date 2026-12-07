@@ -2228,12 +2228,13 @@ class AppController extends Notifier<AppState> {
     }
 
     // Track rolling 24h test timestamps for the strict 3-test / 24h cycle limit.
-    var nextTs = [
-      for (final raw in economy.testTimestampsIso)
-        if (DateTime.tryParse(raw) != null &&
-            now.difference(DateTime.parse(raw)).inSeconds < 24 * 3600)
-          raw,
-    ];
+    var nextTs = <String>[];
+    for (final raw in economy.testTimestampsIso) {
+      final dt = DateTime.tryParse(raw);
+      if (dt != null && now.difference(dt).inSeconds < 24 * 3600) {
+        nextTs.add(raw);
+      }
+    }
     if (!isBaseline && countsAsTry && !isMysteryReplay && itemTotal > 0) {
       nextTs.add(now.toIso8601String());
     }

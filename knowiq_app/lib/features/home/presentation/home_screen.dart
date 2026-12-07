@@ -535,8 +535,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     final hasPaused = state.pausedSessionTitle != null;
-    final pausedTotal = state.pausedWorkout?.items.length ?? 10;
-    final pausedStep = ((state.pausedQuestionIndex ?? 0) + 1).clamp(1, pausedTotal);
     final nextTaskNumber =
         pos.taskIndexInUnit.clamp(1, activeUnit.tasks.length);
 
@@ -944,6 +942,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         KnowPageRoute(
           builder: (_) => TactilePuzzleStudioScreen(
             difficulty: activeChapterIdx >= 5 ? 3 : (activeChapterIdx >= 2 ? 2 : 1),
+            soundEnabled: state.soundEnabled,
             onSolved: (spec) => ctrl.recordInteractivePuzzleSolved(spec),
           ),
         ),
