@@ -1556,7 +1556,7 @@ class _ChapterUnitPath extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        '${task.taskIndex} · ${task.competitionName} · ${task.questionCount}Q',
+                        '${task.taskIndex} · ${task.competitionName}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,

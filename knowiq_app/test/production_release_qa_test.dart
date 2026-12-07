@@ -15,6 +15,7 @@ import 'package:knowiq_app/features/cognitive_engine/domain/cognitive_field.dart
 import 'package:knowiq_app/features/cognitive_engine/domain/irt_engine.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/procedural_generators.dart';
 import 'package:knowiq_app/features/growth/presentation/growth_screen.dart';
+import 'package:knowiq_app/features/home/presentation/home_screen.dart';
 import 'package:knowiq_app/features/monetization/data/ad_consent_service.dart';
 import 'package:knowiq_app/features/profile/presentation/profile_screen.dart';
 import 'package:knowiq_app/features/session/presentation/question_canvas_screen.dart';
@@ -344,6 +345,25 @@ void main() {
       await SoundFxService.playToneSequence(const [1, 2], soundEnabled: false);
       await SoundFxService.playCelebration(soundEnabled: false);
       expect(calls, isEmpty);
+    });
+  });
+
+  group('Home Path Node Clean Labels', () {
+    testWidgets('path nodes display task index and name without question-count suffix',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(_hostScreen(const HomeScreen()));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      await tester.scrollUntilVisible(
+        find.text('1 · Word Spark'),
+        250,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('1 · Word Spark'), findsOneWidget);
+      expect(find.textContaining('· 7Q'), findsNothing);
+      expect(find.textContaining('· 8Q'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
   });
 }
