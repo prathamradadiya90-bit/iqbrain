@@ -121,6 +121,7 @@ class _SoundTestScreenState extends ConsumerState<SoundTestScreen>
   bool _playing = false;
   bool _checked = false;
   bool _done = false;
+  int _playToken = 0;
   final Map<CognitiveField, List<ObservedResponse>> _results = {};
 
   @override
@@ -140,6 +141,7 @@ class _SoundTestScreenState extends ConsumerState<SoundTestScreen>
   }
 
   Future<void> _playCurrent({required bool isB}) async {
+    final token = ++_playToken;
     final item = _items[_idx];
     final seq = isB ? (item.tonesB ?? item.tonesA) : item.tonesA;
     final soundOn = ref.read(appControllerProvider).soundEnabled;
@@ -148,7 +150,7 @@ class _SoundTestScreenState extends ConsumerState<SoundTestScreen>
     _waveCtrl.repeat();
     await SoundFxService.playToneSequence(seq, soundEnabled: soundOn);
     await Future<void>.delayed(Duration(milliseconds: 220 * seq.length));
-    if (!mounted) return;
+    if (!mounted || token != _playToken) return;
     _waveCtrl.stop();
     setState(() => _playing = false);
   }
@@ -185,6 +187,8 @@ class _SoundTestScreenState extends ConsumerState<SoundTestScreen>
       });
       _playCurrent(isB: false);
     } else {
+      _playToken++;
+      _waveCtrl.stop();
       ctrl.recordSessionCompletion(
         isBaseline: false,
         countsAsTry: false,
@@ -193,7 +197,10 @@ class _SoundTestScreenState extends ConsumerState<SoundTestScreen>
         resultsByField: _results,
         missedItems: const [],
       );
-      setState(() => _done = true);
+      setState(() {
+        _playing = false;
+        _done = true;
+      });
     }
   }
 

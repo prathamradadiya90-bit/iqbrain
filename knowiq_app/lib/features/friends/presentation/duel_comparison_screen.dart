@@ -24,8 +24,12 @@ class DuelComparisonScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final state = ref.watch(appControllerProvider);
 
-    final myPct = ((duel.myScore / duel.totalQuestions) * 100).round();
-    final oppPct = ((duel.friendScore / duel.totalQuestions) * 100).round();
+    final myPct = duel.totalQuestions <= 0
+        ? 0
+        : ((duel.myScore / duel.totalQuestions) * 100).round();
+    final oppPct = duel.totalQuestions <= 0
+        ? 0
+        : ((duel.friendScore / duel.totalQuestions) * 100).round();
     final headline = duel.isWin
         ? 'Great Challenge!'
         : (duel.isTie ? 'Balanced Match!' : 'Excellent Effort!');

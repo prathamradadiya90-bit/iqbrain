@@ -14,11 +14,13 @@ import 'package:knowiq_app/features/coach_and_more/presentation/extra_screens.da
 import 'package:knowiq_app/features/cognitive_engine/domain/cognitive_field.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/irt_engine.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/procedural_generators.dart';
+import 'package:knowiq_app/features/friends/presentation/duel_comparison_screen.dart';
 import 'package:knowiq_app/features/growth/presentation/growth_screen.dart';
 import 'package:knowiq_app/features/home/presentation/home_screen.dart';
 import 'package:knowiq_app/features/monetization/data/ad_consent_service.dart';
 import 'package:knowiq_app/features/profile/presentation/profile_screen.dart';
 import 'package:knowiq_app/features/session/presentation/question_canvas_screen.dart';
+import 'package:knowiq_app/features/session/presentation/sound_test_screen.dart';
 import 'package:knowiq_app/features/train/presentation/train_screen.dart';
 import 'package:knowiq_app/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -375,6 +377,38 @@ void main() {
         expect(item.explanationHi!.toLowerCase(), isNot(contains('clockwise')));
         expect(item.promptHi!.toLowerCase(), isNot(contains('half-turn')));
       }
+    });
+
+    testWidgets('DuelComparisonScreen guards totalQuestions <= 0 without crash',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final duel = FriendDuelRecord(
+        id: 'd_zero',
+        opponentName: 'Aman',
+        seed: 4829,
+        myScore: 0,
+        friendScore: 0,
+        totalQuestions: 0,
+        createdIso: '2026-12-07T00:00:00.000Z',
+      );
+      await tester.pumpWidget(
+        _hostScreen(DuelComparisonScreen(duel: duel, onRematch: () {})),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('0/0 (0%)'), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('SoundTestScreen handles rapid play taps cleanly', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(_hostScreen(const SoundTestScreen()));
+      await tester.pump(const Duration(milliseconds: 50));
+      final playButton = find.byType(FilledButton).first;
+      await tester.tap(playButton);
+      await tester.pump(const Duration(milliseconds: 40));
+      await tester.tap(playButton);
+      await tester.pump(const Duration(milliseconds: 1400));
+      expect(tester.takeException(), isNull);
     });
   });
 }
