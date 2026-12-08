@@ -1912,7 +1912,7 @@ class _FirstTimeGuideCard extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              color: c.surfaceMuted,
+              color: c.surfaceSubtle,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
