@@ -15,6 +15,7 @@ import '../../cognitive_engine/domain/curriculum_catalog.dart';
 import '../../gamification/presentation/mystery_chest_dialog.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
 import '../../onboarding/presentation/age_gate_screen.dart';
+import '../../onboarding/presentation/interactive_tutorial_screen.dart';
 import '../../puzzles/presentation/tactile_puzzle_board.dart';
 import '../../session/presentation/question_canvas_screen.dart';
 import '../../session/presentation/sound_test_screen.dart';
@@ -38,6 +39,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   int? _selectedChapter;
   int? _selectedUnit;
+  bool _showAllHomeCards = false;
   late final ScrollController _scrollCtrl;
   final ValueNotifier<double> _scrollPx = ValueNotifier<double>(0.0);
 
@@ -414,6 +416,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
           ],
+        ),
+        const SizedBox(width: 6),
+        hudIconBtn(
+          tooltip: 'How KnowIQ Works (60s Tour)',
+          onTap: () => Navigator.of(context).push(
+            KnowPageRoute(builder: (_) => const InteractiveTutorialScreen()),
+          ),
+          icon: Icon(Icons.help_outline_rounded,
+              size: 18, color: c.textPrimary),
         ),
       ],
     );
@@ -1251,6 +1262,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               )
             : null;
 
+    final showFirstTimeGuide =
+        !state.hasDismissedFirstTimeGuide && state.sessionsCompleted < 2;
+    final firstTimeGuideCard = showFirstTimeGuide
+        ? _FirstTimeGuideCard(
+            userName: state.userName,
+            hasCompletedFirstTask: state.sessionsCompleted >= 1,
+            hasCustomEmojiAvatar: state.avatarConfig.emojiRecipe != null,
+            onStartFirstTask: (hasPaused || economy.canStartSession)
+                ? launchDailyWorkout
+                : showHeartsOrLimitSnack,
+            onOpenTour: () => Navigator.of(context).push(
+              KnowPageRoute(
+                builder: (_) => const InteractiveTutorialScreen(),
+              ),
+            ),
+            onOpenAvatar: () => Navigator.of(context).push(
+              KnowPageRoute(builder: (_) => const IdentityEditorScreen()),
+            ),
+            onDismiss: ctrl.dismissFirstTimeGuide,
+          )
+        : null;
+
+    final showSecondaryCards =
+        state.sessionsCompleted > 0 || _showAllHomeCards;
+
     return Scaffold(
       key: _scaffoldKey,
       drawer: HomeSidebarDrawer(
@@ -1289,6 +1325,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       KnowEntrance(delayMs: 0, child: topStatus),
                       const SizedBox(height: 10),
                       KnowEntrance(delayMs: 40, child: unitBanner),
+                      if (firstTimeGuideCard != null) ...[
+                        const SizedBox(height: 12),
+                        KnowEntrance(delayMs: 60, child: firstTimeGuideCard),
+                      ],
                       const SizedBox(height: 12),
                       if (twoCol)
                         Row(
@@ -1325,21 +1365,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         )
                       else ...[
                         KnowEntrance(delayMs: 80, child: pathNodes),
-                        const SizedBox(height: 14),
-                        KnowEntrance(delayMs: 110, child: streakWidgetCard),
-                        const SizedBox(height: 14),
-                        KnowEntrance(delayMs: 140, child: soundSuiteCard),
-                        const SizedBox(height: 14),
-                        KnowEntrance(delayMs: 230, child: triesCard),
-                        const SizedBox(height: 14),
-                        KnowEntrance(delayMs: 245, child: dailyQuestsCard),
-                        const SizedBox(height: 14),
-                        KnowEntrance(delayMs: 260, child: weekRingCard),
-                        const SizedBox(height: 14),
-                        KnowEntrance(delayMs: 290, child: focusCard),
-                        if (starterCard != null) ...[
-                          const SizedBox(height: 12),
-                          starterCard,
+                        if (!showSecondaryCards) ...[
+                          const SizedBox(height: 14),
+                          OutlinedButton.icon(
+                            onPressed: () =>
+                                setState(() => _showAllHomeCards = true),
+                            icon: const Icon(Icons.expand_more_rounded),
+                            label: const Text(
+                              'Explore Quests, Hearts & Sound Suite',
+                            ),
+                          ),
+                        ] else ...[
+                          const SizedBox(height: 14),
+                          KnowEntrance(delayMs: 110, child: streakWidgetCard),
+                          const SizedBox(height: 14),
+                          KnowEntrance(delayMs: 140, child: soundSuiteCard),
+                          const SizedBox(height: 14),
+                          KnowEntrance(delayMs: 230, child: triesCard),
+                          const SizedBox(height: 14),
+                          KnowEntrance(delayMs: 245, child: dailyQuestsCard),
+                          const SizedBox(height: 14),
+                          KnowEntrance(delayMs: 260, child: weekRingCard),
+                          const SizedBox(height: 14),
+                          KnowEntrance(delayMs: 290, child: focusCard),
+                          if (starterCard != null) ...[
+                            const SizedBox(height: 12),
+                            starterCard,
+                          ],
                         ],
                       ],
                     ],
@@ -1757,6 +1809,201 @@ class _ChapterUnitPath extends StatelessWidget {
           }),
         ],
       ),
+    );
+  }
+}
+
+class _FirstTimeGuideCard extends StatelessWidget {
+  final String? userName;
+  final bool hasCompletedFirstTask;
+  final bool hasCustomEmojiAvatar;
+  final VoidCallback onStartFirstTask;
+  final VoidCallback onOpenTour;
+  final VoidCallback onOpenAvatar;
+  final VoidCallback onDismiss;
+
+  const _FirstTimeGuideCard({
+    required this.userName,
+    required this.hasCompletedFirstTask,
+    required this.hasCustomEmojiAvatar,
+    required this.onStartFirstTask,
+    required this.onOpenTour,
+    required this.onOpenAvatar,
+    required this.onDismiss,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.kc;
+    final theme = Theme.of(context);
+    final trimmed = userName?.trim() ?? '';
+    final greeting = trimmed.isNotEmpty
+        ? 'Welcome, $trimmed! Start in 3 easy steps'
+        : 'Welcome! Start in 3 easy steps';
+
+    return KnowSurfaceCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: c.primarySoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.explore_rounded, color: c.primary, size: 18),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(greeting, style: theme.textTheme.titleMedium),
+                    Text(
+                      'New here? Follow these quick steps so nothing feels confusing.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: c.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Dismiss guide',
+                visualDensity: VisualDensity.compact,
+                onPressed: onDismiss,
+                icon: Icon(Icons.close_rounded, size: 18, color: c.textSecondary),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _GuideStepRow(
+            stepNumber: '1',
+            title: 'Play Task 1 (~2 min)',
+            subtitle: 'Tap START 1 above or circle 1 on the path.',
+            done: hasCompletedFirstTask,
+            actionLabel: 'Start',
+            onAction: onStartFirstTask,
+          ),
+          const SizedBox(height: 8),
+          _GuideStepRow(
+            stepNumber: '2',
+            title: 'Take the 60s Interactive Tour',
+            subtitle: 'See how XP, streaks, hearts & 9 IQ domains work.',
+            done: false,
+            actionLabel: 'Tour',
+            onAction: onOpenTour,
+          ),
+          const SizedBox(height: 8),
+          _GuideStepRow(
+            stepNumber: '3',
+            title: 'Pick Your 3D Emoji Avatar',
+            subtitle: 'Choose from 12 characters or customize your look.',
+            done: hasCustomEmojiAvatar,
+            actionLabel: 'Avatar',
+            onAction: onOpenAvatar,
+          ),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: c.surfaceMuted,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              'Top bar: ⚡ XP points  ·  🔥 Daily streak  ·  ❤️ Hearts (mistakes)  ·  3/3 Daily tests',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: c.textSecondary,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GuideStepRow extends StatelessWidget {
+  final String stepNumber;
+  final String title;
+  final String subtitle;
+  final bool done;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  const _GuideStepRow({
+    required this.stepNumber,
+    required this.title,
+    required this.subtitle,
+    required this.done,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.kc;
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Container(
+          width: 24,
+          height: 24,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: done ? c.emeraldSoft : c.primarySoft,
+            shape: BoxShape.circle,
+          ),
+          child: done
+              ? Icon(Icons.check_rounded, size: 15, color: c.emerald)
+              : Text(
+                  stepNumber,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: c.primary,
+                  ),
+                ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  decoration: done ? TextDecoration.lineThrough : null,
+                ),
+              ),
+              Text(
+                subtitle,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: c.textSecondary,
+                  fontSize: 11.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        FilledButton.tonal(
+          onPressed: onAction,
+          style: FilledButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          ),
+          child: Text(actionLabel),
+        ),
+      ],
     );
   }
 }

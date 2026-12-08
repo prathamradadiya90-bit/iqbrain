@@ -15,6 +15,7 @@ import 'package:knowiq_app/features/gamification/domain/daily_quest_catalog.dart
 import 'package:knowiq_app/features/gamification/domain/reward_engine.dart';
 import 'package:knowiq_app/features/gamification/presentation/collection_screen.dart';
 import 'package:knowiq_app/features/gamification/presentation/mystery_chest_dialog.dart';
+import 'package:knowiq_app/features/home/presentation/home_screen.dart';
 import 'package:knowiq_app/features/home/presentation/home_sidebar_drawer.dart';
 import 'package:knowiq_app/features/monetization/data/ad_consent_service.dart';
 import 'package:knowiq_app/features/puzzles/domain/tactile_puzzle_engine.dart';
@@ -440,6 +441,36 @@ void main() {
       await tester.pump();
       expect(updated, isNotNull);
       expect(updated!.gender, 'm');
+    });
+
+    testWidgets('HomeScreen shows First-Time Quick-Start Guide and progressive disclosure for new users', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.build(brightness: Brightness.light, comfortMode: false),
+            home: const HomeScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Start in 3 easy steps'), findsOneWidget);
+      expect(find.text('Play Task 1 (~2 min)'), findsOneWidget);
+      expect(find.text('Take the 60s Interactive Tour'), findsOneWidget);
+      expect(find.text('Pick Your 3D Emoji Avatar'), findsOneWidget);
+      expect(find.text('Explore Quests, Hearts & Sound Suite'), findsOneWidget);
+      expect(find.text('Daily Quests'), findsNothing);
+
+      await tester.ensureVisible(find.text('Explore Quests, Hearts & Sound Suite'));
+      await tester.tap(find.text('Explore Quests, Hearts & Sound Suite'));
+      await tester.pumpAndSettle();
+      expect(find.text('Daily Quests'), findsOneWidget);
+
+      await tester.ensureVisible(find.byTooltip('Dismiss guide'));
+      await tester.tap(find.byTooltip('Dismiss guide'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Start in 3 easy steps'), findsNothing);
     });
   });
 }

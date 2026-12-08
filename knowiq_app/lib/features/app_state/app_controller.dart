@@ -364,6 +364,7 @@ class AppState {
   final int? userAge;
   final AgeBand ageBand;
   final bool hasCompletedBaseline;
+  final bool hasDismissedFirstTimeGuide;
   final bool comfortMode;
   final bool highContrast;
   final bool reducedMotion;
@@ -454,6 +455,7 @@ class AppState {
     this.userAge,
     this.ageBand = AgeBand.unknown,
     this.hasCompletedBaseline = false,
+    this.hasDismissedFirstTimeGuide = false,
     this.comfortMode = false,
     this.highContrast = false,
     this.reducedMotion = false,
@@ -866,6 +868,7 @@ class AppState {
     bool clearAge = false,
     AgeBand? ageBand,
     bool? hasCompletedBaseline,
+    bool? hasDismissedFirstTimeGuide,
     bool? comfortMode,
     bool? highContrast,
     bool? reducedMotion,
@@ -958,6 +961,8 @@ class AppState {
       userAge: clearAge ? null : (userAge ?? this.userAge),
       ageBand: ageBand ?? this.ageBand,
       hasCompletedBaseline: hasCompletedBaseline ?? this.hasCompletedBaseline,
+      hasDismissedFirstTimeGuide:
+          hasDismissedFirstTimeGuide ?? this.hasDismissedFirstTimeGuide,
       comfortMode: comfortMode ?? this.comfortMode,
       highContrast: highContrast ?? this.highContrast,
       reducedMotion: reducedMotion ?? this.reducedMotion,
@@ -1312,6 +1317,8 @@ class AppController extends Notifier<AppState> {
         userAge: age,
         ageBand: band,
         hasCompletedBaseline: map['hasCompletedBaseline'] as bool? ?? false,
+        hasDismissedFirstTimeGuide:
+            map['hasDismissedFirstTimeGuide'] as bool? ?? false,
         comfortMode: map['comfortMode'] as bool? ?? (age != null && age >= 50),
         highContrast: map['highContrast'] as bool? ?? false,
         reducedMotion: map['reducedMotion'] as bool? ?? false,
@@ -1456,6 +1463,7 @@ class AppController extends Notifier<AppState> {
       'userEmail': s.userEmail,
       'userAge': s.userAge,
       'hasCompletedBaseline': s.hasCompletedBaseline,
+      'hasDismissedFirstTimeGuide': s.hasDismissedFirstTimeGuide,
       'comfortMode': s.comfortMode,
       'highContrast': s.highContrast,
       'reducedMotion': s.reducedMotion,
@@ -1711,6 +1719,11 @@ class AppController extends Notifier<AppState> {
 
   void markBaselineSkipped() {
     state = state.copyWith(hasCompletedBaseline: true);
+    _persist();
+  }
+
+  void dismissFirstTimeGuide() {
+    state = state.copyWith(hasDismissedFirstTimeGuide: true);
     _persist();
   }
 
