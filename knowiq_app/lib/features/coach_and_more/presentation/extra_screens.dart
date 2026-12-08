@@ -253,38 +253,48 @@ class _IdentityEditorScreenState extends ConsumerState<IdentityEditorScreen> {
     final rng = math.Random();
     if (_cartoonMode == 'emoji') {
       final gender = rng.nextBool() ? 'm' : 'f';
-      final hairKeys = EmojiAvatarEngine.hairStyles.keys.toList();
-      final outfitKeys = EmojiAvatarEngine.outfitStyles.keys.toList();
+      final hairPool = gender == 'm'
+          ? EmojiAvatarEngine.maleHairStyles
+          : EmojiAvatarEngine.femaleHairStyles;
+      final hairColorVals = EmojiAvatarEngine.hairColors.values.toList();
+      final eyeColorVals = EmojiAvatarEngine.eyeColors.values.toList();
       final exprKeys = EmojiAvatarEngine.expressions.keys.toList();
-      final glassKeys = EmojiAvatarEngine.glassesOptions.keys.toList();
-      final hatKeys = EmojiAvatarEngine.hatOptions.keys.toList();
-      final facialKeys = EmojiAvatarEngine.facialHairOptions.keys.toList();
-      final earringKeys = EmojiAvatarEngine.earringOptions.keys.toList();
-      final bgKeys = EmojiAvatarEngine.bgStyles.keys.toList();
+      const glassList = ['none', 'round', 'square', 'sunglasses'];
+      const hatList = ['none', 'cap', 'beanie', 'grad'];
+      const facialList = ['none', 'stubble', 'beard', 'mustache'];
+      const bgList = ['gradient', 'sparkle', 'rays', 'bokeh'];
+      const browList = ['thin', 'normal', 'thick'];
+      final bgC2 = EmojiAvatarEngine
+          .bgColors[rng.nextInt(EmojiAvatarEngine.bgColors.length)];
       final recipe = EmojiAvatarRecipe(
         gender: gender,
         age: const ['k', 't', 'a'][rng.nextInt(3)],
-        skin: rng.nextInt(EmojiAvatarEngine.skinPalette.length),
-        eyeColor: rng.nextInt(EmojiAvatarEngine.eyeColors.length),
+        skin: EmojiAvatarEngine
+            .skinTones[rng.nextInt(EmojiAvatarEngine.skinTones.length)],
+        eyeColor: eyeColorVals[rng.nextInt(eyeColorVals.length)],
         eyeStyle: rng.nextBool() ? 'glossy' : 'classic',
-        brow: rng.nextInt(5),
+        brow: browList[rng.nextInt(browList.length)],
         lashes: gender == 'f' ? rng.nextBool() : false,
         blush: rng.nextBool(),
         freckles: rng.nextInt(4) == 0,
-        facialHair: gender == 'm' ? facialKeys[rng.nextInt(facialKeys.length)] : 'none',
-        hairStyle: hairKeys[rng.nextInt(hairKeys.length)],
-        hairColor: rng.nextInt(EmojiAvatarEngine.hairColors.length),
-        outfit: outfitKeys[rng.nextInt(outfitKeys.length)],
-        outfitColor: rng.nextInt(EmojiAvatarEngine.outfitColors.length),
-        glasses: glassKeys[rng.nextInt(glassKeys.length)],
-        hat: hatKeys[rng.nextInt(hatKeys.length)],
+        facialHair:
+            gender == 'm' ? facialList[rng.nextInt(facialList.length)] : 'none',
+        hairStyle: hairPool[rng.nextInt(hairPool.length)],
+        hairColor: hairColorVals[rng.nextInt(hairColorVals.length)],
+        outfitType: EmojiAvatarEngine
+            .outfits[rng.nextInt(EmojiAvatarEngine.outfits.length)],
+        outfitColor: EmojiAvatarEngine
+            .outfitColors[rng.nextInt(EmojiAvatarEngine.outfitColors.length)],
+        glasses: glassList[rng.nextInt(glassList.length)],
+        hat: hatList[rng.nextInt(hatList.length)],
         headphones: rng.nextInt(5) == 0,
-        earrings: earringKeys[rng.nextInt(earringKeys.length)],
+        earrings: rng.nextInt(3) == 0,
         flower: gender == 'f' && rng.nextInt(5) == 0,
         necklace: rng.nextInt(4) == 0,
         expression: exprKeys[rng.nextInt(exprKeys.length)],
-        bgStyle: bgKeys[rng.nextInt(bgKeys.length)],
-        bgColor: rng.nextInt(EmojiAvatarEngine.bgColors.length),
+        bgType: bgList[rng.nextInt(bgList.length)],
+        bgC1: '#ffffff',
+        bgC2: bgC2,
       );
       setState(() {
         _selectedEmojiStarter = '';

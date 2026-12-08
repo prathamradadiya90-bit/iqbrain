@@ -365,8 +365,8 @@ void main() {
           .length;
       expect(males, 6);
       expect(females, 6);
-      expect(EmojiAvatarEngine.hairStyles.length, 19);
-      expect(EmojiAvatarEngine.outfitStyles.length, 7);
+      expect(EmojiAvatarEngine.allHairStyles.length, 19);
+      expect(EmojiAvatarEngine.outfits.length, 7);
       expect(EmojiAvatarEngine.expressions.length, 12);
 
       for (final entry in EmojiAvatarEngine.starterRecipes.entries) {
@@ -392,13 +392,13 @@ void main() {
         usePhoto: false,
         genderStyle: 'male',
         presetId: 'Aarav',
-        emojiRecipe: aarav.copyWith(customHairHex: '#FF5500', glasses: 'round'),
+        emojiRecipe: aarav.copyWith(hairColor: '#FF5500', glasses: 'round'),
       );
       final decoded = KnowAvatarConfig.fromJson(cfg.toJson());
       expect(decoded.emojiRecipe, isNotNull);
       expect(decoded.emojiRecipe!.gender, 'm');
       expect(decoded.emojiRecipe!.hairStyle, aarav.hairStyle);
-      expect(decoded.emojiRecipe!.customHairHex, '#FF5500');
+      expect(decoded.emojiRecipe!.hairColor, '#FF5500');
       expect(decoded.emojiRecipe!.glasses, 'round');
     });
 
