@@ -453,23 +453,40 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 250));
 
       expect(find.textContaining('Start in 3 easy steps'), findsOneWidget);
       expect(find.text('Play Task 1 (~2 min)'), findsOneWidget);
       expect(find.text('Take the 60s Interactive Tour'), findsOneWidget);
       expect(find.text('Pick Your 3D Emoji Avatar'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Explore Quests, Hearts & Sound Suite'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('Explore Quests, Hearts & Sound Suite'), findsOneWidget);
       expect(find.text('Daily Quests'), findsNothing);
 
-      await tester.ensureVisible(find.text('Explore Quests, Hearts & Sound Suite'));
       await tester.tap(find.text('Explore Quests, Hearts & Sound Suite'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.scrollUntilVisible(
+        find.text('Daily Quests'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Daily Quests'), findsOneWidget);
 
-      await tester.ensureVisible(find.byTooltip('Dismiss guide'));
+      await tester.scrollUntilVisible(
+        find.byTooltip('Dismiss guide'),
+        -300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump(const Duration(milliseconds: 100));
       await tester.tap(find.byTooltip('Dismiss guide'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 250));
       expect(find.textContaining('Start in 3 easy steps'), findsNothing);
     });
   });
