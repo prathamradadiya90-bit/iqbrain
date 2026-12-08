@@ -3,8 +3,10 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../constants/brand_tokens.dart';
 import '../theme/app_theme.dart';
+import 'emoji_avatar_engine.dart';
 
 enum KnowLogoVariant { full, compact, iconOnly, monochromeLight, monochromeDark }
 
@@ -133,6 +135,23 @@ class _KnowLogoPainter extends CustomPainter {
       canvas.drawRRect(rect, Paint()..color = Colors.white);
     } else if (isMonoDark) {
       canvas.drawRRect(rect, Paint()..color = const Color(0xFF171725));
+    } else if (config.emojiRecipe != null) {
+      portrait = SizedBox(
+        width: innerSize,
+        height: innerSize,
+        child: ClipOval(
+          child: SvgPicture.string(
+            EmojiAvatarEngine.renderSvg(
+              config.emojiRecipe!,
+              uid: 'av_${config.presetId}_${size.round()}',
+              includeExtras: size >= 64,
+            ),
+            width: innerSize,
+            height: innerSize,
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
     } else {
       canvas.drawRRect(
         rect,
@@ -234,6 +253,7 @@ class KnowAvatarConfig {
   final String genderStyle; // 'female' or 'male'
   final int expression; // 0: Warm Smile, 1: Cheerful Grin, 2: Playful Wink, 3: Confident Smirk, 4: Calm Scholar
   final String presetId;
+  final EmojiAvatarRecipe? emojiRecipe;
 
   const KnowAvatarConfig({
     this.usePhoto = false,
@@ -253,6 +273,7 @@ class KnowAvatarConfig {
     this.genderStyle = 'female',
     this.expression = 0,
     this.presetId = '',
+    this.emojiRecipe,
   });
 
   /// 10 chapter-themed color-graded arc frames unlocked through progression.
@@ -455,6 +476,8 @@ class KnowAvatarConfig {
     String? genderStyle,
     int? expression,
     String? presetId,
+    EmojiAvatarRecipe? emojiRecipe,
+    bool clearEmojiRecipe = false,
   }) {
     return KnowAvatarConfig(
       usePhoto: usePhoto ?? this.usePhoto,
@@ -474,6 +497,7 @@ class KnowAvatarConfig {
       genderStyle: genderStyle ?? this.genderStyle,
       expression: expression ?? this.expression,
       presetId: presetId ?? this.presetId,
+      emojiRecipe: clearEmojiRecipe ? null : (emojiRecipe ?? this.emojiRecipe),
     );
   }
 
@@ -495,6 +519,7 @@ class KnowAvatarConfig {
         'genderStyle': genderStyle,
         'expression': expression,
         'presetId': presetId,
+        if (emojiRecipe != null) 'emojiRecipe': emojiRecipe!.toJson(),
       };
 
   factory KnowAvatarConfig.fromJson(Map<String, dynamic> json) =>
@@ -517,6 +542,10 @@ class KnowAvatarConfig {
         genderStyle: json['genderStyle'] as String? ?? 'female',
         expression: (json['expression'] as num?)?.toInt() ?? 0,
         presetId: json['presetId'] as String? ?? '',
+        emojiRecipe: json['emojiRecipe'] is Map<String, dynamic>
+            ? EmojiAvatarRecipe.fromJson(
+                json['emojiRecipe'] as Map<String, dynamic>)
+            : null,
       );
 }
 
@@ -608,6 +637,23 @@ class KnowAvatar extends StatelessWidget {
           portrait = initialsBadge;
         }
       }
+    } else if (config.emojiRecipe != null) {
+      portrait = SizedBox(
+        width: innerSize,
+        height: innerSize,
+        child: ClipOval(
+          child: SvgPicture.string(
+            EmojiAvatarEngine.renderSvg(
+              config.emojiRecipe!,
+              uid: 'av_${config.presetId}_${size.round()}',
+              includeExtras: size >= 64,
+            ),
+            width: innerSize,
+            height: innerSize,
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
     } else {
       portrait = SizedBox(
         width: innerSize,
@@ -866,6 +912,23 @@ class _AvatarPainter extends CustomPainter {
       // Varsity stripes
       canvas.drawLine(const Offset(14, 54), const Offset(23, 47), Paint()..color = Colors.white.withValues(alpha: 0.8)..strokeWidth = 2.2);
       canvas.drawLine(const Offset(50, 54), const Offset(41, 47), Paint()..color = Colors.white.withValues(alpha: 0.8)..strokeWidth = 2.2);
+    } else if (config.emojiRecipe != null) {
+      portrait = SizedBox(
+        width: innerSize,
+        height: innerSize,
+        child: ClipOval(
+          child: SvgPicture.string(
+            EmojiAvatarEngine.renderSvg(
+              config.emojiRecipe!,
+              uid: 'av_${config.presetId}_${size.round()}',
+              includeExtras: size >= 64,
+            ),
+            width: innerSize,
+            height: innerSize,
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
     } else {
       canvas.drawArc(const Rect.fromLTWH(24, 43, 16, 8), 0, math.pi, false,
           Paint()..color = Colors.white.withValues(alpha: 0.85)..style = PaintingStyle.stroke..strokeWidth = 2.0);
@@ -950,9 +1013,43 @@ class _AvatarPainter extends CustomPainter {
         for (final cx in [21.5, 28.0, 36.0, 42.5]) {
           canvas.drawCircle(Offset(cx, 16.5), 5.6, hairPaint);
         }
-      } else {
+      } else if (config.emojiRecipe != null) {
+      portrait = SizedBox(
+        width: innerSize,
+        height: innerSize,
+        child: ClipOval(
+          child: SvgPicture.string(
+            EmojiAvatarEngine.renderSvg(
+              config.emojiRecipe!,
+              uid: 'av_${config.presetId}_${size.round()}',
+              includeExtras: size >= 64,
+            ),
+            width: innerSize,
+            height: innerSize,
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
+    } else {
         canvas.drawArc(const Rect.fromLTWH(17.5, 12.5, 29, 17), math.pi, math.pi, true, hairPaint);
       }
+    } else if (config.emojiRecipe != null) {
+      portrait = SizedBox(
+        width: innerSize,
+        height: innerSize,
+        child: ClipOval(
+          child: SvgPicture.string(
+            EmojiAvatarEngine.renderSvg(
+              config.emojiRecipe!,
+              uid: 'av_${config.presetId}_${size.round()}',
+              includeExtras: size >= 64,
+            ),
+            width: innerSize,
+            height: innerSize,
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
     } else {
       if (hs == 0 || hs == 5) {
         canvas.drawPath(
@@ -976,7 +1073,24 @@ class _AvatarPainter extends CustomPainter {
         for (final cx in [22.0, 29.0, 36.0, 42.0]) {
           canvas.drawCircle(Offset(cx, 16.5), 5.8, hairPaint);
         }
-      } else {
+      } else if (config.emojiRecipe != null) {
+      portrait = SizedBox(
+        width: innerSize,
+        height: innerSize,
+        child: ClipOval(
+          child: SvgPicture.string(
+            EmojiAvatarEngine.renderSvg(
+              config.emojiRecipe!,
+              uid: 'av_${config.presetId}_${size.round()}',
+              includeExtras: size >= 64,
+            ),
+            width: innerSize,
+            height: innerSize,
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
+    } else {
         canvas.drawArc(const Rect.fromLTWH(17.8, 13.5, 28.4, 17), math.pi, math.pi, true, hairPaint);
       }
     }
@@ -1017,6 +1131,23 @@ class _AvatarPainter extends CustomPainter {
       canvas.drawPath(
         Path()..moveTo(34.6, 29.2)..quadraticBezierTo(37.6, 27.0, 40.6, 29.2),
         Paint()..color = ink..strokeWidth = 1.8..style = PaintingStyle.stroke..strokeCap = StrokeCap.round,
+      );
+    } else if (config.emojiRecipe != null) {
+      portrait = SizedBox(
+        width: innerSize,
+        height: innerSize,
+        child: ClipOval(
+          child: SvgPicture.string(
+            EmojiAvatarEngine.renderSvg(
+              config.emojiRecipe!,
+              uid: 'av_${config.presetId}_${size.round()}',
+              includeExtras: size >= 64,
+            ),
+            width: innerSize,
+            height: innerSize,
+            fit: BoxFit.cover,
+          ),
+        ),
       );
     } else {
       drawEye(37.8);
@@ -1061,6 +1192,23 @@ class _AvatarPainter extends CustomPainter {
     } else if (exp == 4) {
       canvas.drawLine(const Offset(28.5, 36.8), const Offset(35.5, 36.8),
           Paint()..color = ink..strokeWidth = 1.8..strokeCap = StrokeCap.round);
+    } else if (config.emojiRecipe != null) {
+      portrait = SizedBox(
+        width: innerSize,
+        height: innerSize,
+        child: ClipOval(
+          child: SvgPicture.string(
+            EmojiAvatarEngine.renderSvg(
+              config.emojiRecipe!,
+              uid: 'av_${config.presetId}_${size.round()}',
+              includeExtras: size >= 64,
+            ),
+            width: innerSize,
+            height: innerSize,
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
     } else {
       canvas.drawPath(
         Path()..moveTo(27.4, 36.0)..quadraticBezierTo(32, 40.4, 36.6, 36.0),

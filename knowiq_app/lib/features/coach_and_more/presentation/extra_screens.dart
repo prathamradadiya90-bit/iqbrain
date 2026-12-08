@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/brand_tokens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/seeded_rng.dart';
+import '../../../core/widgets/emoji_avatar_engine.dart';
+import '../../../core/widgets/emoji_avatar_studio_panel.dart';
 import '../../../core/widgets/know_brand_widgets.dart';
 import '../../../core/widgets/know_components.dart';
 import '../../../core/widgets/know_motion.dart';
@@ -243,11 +245,58 @@ class _IdentityEditorScreenState extends ConsumerState<IdentityEditorScreen> {
   late String _cartoonPhotoBase64;
   late bool _preferCartoonPhoto;
   bool _pickingPhoto = false;
-  String _cartoonMode = 'presets'; // 'presets' (28+28 gallery) or 'custom'
+  String _cartoonMode = 'emoji'; // 'emoji' (12 Bezier characters + studio), 'presets', or 'custom'
+  String _selectedEmojiStarter = 'Aarav';
   String _customTab = 'hair';
 
   void _randomizeDraft() {
     final rng = math.Random();
+    if (_cartoonMode == 'emoji') {
+      final gender = rng.nextBool() ? 'm' : 'f';
+      final hairKeys = EmojiAvatarEngine.hairStyles.keys.toList();
+      final outfitKeys = EmojiAvatarEngine.outfitStyles.keys.toList();
+      final exprKeys = EmojiAvatarEngine.expressions.keys.toList();
+      final glassKeys = EmojiAvatarEngine.glassesOptions.keys.toList();
+      final hatKeys = EmojiAvatarEngine.hatOptions.keys.toList();
+      final facialKeys = EmojiAvatarEngine.facialHairOptions.keys.toList();
+      final earringKeys = EmojiAvatarEngine.earringOptions.keys.toList();
+      final bgKeys = EmojiAvatarEngine.bgStyles.keys.toList();
+      final recipe = EmojiAvatarRecipe(
+        gender: gender,
+        age: const ['k', 't', 'a'][rng.nextInt(3)],
+        skin: rng.nextInt(EmojiAvatarEngine.skinPalette.length),
+        eyeColor: rng.nextInt(EmojiAvatarEngine.eyeColors.length),
+        eyeStyle: rng.nextBool() ? 'glossy' : 'classic',
+        brow: rng.nextInt(5),
+        lashes: gender == 'f' ? rng.nextBool() : false,
+        blush: rng.nextBool(),
+        freckles: rng.nextInt(4) == 0,
+        facialHair: gender == 'm' ? facialKeys[rng.nextInt(facialKeys.length)] : 'none',
+        hairStyle: hairKeys[rng.nextInt(hairKeys.length)],
+        hairColor: rng.nextInt(EmojiAvatarEngine.hairColors.length),
+        outfit: outfitKeys[rng.nextInt(outfitKeys.length)],
+        outfitColor: rng.nextInt(EmojiAvatarEngine.outfitColors.length),
+        glasses: glassKeys[rng.nextInt(glassKeys.length)],
+        hat: hatKeys[rng.nextInt(hatKeys.length)],
+        headphones: rng.nextInt(5) == 0,
+        earrings: earringKeys[rng.nextInt(earringKeys.length)],
+        flower: gender == 'f' && rng.nextInt(5) == 0,
+        necklace: rng.nextInt(4) == 0,
+        expression: exprKeys[rng.nextInt(exprKeys.length)],
+        bgStyle: bgKeys[rng.nextInt(bgKeys.length)],
+        bgColor: rng.nextInt(EmojiAvatarEngine.bgColors.length),
+      );
+      setState(() {
+        _selectedEmojiStarter = '';
+        _draft = _draft.copyWith(
+          usePhoto: false,
+          genderStyle: gender == 'm' ? 'male' : 'female',
+          presetId: '',
+          emojiRecipe: recipe,
+        );
+      });
+      return;
+    }
     setState(() {
       _draft = _draft.copyWith(
         usePhoto: false,
@@ -265,6 +314,7 @@ class _IdentityEditorScreenState extends ConsumerState<IdentityEditorScreen> {
         earringStyle: rng.nextInt(4),
         expression: rng.nextInt(5),
         presetId: '',
+        clearEmojiRecipe: true,
       );
     });
   }
@@ -274,6 +324,16 @@ class _IdentityEditorScreenState extends ConsumerState<IdentityEditorScreen> {
     super.initState();
     final st = ref.read(appControllerProvider);
     _draft = st.avatarConfig;
+    if (_draft.emojiRecipe != null) {
+      _cartoonMode = 'emoji';
+      if (EmojiAvatarEngine.starterRecipes.containsKey(_draft.presetId)) {
+        _selectedEmojiStarter = _draft.presetId;
+      }
+    } else if (_draft.presetId.isNotEmpty) {
+      _cartoonMode = 'presets';
+    } else {
+      _cartoonMode = 'emoji';
+    }
     _nameCtrl = TextEditingController(text: st.userName ?? '');
     _photoBase64 = st.photoBase64;
     _cartoonPhotoBase64 = st.cartoonPhotoBase64;
@@ -470,22 +530,70 @@ class _IdentityEditorScreenState extends ConsumerState<IdentityEditorScreen> {
                       SegmentedButton<String>(
                         segments: const [
                           ButtonSegment(
+                            value: 'emoji',
+                            icon: Icon(Icons.face_retouching_natural_rounded),
+                            label: Text('Emoji Studio'),
+                          ),
+                          ButtonSegment(
                             value: 'presets',
                             icon: Icon(Icons.auto_awesome_rounded),
-                            label: Text('Studio Presets'),
+                            label: Text('Presets'),
                           ),
                           ButtonSegment(
                             value: 'custom',
                             icon: Icon(Icons.tune_rounded),
-                            label: Text('Build Your Own'),
+                            label: Text('Build'),
                           ),
                         ],
                         selected: {_cartoonMode},
-                        onSelectionChanged: (sel) =>
-                            setState(() => _cartoonMode = sel.first),
+                        onSelectionChanged: (sel) {
+                          final next = sel.first;
+                          setState(() {
+                            _cartoonMode = next;
+                            if (next == 'emoji' && _draft.emojiRecipe == null) {
+                              final starterName = _selectedEmojiStarter.isNotEmpty
+                                  ? _selectedEmojiStarter
+                                  : 'Aarav';
+                              final starter = EmojiAvatarEngine
+                                      .starterRecipes[starterName] ??
+                                  EmojiAvatarEngine.starterRecipes.values.first;
+                              _selectedEmojiStarter = starterName;
+                              _draft = _draft.copyWith(
+                                usePhoto: false,
+                                presetId: starterName,
+                                genderStyle:
+                                    starter.gender == 'm' ? 'male' : 'female',
+                                emojiRecipe: starter,
+                              );
+                            } else if (next == 'custom' &&
+                                _draft.emojiRecipe != null) {
+                              _draft = _draft.copyWith(clearEmojiRecipe: true);
+                            }
+                          });
+                        },
                       ),
                       const SizedBox(height: 14),
-                      if (_cartoonMode == 'presets') ...[
+                      if (_cartoonMode == 'emoji') ...[
+                        EmojiAvatarStudioPanel(
+                          recipe: _draft.emojiRecipe ??
+                              EmojiAvatarEngine
+                                  .starterRecipes[_selectedEmojiStarter] ??
+                              EmojiAvatarEngine.starterRecipes.values.first,
+                          selectedStarterName: _selectedEmojiStarter,
+                          onChanged: (recipe, starterName) {
+                            setState(() {
+                              _selectedEmojiStarter = starterName;
+                              _draft = _draft.copyWith(
+                                usePhoto: false,
+                                presetId: starterName,
+                                genderStyle:
+                                    recipe.gender == 'm' ? 'male' : 'female',
+                                emojiRecipe: recipe,
+                              );
+                            });
+                          },
+                        ),
+                      ] else if (_cartoonMode == 'presets') ...[
                         Builder(builder: (context) {
                           final list = _draft.genderStyle == 'male'
                               ? KnowAvatarConfig.malePresets

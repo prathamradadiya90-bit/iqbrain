@@ -40,6 +40,7 @@ dependencies:
   share_plus: ^13.3.1
   file_picker: ^13.3.3
   google_fonts: ^9.0.0
+  flutter_svg: ^2.0.10+1
 
 dev_dependencies:
   flutter_test:
@@ -68,6 +69,7 @@ flutter:
     - assets/images/knowiq_logo_square.png
     - assets/images/trophy_3d_cup.png
     - assets/images/hero_3d_iq.png
+    - assets/avatars/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

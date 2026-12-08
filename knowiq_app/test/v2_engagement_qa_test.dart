@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knowiq_app/core/theme/app_theme.dart';
+import 'package:knowiq_app/core/widgets/emoji_avatar_engine.dart';
+import 'package:knowiq_app/core/widgets/emoji_avatar_studio_panel.dart';
+import 'package:knowiq_app/core/widgets/know_brand_widgets.dart';
 import 'package:knowiq_app/features/app_state/app_controller.dart';
 import 'package:knowiq_app/features/cognitive_engine/data/item_repository.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/cognitive_field.dart';
@@ -350,6 +353,93 @@ void main() {
       await tester.tap(find.text('Skip'));
       await tester.pump();
       expect(find.text('Skip'), findsNothing);
+    });
+
+    test('EmojiAvatarEngine provides 12 starters (6M/6F) and renders all 12 expressions', () {
+      expect(EmojiAvatarEngine.starterRecipes.length, 12);
+      final males = EmojiAvatarEngine.starterRecipes.values
+          .where((r) => r.gender == 'm')
+          .length;
+      final females = EmojiAvatarEngine.starterRecipes.values
+          .where((r) => r.gender == 'f')
+          .length;
+      expect(males, 6);
+      expect(females, 6);
+      expect(EmojiAvatarEngine.hairStyles.length, 19);
+      expect(EmojiAvatarEngine.outfitStyles.length, 7);
+      expect(EmojiAvatarEngine.expressions.length, 12);
+
+      for (final entry in EmojiAvatarEngine.starterRecipes.entries) {
+        final svg = EmojiAvatarEngine.renderSvg(entry.value, size: 160);
+        expect(svg.startsWith('<svg '), isTrue, reason: 'Starter ${entry.key}');
+        expect(svg.endsWith('</svg>'), isTrue, reason: 'Starter ${entry.key}');
+      }
+
+      final base = EmojiAvatarEngine.starterRecipes['Aarav']!;
+      for (final expr in EmojiAvatarEngine.expressions.keys) {
+        final svg = EmojiAvatarEngine.renderSvg(
+          base.copyWith(expression: expr),
+          size: 160,
+        );
+        expect(svg.contains('<svg '), isTrue, reason: 'Expression $expr');
+        expect(svg.contains('</svg>'), isTrue, reason: 'Expression $expr');
+      }
+    });
+
+    test('KnowAvatarConfig JSON roundtrip preserves emojiRecipe', () {
+      final aarav = EmojiAvatarEngine.starterRecipes['Aarav']!;
+      final cfg = KnowAvatarConfig(
+        usePhoto: false,
+        genderStyle: 'male',
+        presetId: 'Aarav',
+        emojiRecipe: aarav.copyWith(customHairHex: '#FF5500', glasses: 'round'),
+      );
+      final decoded = KnowAvatarConfig.fromJson(cfg.toJson());
+      expect(decoded.emojiRecipe, isNotNull);
+      expect(decoded.emojiRecipe!.gender, 'm');
+      expect(decoded.emojiRecipe!.hairStyle, aarav.hairStyle);
+      expect(decoded.emojiRecipe!.customHairHex, '#FF5500');
+      expect(decoded.emojiRecipe!.glasses, 'round');
+    });
+
+    testWidgets('KnowAvatar and EmojiAvatarStudioPanel render cleanly', (tester) async {
+      final priya = EmojiAvatarEngine.starterRecipes['Priya']!;
+      EmojiAvatarRecipe? updated;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.build(brightness: Brightness.light, comfortMode: false),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: [
+                  KnowAvatar(
+                    config: KnowAvatarConfig(
+                      genderStyle: 'female',
+                      presetId: 'Priya',
+                      emojiRecipe: priya,
+                    ),
+                    displayName: 'Priya',
+                    size: 72,
+                  ),
+                  EmojiAvatarStudioPanel(
+                    recipe: priya,
+                    selectedStarterName: 'Priya',
+                    onChanged: (r, _) => updated = r,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('12 Starters'), findsOneWidget);
+      expect(find.text('Aarav'), findsOneWidget);
+      expect(find.text('Priya'), findsOneWidget);
+      await tester.tap(find.text('Leo'));
+      await tester.pump();
+      expect(updated, isNotNull);
+      expect(updated!.gender, 'm');
     });
   });
 }
