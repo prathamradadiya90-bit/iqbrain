@@ -135,23 +135,6 @@ class _KnowLogoPainter extends CustomPainter {
       canvas.drawRRect(rect, Paint()..color = Colors.white);
     } else if (isMonoDark) {
       canvas.drawRRect(rect, Paint()..color = const Color(0xFF171725));
-    } else if (config.emojiRecipe != null) {
-      portrait = SizedBox(
-        width: innerSize,
-        height: innerSize,
-        child: ClipOval(
-          child: SvgPicture.string(
-            EmojiAvatarEngine.renderSvg(
-              config.emojiRecipe!,
-              uid: 'av_${config.presetId}_${size.round()}',
-              includeExtras: size >= 64,
-            ),
-            width: innerSize,
-            height: innerSize,
-            fit: BoxFit.cover,
-          ),
-        ),
-      );
     } else {
       canvas.drawRRect(
         rect,

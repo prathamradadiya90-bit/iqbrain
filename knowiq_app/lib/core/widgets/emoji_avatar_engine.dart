@@ -694,22 +694,28 @@ abstract final class EmojiAvatarEngine {
   static String _light(String c, [double k = 0.2]) => _mix(c, '#ffffff', k);
   static String _n(double v) => ((v * 10).round() / 10).toString();
 
+  static void _writeStops(StringBuffer sb, List<Record> stops) {
+    for (final s in stops) {
+      if (s case (num o, String c, num a)) {
+        sb.write('<stop offset="$o" stop-color="$c" stop-opacity="$a"/>');
+      } else if (s case (num o, String c)) {
+        sb.write('<stop offset="$o" stop-color="$c"/>');
+      }
+    }
+  }
+
   static String _lg(
     String id,
     num x1,
     num y1,
     num x2,
     num y2,
-    List<(double, String, [double?])> stops,
+    List<Record> stops,
   ) {
     final sb = StringBuffer(
       '<linearGradient id="$id" gradientUnits="userSpaceOnUse" x1="$x1" y1="$y1" x2="$x2" y2="$y2">',
     );
-    for (final s in stops) {
-      sb.write('<stop offset="${s.$1}" stop-color="${s.$2}"');
-      if (s.$3 != null) sb.write(' stop-opacity="${s.$3}"');
-      sb.write('/>');
-    }
+    _writeStops(sb, stops);
     sb.write('</linearGradient>');
     return sb.toString();
   }
@@ -719,16 +725,12 @@ abstract final class EmojiAvatarEngine {
     num cx,
     num cy,
     num r,
-    List<(double, String, [double?])> stops,
+    List<Record> stops,
   ) {
     final sb = StringBuffer(
       '<radialGradient id="$id" gradientUnits="userSpaceOnUse" cx="$cx" cy="$cy" r="$r">',
     );
-    for (final s in stops) {
-      sb.write('<stop offset="${s.$1}" stop-color="${s.$2}"');
-      if (s.$3 != null) sb.write(' stop-opacity="${s.$3}"');
-      sb.write('/>');
-    }
+    _writeStops(sb, stops);
     sb.write('</radialGradient>');
     return sb.toString();
   }
