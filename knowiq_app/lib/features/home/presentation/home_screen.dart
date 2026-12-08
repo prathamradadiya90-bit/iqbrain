@@ -120,25 +120,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     void launchTask(CurriculumTaskSpec task) {
-      final paused = state.pausedWorkout;
-      if (paused != null && paused.items.isNotEmpty) {
-        Navigator.of(context).push(
-          KnowPageRoute(
-            builder: (_) => QuestionCanvasScreen(
-              items: paused.items,
-              isBaseline: false,
-              countsAsTry: paused.countsAsTry,
-              advancesPath: true,
-              sessionTitle: paused.title,
-              untimed: paused.untimed,
-              initialQuestionIndex: paused.questionIndex,
-              initialOutcomes: paused.outcomes,
-              initialMissedItems: paused.missedItems,
-            ),
-          ),
-        );
-        return;
-      }
       if (!economy.canStartSession) {
         showHeartsOrLimitSnack();
         return;
@@ -186,6 +167,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     void launchDailyWorkout() {
+      final paused = state.pausedWorkout;
+      if (paused != null && paused.items.isNotEmpty) {
+        Navigator.of(context).push(
+          KnowPageRoute(
+            builder: (_) => QuestionCanvasScreen(
+              items: paused.items,
+              isBaseline: false,
+              countsAsTry: paused.countsAsTry,
+              advancesPath: true,
+              sessionTitle: paused.title,
+              untimed: paused.untimed,
+              initialQuestionIndex: paused.questionIndex,
+              initialOutcomes: paused.outcomes,
+              initialMissedItems: paused.missedItems,
+            ),
+          ),
+        );
+        return;
+      }
       final nextTaskIdx =
           (pos.taskIndexInUnit - 1).clamp(0, activeUnit.tasks.length - 1);
       launchTask(activeUnit.tasks[nextTaskIdx]);

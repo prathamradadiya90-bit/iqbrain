@@ -478,8 +478,8 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
       if (widget.isBaseline) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
-            builder: (_) => StartingPointResultScreen(
-              onStartFirstTask: () => Navigator.of(context).pop(),
+            builder: (ctx) => StartingPointResultScreen(
+              onStartFirstTask: () => Navigator.of(ctx).pop(),
             ),
           ),
         );

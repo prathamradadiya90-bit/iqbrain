@@ -141,11 +141,11 @@ class _SoundTestScreenState extends ConsumerState<SoundTestScreen>
   }
 
   Future<void> _playCurrent({required bool isB}) async {
+    if (!mounted) return;
     final token = ++_playToken;
     final item = _items[_idx];
     final seq = isB ? (item.tonesB ?? item.tonesA) : item.tonesA;
     final soundOn = ref.read(appControllerProvider).soundEnabled;
-    if (!mounted) return;
     setState(() => _playing = true);
     _waveCtrl.repeat();
     await SoundFxService.playToneSequence(seq, soundEnabled: soundOn);

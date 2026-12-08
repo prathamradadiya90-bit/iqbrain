@@ -303,5 +303,53 @@ void main() {
       expect(find.text('3/3'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    test('TactilePuzzleValidator rejects dead-end waypoint requiring backtracking', () {
+      // Waypoint 5 has neighbors 1, 4, 6, 9. Blocking 4, 6, 9 leaves only 1 open,
+      // so no simple (non-revisiting) path 0 -> 5 -> 15 exists.
+      expect(
+        TactilePuzzleValidator.hasValidRouteViaWaypoint(
+          rows: 4,
+          cols: 4,
+          waypoint: 5,
+          blocked: const {4, 6, 9},
+        ),
+        isFalse,
+      );
+      expect(
+        TactilePuzzleValidator.hasValidRouteViaWaypoint(
+          rows: 4,
+          cols: 4,
+          waypoint: 5,
+          blocked: const {4, 6},
+        ),
+        isTrue,
+      );
+    });
+
+    testWidgets('MysteryChestDialog shows Skip button while animating', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.build(brightness: Brightness.light, comfortMode: false),
+          home: const Scaffold(
+            body: MysteryChestDialog(
+              bonusXp: 25,
+              bonusHints: 1,
+              bonusHearts: 0,
+              bonusFreezes: 0,
+              accentColor: Color(0xFF5C11ED),
+              resetLabel: 'Resets in 12h',
+            ),
+          ),
+        ),
+      );
+      // Post-frame callback starts animation; pump 50ms into animation
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Skip'), findsOneWidget);
+      await tester.tap(find.text('Skip'));
+      await tester.pump();
+      expect(find.text('Skip'), findsNothing);
+    });
   });
 }

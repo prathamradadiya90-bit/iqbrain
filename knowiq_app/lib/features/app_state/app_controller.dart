@@ -1065,6 +1065,10 @@ final appControllerProvider =
 
 class AppController extends Notifier<AppState> {
   static const _prefsKey = 'knowiq_profile_v2';
+  Future<void> _persistChain = Future<void>.value();
+  int _dataEpoch = 0;
+  bool _mutatedBeforeHydrate = false;
+  bool _claimingRewarded = false;
 
   @override
   AppState build() {
@@ -1090,7 +1094,9 @@ class AppController extends Notifier<AppState> {
   }
 
   Future<void> _hydrate() async {
+    final epoch = _dataEpoch;
     final prefs = await SharedPreferences.getInstance();
+    if (!ref.mounted || _mutatedBeforeHydrate || epoch != _dataEpoch) return;
     final raw = prefs.getString(_prefsKey);
     if (raw == null) {
       state = state.copyWith(isHydrated: true);
@@ -1098,7 +1104,10 @@ class AppController extends Notifier<AppState> {
     }
     try {
       final map = jsonDecode(raw) as Map<String, dynamic>;
-      final now = DateTime.now();
+      final now = RewardEngine.authoritativeNow(
+        deviceNow: DateTime.now(),
+        highestSeenIso: map['highestSeenClockIso'] as String?,
+      );
       final age = map['userAge'] as int?;
       final band = AgeBand.fromAge(age);
       final isPrem = map['isPremium'] as bool? ?? false;
@@ -1332,7 +1341,13 @@ class AppController extends Notifier<AppState> {
                 .toList() ??
             const [],
         notificationPrefs: savedNotifPrefs,
-        friendsList: savedFriends.isNotEmpty ? savedFriends : state.friendsList,
+        friendsList: () {
+          final base =
+              savedFriends.isNotEmpty ? savedFriends : state.friendsList;
+          return isSameDay
+              ? base
+              : [for (final f in base) f.copyWith(nudgedToday: false)];
+        }(),
         friendDuels: (map['friendDuels'] as List<dynamic>? ?? const [])
             .whereType<Map<String, dynamic>>()
             .map(FriendDuelRecord.fromJson)
@@ -1417,13 +1432,19 @@ class AppController extends Notifier<AppState> {
           .read(adGatewayProvider)
           .configureForAgeBand(band, isPremium: isPrem);
     } catch (_) {
-      state = state.copyWith(isHydrated: true);
+      if (ref.mounted) {
+        state = state.copyWith(isHydrated: true);
+      }
     }
   }
 
-  Future<void> _persist() async {
+  Future<void> _persist() {
     final s = state;
-    final now = DateTime.now();
+    final epoch = _dataEpoch;
+    final now = RewardEngine.authoritativeNow(
+      deviceNow: DateTime.now(),
+      highestSeenIso: s.highestSeenClockIso,
+    );
     final weekdayIdx = (now.weekday - 1).clamp(0, 6);
     final payload = jsonEncode({
       'userName': s.userName,
@@ -1545,10 +1566,15 @@ class AppController extends Notifier<AppState> {
       'mistakesQueue': s.mistakesQueue.map((m) => m.toJson()).toList(),
       'trendHistory': s.trendHistory.map((p) => p.toJson()).toList(),
     });
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('streak_days', s.streakDays);
-    await prefs.setBool('done_today', s.weekCompletion[weekdayIdx]);
-    await prefs.setString(_prefsKey, payload);
+    _persistChain = _persistChain.then((_) async {
+      if (epoch != _dataEpoch) return;
+      final prefs = await SharedPreferences.getInstance();
+      if (epoch != _dataEpoch) return;
+      await prefs.setInt('streak_days', s.streakDays);
+      await prefs.setBool('done_today', s.weekCompletion[weekdayIdx]);
+      await prefs.setString(_prefsKey, payload);
+    });
+    return _persistChain;
   }
 
   Future<void> saveUserProfile({
@@ -1569,6 +1595,7 @@ class AppController extends Notifier<AppState> {
     final band = AgeBand.fromAge(calculatedAge);
     final dobStr = _dateStamp(dob);
 
+    _mutatedBeforeHydrate = true;
     state = state.copyWith(
       userName: name.trim(),
       userGender: gender,
@@ -1591,12 +1618,14 @@ class AppController extends Notifier<AppState> {
               : state.timedChallengeEnabled,
     );
     await _persist();
+    if (!ref.mounted) return;
     await ref
         .read(adGatewayProvider)
         .configureForAgeBand(band, isPremium: state.tryEconomy.isPremium);
   }
 
   Future<void> setAge(int age) async {
+    _mutatedBeforeHydrate = true;
     final band = AgeBand.fromAge(age);
     state = state.copyWith(
       userAge: age,
@@ -1607,6 +1636,7 @@ class AppController extends Notifier<AppState> {
           (age >= 50 || band.isChildOrUnknown) ? false : state.timedChallengeEnabled,
     );
     await _persist();
+    if (!ref.mounted) return;
     await ref
         .read(adGatewayProvider)
         .configureForAgeBand(band, isPremium: state.tryEconomy.isPremium);
@@ -2058,27 +2088,36 @@ class AppController extends Notifier<AppState> {
   }
 
   Future<bool> claimRewardedHeartRefill() async {
-    refreshCalendarState();
-    if (!AdPolicyGuard.canOfferRewardedAd(
-      band: state.ageBand,
-      economy: state.tryEconomy,
-    )) {
-      return false;
+    if (_claimingRewarded) return false;
+    _claimingRewarded = true;
+    try {
+      refreshCalendarState();
+      if (!AdPolicyGuard.canOfferRewardedAd(
+        band: state.ageBand,
+        economy: state.tryEconomy,
+      )) {
+        return false;
+      }
+      final earned = await ref.read(adGatewayProvider).showOptInRewardedAd();
+      if (!ref.mounted || !earned) return false;
+      final e = state.tryEconomy;
+      if (!AdPolicyGuard.canOfferRewardedAd(band: state.ageBand, economy: e)) {
+        return false;
+      }
+      final nextHearts =
+          (e.heartsRemaining + 1).clamp(0, TryEconomyState.maxHearts);
+      state = state.copyWith(
+        tryEconomy: e.copyWith(
+          heartsRemaining: nextHearts,
+          clearHeartAnchor: nextHearts >= TryEconomyState.maxHearts,
+          rewardedTriesGrantedToday: e.rewardedTriesGrantedToday + 1,
+        ),
+      );
+      await _persist();
+      return true;
+    } finally {
+      _claimingRewarded = false;
     }
-    final earned = await ref.read(adGatewayProvider).showOptInRewardedAd();
-    if (!earned) return false;
-    final e = state.tryEconomy;
-    final nextHearts =
-        (e.heartsRemaining + 1).clamp(0, TryEconomyState.maxHearts);
-    state = state.copyWith(
-      tryEconomy: e.copyWith(
-        heartsRemaining: nextHearts,
-        clearHeartAnchor: nextHearts >= TryEconomyState.maxHearts,
-        rewardedTriesGrantedToday: e.rewardedTriesGrantedToday + 1,
-      ),
-    );
-    await _persist();
-    return true;
   }
 
   Future<bool> claimRewardedExtraTry() => claimRewardedHeartRefill();
@@ -2679,13 +2718,18 @@ class AppController extends Notifier<AppState> {
   }
 
   Future<void> deleteAllLocalData() async {
+    _mutatedBeforeHydrate = true;
+    _dataEpoch++;
+    await _persistChain;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_prefsKey);
     await prefs.remove('streak_days');
     await prefs.remove('done_today');
+    if (!ref.mounted) return;
     await ref
         .read(adGatewayProvider)
         .configureForAgeBand(AgeBand.unknown, isPremium: false);
+    if (!ref.mounted) return;
     state = AppState(
       isHydrated: true,
       fieldEstimates: {

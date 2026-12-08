@@ -23,6 +23,7 @@ class AdMobGateway implements AdGateway {
   bool _contextualOnly = true;
   bool _loadingRewarded = false;
   Future<void>? _configuring;
+  int _configEpoch = 0;
 
   AdRequest get _adRequest => AdRequest(nonPersonalizedAds: _contextualOnly);
 
@@ -62,11 +63,12 @@ class AdMobGateway implements AdGateway {
     AgeBand band, {
     required bool isPremium,
   }) async {
-    final inFlight = _configuring;
-    if (inFlight != null) {
-      await inFlight;
+    final epoch = ++_configEpoch;
+    while (_configuring != null) {
+      await _configuring;
     }
-    final task = _doConfigureForAgeBand(band, isPremium: isPremium);
+    if (epoch != _configEpoch) return;
+    final task = _doConfigureForAgeBand(band, isPremium: isPremium, epoch: epoch);
     _configuring = task;
     try {
       await task;
@@ -80,6 +82,7 @@ class AdMobGateway implements AdGateway {
   Future<void> _doConfigureForAgeBand(
     AgeBand band, {
     required bool isPremium,
+    required int epoch,
   }) async {
     if (isPremium || band == AgeBand.unknown) {
       _allowBanner = false;
@@ -114,12 +117,14 @@ class AdMobGateway implements AdGateway {
       params,
       () async {
         try {
+          if (epoch != _configEpoch) return;
           if (!band.isChildOrUnknown &&
               await ConsentInformation.instance.isConsentFormAvailable()) {
             await _loadAndShowConsentFormIfRequired();
           }
+          if (epoch != _configEpoch) return;
           final allowed = await ConsentInformation.instance.canRequestAds();
-          if (allowed && !_sdkInitialized) {
+          if (epoch == _configEpoch && allowed && !_sdkInitialized) {
             await MobileAds.instance.initialize();
             _sdkInitialized = true;
             _preloadRewarded();
@@ -180,14 +185,20 @@ class AdMobGateway implements AdGateway {
         size: AdSize.banner,
         request: _adRequest,
         listener: BannerAdListener(
-          onAdLoaded: (_) {
+          onAdLoaded: (loadedAd) {
+            if (!identical(loadedAd, _cachedBanner)) {
+              loadedAd.dispose();
+              return;
+            }
             _bannerLoaded = true;
             onLoaded?.call();
           },
           onAdFailedToLoad: (failedAd, _) {
             failedAd.dispose();
-            _cachedBanner = null;
-            _bannerLoaded = false;
+            if (identical(failedAd, _cachedBanner)) {
+              _cachedBanner = null;
+              _bannerLoaded = false;
+            }
           },
         ),
       );
@@ -237,6 +248,8 @@ class AdMobGateway implements AdGateway {
       );
     } catch (e) {
       debugPrint('Rewarded ad show error: $e');
+      ad.dispose();
+      _preloadRewarded();
       if (!completer.isCompleted) completer.complete(false);
     }
 

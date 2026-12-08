@@ -148,30 +148,31 @@ abstract final class TactilePuzzleValidator {
       return true;
     }
 
-    bool bfs(int src, int dst) {
-      final q = Queue<int>()..add(src);
-      final vis = <int>{src};
-      while (q.isNotEmpty) {
-        final cur = q.removeFirst();
-        if (cur == dst) return true;
-        final r = cur ~/ cols;
-        final c = cur % cols;
-        for (final nxt in [
-          if (r > 0) (r - 1) * cols + c,
-          if (r < rows - 1) (r + 1) * cols + c,
-          if (c > 0) r * cols + (c - 1),
-          if (c < cols - 1) r * cols + (c + 1),
-        ]) {
-          if (!vis.contains(nxt) && !blocked.contains(nxt)) {
-            vis.add(nxt);
-            q.add(nxt);
-          }
+    final failed = <int>{};
+    bool dfs(int cur, int mask, bool seenWaypoint) {
+      final hit = seenWaypoint || cur == waypoint;
+      if (cur == goal) return hit;
+      final stateKey = (mask << 6) | (cur << 1) | (hit ? 1 : 0);
+      if (failed.contains(stateKey)) return false;
+
+      final r = cur ~/ cols;
+      final c = cur % cols;
+      for (final nxt in [
+        if (r > 0) (r - 1) * cols + c,
+        if (r < rows - 1) (r + 1) * cols + c,
+        if (c > 0) r * cols + (c - 1),
+        if (c < cols - 1) r * cols + (c + 1),
+      ]) {
+        final bit = 1 << nxt;
+        if ((mask & bit) == 0 && !blocked.contains(nxt)) {
+          if (dfs(nxt, mask | bit, hit)) return true;
         }
       }
+      failed.add(stateKey);
       return false;
     }
 
-    return bfs(0, waypoint) && bfs(waypoint, goal);
+    return dfs(0, 1, false);
   }
 
   /// Standard inversion-parity theorem for N x M sliding puzzles.

@@ -41,7 +41,7 @@
             android:value="2" />
         <receiver
             android:name=".KnowIQWidgetProvider"
-            android:exported="false"
+            android:exported="true"
             android:label="KnowIQ? Daily Streak">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

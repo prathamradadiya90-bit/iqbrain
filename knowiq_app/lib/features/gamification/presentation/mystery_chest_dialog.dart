@@ -133,11 +133,15 @@ class _MysteryChestDialogState extends State<MysteryChestDialog>
         ],
       ),
       actions: [
-        if (_ctrl.isAnimating)
-          TextButton(
-            onPressed: () => _ctrl.value = 1.0,
-            child: const Text('Skip'),
-          ),
+        AnimatedBuilder(
+          animation: _ctrl,
+          builder: (_, __) => _ctrl.isAnimating
+              ? TextButton(
+                  onPressed: () => _ctrl.value = 1.0,
+                  child: const Text('Skip'),
+                )
+              : const SizedBox.shrink(),
+        ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Awesome'),

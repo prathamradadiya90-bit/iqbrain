@@ -460,7 +460,10 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                                     ),
                                     alignment: Alignment.center,
                                     child: Text(
-                                      f.nickname[0].toUpperCase(),
+                                      (f.nickname.trim().isNotEmpty
+                                              ? f.nickname.trim()[0]
+                                              : '?')
+                                          .toUpperCase(),
                                       style: TextStyle(
                                         color: c.primary,
                                         fontWeight: FontWeight.w900,

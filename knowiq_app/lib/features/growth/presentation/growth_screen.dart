@@ -1026,7 +1026,8 @@ class _ConfidenceTrendPainter extends CustomPainter {
     const maxVal = 135.0;
 
     double mapY(double v) =>
-        size.height - ((v - minVal) / (maxVal - minVal)) * size.height;
+        size.height -
+        ((v.clamp(minVal, maxVal) - minVal) / (maxVal - minVal)) * size.height;
     double mapX(int idx) =>
         (idx / (points.length - 1)) * (size.width - 16) + 8;
 
