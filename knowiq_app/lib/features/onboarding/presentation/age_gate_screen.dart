@@ -13,7 +13,7 @@ import '../../monetization/domain/ad_policy_guard.dart';
 import '../../session/presentation/question_canvas_screen.dart';
 
 /// Complete KnowIQ? Onboarding Flow:
-/// 0: Logo Welcome (KnowIQ? 3D emblem, GET STARTED / I ALREADY HAVE AN ACCOUNT)
+/// 0: Logo Welcome (KnowIQ? 3D emblem, GET STARTED, local-first notice)
 /// 1: Basic Identity — Name & Gender
 /// 2: Age, Unified 17-Language Dropdown & World's All 195 Countries Dropdown
 /// 3: Multi-Domain IQ Level Calibration Launch (all 9 IQ domains, never math-only)
@@ -58,7 +58,7 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
   }
 
   Future<void> _finishOnboarding({bool skipCalibration = false}) async {
-    final age = _selectedAge ?? 18;
+    final age = _selectedAge ?? 0;
     final lang = _interfaceLang ?? 'en';
     final countryCode = _countryCode ?? 'IN';
     final ctrl = ref.read(appControllerProvider.notifier);
@@ -195,7 +195,7 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                             AppStrings.t(
                               lang,
                               BrandTokens.welcomeHeadline,
-                              'दिन में 2 मिनट में अपनी सोच, तर्क और IQ को निखारें',
+                              'दिन में 2 मिनट में अपनी सोच और तर्क का अभ्यास करें',
                             ),
                             textAlign: TextAlign.center,
                             style: theme.textTheme.headlineMedium,
@@ -205,7 +205,7 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                             AppStrings.t(
                               lang,
                               BrandTokens.welcomeSubline,
-                              'रोज़ खेलें पज़ल्स। देखें अपना IQ बढ़ते हुए।',
+                              'रोज़ पज़ल्स का अभ्यास करें और अपनी प्रगति देखें।',
                             ),
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodyLarge?.copyWith(
@@ -223,14 +223,17 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
                             onPressed: () => setState(() => _step = 1),
                           ),
                           const SizedBox(height: 12),
-                          OutlinedButton(
-                            onPressed: () {
-                              setState(() {
-                                _selectedAge = 24;
-                              });
-                              _finishOnboarding(skipCalibration: true);
-                            },
-                            child: Text(AppStrings.haveAccount(lang)),
+                          Text(
+                            AppStrings.t(
+                              lang,
+                              'Local-first · No account needed · Ages 3–99',
+                              'ऑफ़लाइन-फ़र्स्ट · कोई खाता आवश्यक नहीं · आयु 3–99',
+                            ),
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: c.textSecondary,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ],
                       ),
@@ -724,7 +727,7 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
         id: 3,
         title: '10–30 minutes per day',
         hindi: 'प्रतिदिन 10–30 मिनट',
-        encouragement: 'Deep genius mode — unlock fast IQ breakthroughs and mastery streaks!',
+        encouragement: 'Deep focus mode — build steady cognitive habits and mastery streaks!',
         icon: Icons.rocket_launch_rounded,
       ),
     ];
@@ -1180,7 +1183,7 @@ class StartingPointResultScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Your KnowIQ? Score Is Ready!',
+                  'Your Starting Practice Profile Is Ready!',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.headlineMedium,
                 ),
@@ -1222,7 +1225,7 @@ class StartingPointResultScreen extends ConsumerWidget {
                   child: Column(
                     children: [
                       Text(
-                        'CALCULATED IQ NUMBER · LEVEL $levelTier',
+                        'PRACTICE INDEX (BETA) · LEVEL $levelTier',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: c.secondary,
                           letterSpacing: 1.0,
@@ -1254,7 +1257,7 @@ class StartingPointResultScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Assessed across 18 questions (2 per cognitive field).',
+                        'Practice snapshot across 18 puzzles (2 per cognitive skill).',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: Colors.white.withValues(alpha: 0.78),
@@ -1313,6 +1316,17 @@ class StartingPointResultScreen extends ConsumerWidget {
                   'Top focus unlocked: ${opportunity.shortName}. Your $dailyLabel path is ready!',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 14),
+                KnowSurfaceCard(
+                  color: c.primarySoft,
+                  padding: const EdgeInsets.all(14),
+                  child: Text(
+                    BrandTokens.clinicalDisclaimer,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: c.textPrimary,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 18),
                 KnowPrimaryButton(

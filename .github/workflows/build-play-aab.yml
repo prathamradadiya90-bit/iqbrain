@@ -1,0 +1,102 @@
+name: Build Signed Play Console AAB
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-play-aab:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: knowiq_app
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate required release secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ADMOB_ANDROID_APP_ID: ${{ secrets.ADMOB_ANDROID_APP_ID }}
+          ADMOB_ANDROID_BANNER: ${{ secrets.ADMOB_ANDROID_BANNER }}
+          ADMOB_ANDROID_REWARDED: ${{ secrets.ADMOB_ANDROID_REWARDED }}
+        run: |
+          for v in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ADMOB_ANDROID_APP_ID ADMOB_ANDROID_BANNER ADMOB_ANDROID_REWARDED; do
+            eval "val=\$$v"
+            if [ -z "$val" ]; then
+              echo "::error::Missing required GitHub Secret: $v"
+              exit 1
+            fi
+          done
+          case "$ADMOB_ANDROID_APP_ID$ADMOB_ANDROID_BANNER$ADMOB_ANDROID_REWARDED" in
+            *3940256099942544*)
+              echo "::error::Refusing to build Play Console AAB with Google sample AdMob test IDs (ca-app-pub-3940256099942544)."
+              exit 1
+              ;;
+          esac
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Prepare Android SDK and NDK
+        run: |
+          SDK_MGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDK_MGR" --licenses > /dev/null 2>&1 || true
+          "$SDK_MGR" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+
+      - name: Set up Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Decode upload keystore and write android/key.properties
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ADMOB_ANDROID_APP_ID: ${{ secrets.ADMOB_ANDROID_APP_ID }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > /tmp/knowiq-upload.jks
+          cat > android/key.properties <<EOF
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=/tmp/knowiq-upload.jks
+          admobAppId=$ADMOB_ANDROID_APP_ID
+          EOF
+
+      - name: Install dependencies, analyze, and test
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+
+      - name: Build signed release AAB
+        env:
+          ADMOB_ANDROID_BANNER: ${{ secrets.ADMOB_ANDROID_BANNER }}
+          ADMOB_ANDROID_REWARDED: ${{ secrets.ADMOB_ANDROID_REWARDED }}
+        run: |
+          flutter build appbundle --release \
+            --dart-define=ADMOB_ANDROID_BANNER="$ADMOB_ANDROID_BANNER" \
+            --dart-define=ADMOB_ANDROID_REWARDED="$ADMOB_ANDROID_REWARDED"
+
+      - name: Verify AAB signing and clean up keystore
+        run: |
+          jarsigner -verify -verbose -certs build/app/outputs/bundle/release/app-release.aab | tail -n 20
+          rm -f /tmp/knowiq-upload.jks android/key.properties
+
+      - name: Upload signed Play Console AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: knowiq-play-console-aab
+          path: knowiq_app/build/app/outputs/bundle/release/app-release.aab
+          retention-days: 14

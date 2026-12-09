@@ -12,8 +12,9 @@
 | Adaptive launcher mipmaps (`mdpi`..`xxxhdpi`) & Store Icon (`512×512`) | **FIXED** | Replaced template Flutter icons with `neon_brainbulb_logo.png` assets |
 | Feature Graphic (`1024×500` 24-bit RGB, no alpha) | **FIXED** | `PLAY_CONSOLE_RELEASE/03_GRAPHICS/feature-graphic-1024x500.png` |
 | Phone Screenshots (`6` genuine 9:16 PNGs) | **FIXED** | `PLAY_CONSOLE_RELEASE/03_GRAPHICS/screenshots/` |
-| Release build compilation (`bundleRelease` / `assembleRelease` R8) | **PASS** *(see signing)* | `app-release.aab` & `app-release.apk` compiled cleanly with R8 + NDK `28.2.13676358` |
-| Private Release Keystore (`android/key.properties`) & Play App Signing | **MANUAL ACTION REQUIRED** | Local host has no private upload `.jks`; current `.aab` uses Gradle debug fallback until `key.properties` is added |
+| Policy copy & Neutral Age Gate audit (EN/HI claims, no age-bypass account button, non-clinical disclaimers) | **FIXED** *(Dec 9)* | Removed Hindi IQ-rise claims, removed fake `"I ALREADY HAVE AN ACCOUNT"` adult-age bypass, added disclaimer to `StartingPointResultScreen`, fixed `HelpDeskScreen` local-save copy |
+| Release build compilation (`bundleRelease` / `assembleRelease` R8) | **READY VIA CI / LOCAL SDK** | `android/key.properties.example` & `.github/workflows/build-play-aab.yml` added; local host lacks `flutter`/Java/`key.properties` |
+| Private Release Keystore (`android/key.properties`) & Play App Signing | **MANUAL ACTION REQUIRED** | Local host has no private upload `.jks`; create `android/key.properties` from `android/key.properties.example` or use GitHub Secrets with `build-play-aab.yml` |
 | Production AdMob App ID & Ad Unit IDs | **MANUAL ACTION REQUIRED** | Google Test IDs active cleanly as fallback until `--dart-define` / `admobAppId` provided |
 | External HTTPS Privacy Policy URL + Contact Email | **MANUAL ACTION REQUIRED** | Draft ready in `04_PRIVACY/PRIVACY_POLICY.md`; host externally on HTTPS |
 | Play Console Forms (Ads, Data Safety, `AD_ID`, Target Audience, IARC) | **MANUAL ACTION REQUIRED** | Full answer guide provided in `05_POLICY/APP_CONTENT_DECLARATIONS.md` |

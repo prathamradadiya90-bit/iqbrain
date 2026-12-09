@@ -1899,7 +1899,7 @@ class _FirstTimeGuideCard extends StatelessWidget {
           _GuideStepRow(
             stepNumber: '2',
             title: 'Take the 60s Interactive Tour',
-            subtitle: 'See how XP, streaks, hearts & 9 IQ domains work.',
+            subtitle: 'See how XP, streaks, hearts & 9 cognitive skills work.',
             done: false,
             actionLabel: 'Tour',
             onAction: onOpenTour,

@@ -19,6 +19,7 @@ import 'package:knowiq_app/features/friends/presentation/duel_comparison_screen.
 import 'package:knowiq_app/features/growth/presentation/growth_screen.dart';
 import 'package:knowiq_app/features/home/presentation/home_screen.dart';
 import 'package:knowiq_app/features/monetization/data/ad_consent_service.dart';
+import 'package:knowiq_app/features/onboarding/presentation/age_gate_screen.dart';
 import 'package:knowiq_app/features/profile/presentation/profile_screen.dart';
 import 'package:knowiq_app/features/session/presentation/question_canvas_screen.dart';
 import 'package:knowiq_app/features/session/presentation/sound_test_screen.dart';
@@ -205,6 +206,48 @@ void main() {
         scrollable: find.byType(Scrollable).last,
       );
       expect(find.text('—'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('AgeGateScreen has no adult-bypass account button and StartingPointResultScreen shows disclaimer',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(_hostScreen(const AgeGateScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('GET STARTED'), findsOneWidget);
+      expect(find.text('I ALREADY HAVE AN ACCOUNT'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        _hostScreen(StartingPointResultScreen(onStartFirstTask: () {})),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('CALCULATED IQ NUMBER'), findsNothing);
+      expect(find.textContaining('PRACTICE INDEX (BETA)'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text(BrandTokens.clinicalDisclaimer),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text(BrandTokens.clinicalDisclaimer), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('HelpDeskScreen reflects local-first feedback and no fake subscriptions',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(_hostScreen(const HelpDeskScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ad or Subscription Help'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('Save Feedback Note'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('Save Feedback Note'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

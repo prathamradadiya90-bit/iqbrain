@@ -182,12 +182,13 @@ class AiCoachEngine {
       );
     }
 
-    // 9. KnowIQ? App Stats, IQ, Hearts, Streaks
-    if (_matchesAny(lower, const ['iq', 'score', 'level', 'rank', 'improve', 'better'])) {
+    // 9. KnowIQ? App Stats, Practice Index, Hearts, Streaks
+    if (_matchesAny(lower, const ['iq', 'practice', 'index', 'score', 'level', 'rank', 'improve', 'better'])) {
       return (
         reply:
-            "Right now your **Estimated KnowIQ Index is $iqScore** (**Level $iqLevel** · **$xp XP**).\n\n"
-            "Notice your highest upside right now is **${weakestField.shortName}** — playing just a couple of tasks there will lift your overall score fastest!",
+            "Right now your **Practice Index (beta) is $iqScore** (**Level $iqLevel** · **$xp XP**).\n\n"
+            "Notice your highest upside right now is **${weakestField.shortName}** — playing just a couple of tasks there will lift your practice progress fastest!\n\n"
+            "_Note: Reflects in-app practice only, not a clinical IQ test._",
         topic: 'iq',
       );
     }

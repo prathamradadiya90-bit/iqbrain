@@ -1409,7 +1409,7 @@ class _AiBrainCoachScreenState extends ConsumerState<AiBrainCoachScreen> {
       '2, 6, 12, 20, ?',
       'How to improve Memory?',
       'Why did I miss that?',
-      'How is my IQ score?',
+      'How is my Practice Index?',
     ];
 
     return Scaffold(
@@ -1505,7 +1505,7 @@ class _AiBrainCoachScreenState extends ConsumerState<AiBrainCoachScreen> {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    'Step-by-step IQ mentor · 3 questions per day ($leftToday left)',
+                    'Step-by-step puzzle mentor · 3 questions per day ($leftToday left)',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: c.textPrimary,
@@ -1911,8 +1911,8 @@ class _HelpDeskScreenState extends ConsumerState<HelpDeskScreen> {
                             value: 'Avatar or Photo Issue',
                             child: Text('Avatar or Photo Issue')),
                         DropdownMenuItem(
-                            value: 'Ad or Subscription Help',
-                            child: Text('Ad or Subscription Help')),
+                            value: 'Ad or Privacy Help',
+                            child: Text('Ad or Privacy Help')),
                         DropdownMenuItem(
                             value: 'Other Feedback',
                             child: Text('Other Feedback')),
@@ -1932,9 +1932,9 @@ class _HelpDeskScreenState extends ConsumerState<HelpDeskScreen> {
                     ),
                     const SizedBox(height: 14),
                     KnowPrimaryButton(
-                      label: _submitted ? 'Ticket Sent' : 'Send to Help Desk',
+                      label: _submitted ? 'Saved Locally' : 'Save Feedback Note',
                       isSuccess: _submitted,
-                      successLabel: 'Saved! (${state.reportedItemIds.length} reports)',
+                      successLabel: 'Saved on device! (${state.reportedItemIds.length} logged)',
                       onPressed: () {
                         if (_issueCtrl.text.trim().isEmpty) return;
                         ref.read(appControllerProvider.notifier).reportItem(
