@@ -276,7 +276,7 @@ void main() {
       );
       final st = container.read(appControllerProvider);
       final ctrl = container.read(appControllerProvider.notifier);
-      await ctrl.setAge(25);
+      await tester.runAsync(() => ctrl.setAge(25));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
