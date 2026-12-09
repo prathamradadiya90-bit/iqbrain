@@ -13,6 +13,7 @@ import 'package:knowiq_app/core/utils/sound_fx_service.dart';
 import 'package:knowiq_app/features/app_state/app_controller.dart';
 import 'package:knowiq_app/features/coach_and_more/domain/ai_coach_engine.dart';
 import 'package:knowiq_app/features/coach_and_more/presentation/extra_screens.dart';
+import 'package:knowiq_app/features/cognitive_engine/data/item_repository.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/cognitive_field.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/curriculum_catalog.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/irt_engine.dart';
@@ -23,6 +24,7 @@ import 'package:knowiq_app/features/home/presentation/home_screen.dart';
 import 'package:knowiq_app/features/monetization/data/ad_consent_service.dart';
 import 'package:knowiq_app/features/onboarding/presentation/age_gate_screen.dart';
 import 'package:knowiq_app/features/profile/presentation/profile_screen.dart';
+import 'package:knowiq_app/features/puzzles/domain/tactile_puzzle_engine.dart';
 import 'package:knowiq_app/features/session/presentation/question_canvas_screen.dart';
 import 'package:knowiq_app/features/session/presentation/sound_test_screen.dart';
 import 'package:knowiq_app/features/train/presentation/train_screen.dart';
@@ -564,6 +566,7 @@ void main() {
           adGatewayProvider.overrideWithValue(const SimulatedAdGateway()),
         ],
       );
+      container.read(appControllerProvider);
       await Future<void>.delayed(const Duration(milliseconds: 50));
       final hydrated = container.read(appControllerProvider);
       expect(hydrated.streakDays, 5);
@@ -573,6 +576,59 @@ void main() {
       ctrl.setLanguages(interfaceLang: 'es');
       expect(container.read(appControllerProvider).userLanguage, 'Español');
       container.dispose();
+    });
+
+    test('All TactilePuzzleFamily generators produce solvable specs across difficulties 1-3', () {
+      for (final family in TactilePuzzleFamily.values) {
+        for (var diff = 1; diff <= 3; diff++) {
+          for (var seed = 1; seed <= 30; seed++) {
+            final spec = TactilePuzzleGenerator.generate(
+              family: family,
+              difficulty: diff,
+              seed: seed,
+            );
+            expect(spec.hint.trim(), isNotEmpty, reason: '${spec.puzzleId} empty hint');
+            expect(spec.explanation.trim(), isNotEmpty,
+                reason: '${spec.puzzleId} empty explanation');
+            expect(
+              TactilePuzzleValidator.isSolvable(spec),
+              isTrue,
+              reason: '${spec.puzzleId} (${family.name} diff=$diff seed=$seed) unsolvable',
+            );
+          }
+        }
+      }
+    });
+
+    test('ItemRepository serves valid items across all 9 CognitiveFields and tiers 1-3', () {
+      final repo = ItemRepository();
+      for (final field in CognitiveField.values) {
+        for (var tier = 1; tier <= 3; tier++) {
+          final items = repo.getItemsForField(
+            field: field,
+            targetTier: tier,
+            sessionSeed: 100 + tier,
+            count: 15,
+          );
+          expect(items, isNotEmpty, reason: '${field.name} tier=$tier returned empty');
+          for (final item in items) {
+            expect(item.prompt.trim(), isNotEmpty, reason: '${item.itemId} empty prompt');
+            expect(item.explanation.trim(), isNotEmpty,
+                reason: '${item.itemId} empty explanation');
+            expect(item.options, isNotEmpty, reason: '${item.itemId} empty options');
+            expect(
+              item.options.any((o) => o.id == item.correctId),
+              isTrue,
+              reason: '${item.itemId} missing correctId ${item.correctId}',
+            );
+            expect(
+              item.options.map((o) => o.id).toSet().length,
+              item.options.length,
+              reason: '${item.itemId} duplicate option IDs',
+            );
+          }
+        }
+      }
     });
   });
 }
