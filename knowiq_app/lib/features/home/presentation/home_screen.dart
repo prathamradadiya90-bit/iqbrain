@@ -1284,8 +1284,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           )
         : null;
 
-    final showSecondaryCards =
-        state.sessionsCompleted > 0 || _showAllHomeCards;
+    final showSecondaryCards = _showAllHomeCards;
 
     return Scaffold(
       key: _scaffoldKey,
@@ -1376,6 +1375,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ),
                           ),
                         ] else ...[
+                          const SizedBox(height: 14),
+                          OutlinedButton.icon(
+                            onPressed: () =>
+                                setState(() => _showAllHomeCards = false),
+                            icon: const Icon(Icons.expand_less_rounded),
+                            label: const Text('Show Fewer Cards'),
+                          ),
                           const SizedBox(height: 14),
                           KnowEntrance(delayMs: 110, child: streakWidgetCard),
                           const SizedBox(height: 14),
