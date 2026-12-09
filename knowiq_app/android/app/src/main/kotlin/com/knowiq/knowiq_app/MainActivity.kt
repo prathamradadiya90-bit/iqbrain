@@ -1,11 +1,19 @@
 package com.knowiq.knowiq_app
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.PI
 import kotlin.math.min
 import kotlin.math.sin
@@ -13,8 +21,13 @@ import kotlin.math.sin
 class MainActivity : FlutterActivity() {
     companion object {
         private const val SOUND_CHANNEL = "com.knowiq.knowiq_app/sound_fx"
+        private const val WIDGET_CHANNEL = "com.knowiq.knowiq_app/widget"
         private const val SAMPLE_RATE = 22050
     }
+
+    private val audioExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val activeTrack = AtomicReference<AudioTrack?>(null)
+    private val playGeneration = AtomicLong(0)
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -66,14 +79,75 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WIDGET_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "updateHomeWidget" -> {
+                        try {
+                            val manager = AppWidgetManager.getInstance(this)
+                            val provider = ComponentName(this, KnowIQWidgetProvider::class.java)
+                            val ids = manager.getAppWidgetIds(provider)
+                            if (ids.isNotEmpty()) {
+                                val intent = Intent(this, KnowIQWidgetProvider::class.java).apply {
+                                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+                                }
+                                sendBroadcast(intent)
+                            }
+                            result.success(ids.isNotEmpty())
+                        } catch (_: Throwable) {
+                            result.success(false)
+                        }
+                    }
+                    "pinHomeWidget" -> {
+                        try {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                val manager = AppWidgetManager.getInstance(this)
+                                val provider = ComponentName(this, KnowIQWidgetProvider::class.java)
+                                if (manager.isRequestPinAppWidgetSupported) {
+                                    val ok = manager.requestPinAppWidget(provider, null, null)
+                                    result.success(ok)
+                                    return@setMethodCallHandler
+                                }
+                            }
+                            result.success(false)
+                        } catch (_: Throwable) {
+                            result.success(false)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    override fun onDestroy() {
+        releaseActiveTrack()
+        audioExecutor.shutdownNow()
+        super.onDestroy()
+    }
+
+    private fun releaseActiveTrack() {
+        val track = activeTrack.getAndSet(null) ?: return
+        try {
+            track.stop()
+        } catch (_: Throwable) {
+        }
+        try {
+            track.release()
+        } catch (_: Throwable) {
+        }
     }
 
     private fun playNotesAsync(
         notes: List<Triple<Double, Int, Double>>,
         gapMs: Int = 18,
     ) {
-        if (notes.isEmpty()) return
-        Thread {
+        if (notes.isEmpty() || audioExecutor.isShutdown) return
+        val gen = playGeneration.incrementAndGet()
+        releaseActiveTrack()
+        audioExecutor.execute {
+            if (playGeneration.get() != gen) return@execute
             try {
                 val gapSamples = (SAMPLE_RATE * gapMs) / 1000
                 val noteBuffers = notes.map { (freq, durMs, gain) ->
@@ -81,7 +155,7 @@ class MainActivity : FlutterActivity() {
                 }
                 val totalSamples = noteBuffers.sumOf { it.size } +
                     gapSamples * (noteBuffers.size - 1).coerceAtLeast(0)
-                if (totalSamples <= 0) return@Thread
+                if (totalSamples <= 0 || playGeneration.get() != gen) return@execute
 
                 val pcm = ShortArray(totalSamples)
                 var offset = 0
@@ -111,24 +185,29 @@ class MainActivity : FlutterActivity() {
                     .setBufferSizeInBytes(bufferBytes)
                     .build()
 
+                activeTrack.set(track)
                 try {
                     track.write(pcm, 0, pcm.size)
                     track.play()
-                    val sleepMs = (totalSamples * 1000L) / SAMPLE_RATE + 40L
-                    Thread.sleep(sleepMs)
-                } finally {
-                    try {
-                        track.stop()
-                    } catch (_: IllegalStateException) {
+                    val endAt = System.currentTimeMillis() + (totalSamples * 1000L) / SAMPLE_RATE + 40L
+                    while (System.currentTimeMillis() < endAt && playGeneration.get() == gen) {
+                        Thread.sleep(20L)
                     }
-                    track.release()
+                } finally {
+                    if (activeTrack.compareAndSet(track, null)) {
+                        try {
+                            track.stop()
+                        } catch (_: Throwable) {
+                        }
+                        try {
+                            track.release()
+                        } catch (_: Throwable) {
+                        }
+                    }
                 }
             } catch (_: Throwable) {
                 // Audio playback must never crash gameplay if device audio is unavailable.
             }
-        }.apply {
-            isDaemon = true
-            start()
         }
     }
 

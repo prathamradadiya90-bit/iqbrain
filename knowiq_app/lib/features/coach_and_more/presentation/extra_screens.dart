@@ -169,7 +169,7 @@ class NotificationsCenterScreen extends ConsumerWidget {
                 streakDays: state.streakDays,
                 totalXp: state.totalXp,
                 isPinned: state.widgetPromptShown,
-                onTogglePin: () => ctrl.markWidgetPromptShown(),
+                onTogglePin: () => ctrl.requestPinHomeWidget(),
                 onQuickStart: () => Navigator.of(context).pop(),
               ),
               const SizedBox(height: 20),
@@ -373,7 +373,7 @@ class _IdentityEditorScreenState extends ConsumerState<IdentityEditorScreen> {
       final codec = await ui.instantiateImageCodecWithSize(
         buffer,
         getTargetSize: (w, h) {
-          final scale = math.min(1.0, 512 / math.max(w, h));
+          final scale = math.min(1.0, 256 / math.max(w, h));
           return ui.TargetImageSize(
             width: math.max(1, (w * scale).round()),
             height: math.max(1, (h * scale).round()),

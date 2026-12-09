@@ -160,6 +160,9 @@ class _SoundTestScreenState extends ConsumerState<SoundTestScreen>
     final item = _items[_idx];
     final ctrl = ref.read(appControllerProvider.notifier);
     if (!_checked) {
+      if (ref.read(appControllerProvider).tryEconomy.heartsRemaining <= 0) {
+        return;
+      }
       final ok = _selected == item.correctIndex;
       if (ok) {
         _correct++;
@@ -180,6 +183,12 @@ class _SoundTestScreenState extends ConsumerState<SoundTestScreen>
     }
 
     if (_idx < _items.length - 1) {
+      if (ref.read(appControllerProvider).tryEconomy.heartsRemaining <= 0) {
+        _playToken++;
+        _waveCtrl.stop();
+        Navigator.of(context).pop();
+        return;
+      }
       setState(() {
         _idx++;
         _selected = null;
@@ -209,6 +218,49 @@ class _SoundTestScreenState extends ConsumerState<SoundTestScreen>
     final c = context.kc;
     final theme = Theme.of(context);
     final state = ref.watch(appControllerProvider);
+
+    if (!_done &&
+        !_checked &&
+        _results.isEmpty &&
+        state.tryEconomy.heartsRemaining <= 0) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Sound Cognitive Suite')),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: KnowSurfaceCard(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.favorite_border_rounded, size: 56, color: c.danger),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Out of Hearts',
+                      style: theme.textTheme.headlineSmall,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'You need at least 1 heart to begin a new Sound Challenge. Wait for heart regeneration or refill from Home.',
+                      style: theme.textTheme.bodyMedium?.copyWith(color: c.textSecondary),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 18),
+                    KnowPrimaryButton(
+                      label: 'BACK TO DASHBOARD',
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     if (_done) {
       return Scaffold(
@@ -321,6 +373,21 @@ class _SoundTestScreenState extends ConsumerState<SoundTestScreen>
                         ),
                       ),
                       const SizedBox(height: 14),
+                      if (!state.soundEnabled) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: c.heroForeground.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            'Sound Effects are muted in Settings — visual beat bars will still animate.',
+                            style: theme.textTheme.labelMedium?.copyWith(color: c.heroForeground),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
                       Wrap(
                         spacing: 10,
                         runSpacing: 8,

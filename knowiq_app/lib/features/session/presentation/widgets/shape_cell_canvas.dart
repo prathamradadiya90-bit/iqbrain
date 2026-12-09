@@ -133,5 +133,7 @@ class _VectorShapePainter extends CustomPainter {
   bool shouldRepaint(covariant _VectorShapePainter oldDelegate) =>
       oldDelegate.shape != shape ||
       oldDelegate.striped != striped ||
-      oldDelegate.primary != primary;
+      oldDelegate.primary != primary ||
+      oldDelegate.emerald != emerald ||
+      oldDelegate.pipColor != pipColor;
 }

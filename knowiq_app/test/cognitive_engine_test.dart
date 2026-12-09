@@ -434,5 +434,93 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
       container.dispose();
     });
+
+    test('HybridBankGenerator has no orphan memory anchors or colliding Mega base IDs', () {
+      final ltr = HybridBankGenerator.forField(CognitiveField.longTermRetrieval);
+      expect(
+        ltr.where((q) => q.itemId.startsWith('gen_ltr_enc_')),
+        isEmpty,
+        reason: 'Standalone HybridBankGenerator pool must not emit orphan anchors',
+      );
+      final m1 = ProceduralGenerators.generateMegaComplexChallenge(
+        complexityLevel: 1,
+        seed: 101,
+      );
+      final m2 = ProceduralGenerators.generateMegaComplexChallenge(
+        complexityLevel: 2,
+        seed: 205,
+      );
+      expect(m1.parentBaseId, isNot(m2.parentBaseId));
+    });
+
+    test('buildDailyWorkout separates Mega challenges and EloEngine evaluates open-answer first item', () {
+      final repo = ItemRepository();
+      final workout = repo.buildDailyWorkout(
+        todayFields: [CognitiveField.quantitativeReasoning, CognitiveField.fluidReasoning],
+        fieldTiers: const {},
+        exposureHistory: const {},
+        now: DateTime(2026, 12, 9),
+        sessionSeed: 777,
+        sessionsCompleted: 8,
+        targetCount: 10,
+      );
+      for (var i = 1; i < workout.length; i++) {
+        final prevMega = workout[i - 1].generatorName == 'mega_complex';
+        final curMega = workout[i].generatorName == 'mega_complex';
+        expect(prevMega && curMega, isFalse);
+      }
+
+      const openFirst = QuestionItem(
+        itemId: 'open_1',
+        parentBaseId: 'open_1',
+        field: CognitiveField.longTermRetrieval,
+        mechanic: QuestionMechanic.wordFluencyTyping,
+        difficultyTier: 2,
+        eloRating: 1180.0,
+        irtA: 1.2,
+        irtB: 0.0,
+        prompt: 'Type a fruit:',
+        options: [QuestionOption(id: 'A', label: 'Apple')],
+        correctId: 'A',
+        hint: 'Common fruit.',
+        explanation: 'Apple fits.',
+      );
+      const userState = FieldEloState(rating: 1150.0);
+      final openTarget = EloEngine.targetItemRating(
+        userRating: userState.rating,
+        isFourOption: false,
+      );
+      expect(openTarget, lessThan(1150.0));
+      final picked = EloEngine.pickBestMatch(
+        candidates: const [openFirst],
+        userState: userState,
+      );
+      expect(picked.itemId, 'open_1');
+    });
+
+    test('PausedWorkoutSnapshot preserves advancesPath through JSON round-trip', () {
+      final repo = ItemRepository();
+      final items = repo.getItemsForField(
+        field: CognitiveField.fluidReasoning,
+        targetTier: 1,
+        sessionSeed: 12,
+        count: 2,
+      );
+      final trainSnap = PausedWorkoutSnapshot(
+        title: 'Train Round',
+        questionIndex: 1,
+        items: items,
+        advancesPath: false,
+      );
+      final restored = PausedWorkoutSnapshot.fromJson(trainSnap.toJson());
+      expect(restored.advancesPath, isFalse);
+      final pathSnap = PausedWorkoutSnapshot(
+        title: 'Path Round',
+        questionIndex: 1,
+        items: items,
+        advancesPath: true,
+      );
+      expect(PausedWorkoutSnapshot.fromJson(pathSnap.toJson()).advancesPath, isTrue);
+    });
   });
 }

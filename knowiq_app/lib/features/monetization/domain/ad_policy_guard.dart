@@ -236,8 +236,9 @@ class TryEconomyState {
         : (DateTime.tryParse(lastHeartRegenAtIso!) ?? now);
     final elapsed = now.difference(anchor);
     const interval = Duration(hours: heartRegenHours);
-    final rem = interval - Duration(seconds: elapsed.inSeconds % interval.inSeconds);
-    return rem.isNegative ? interval : rem;
+    if (elapsed.isNegative) return interval;
+    if (elapsed >= interval) return Duration.zero;
+    return interval - elapsed;
   }
 
   Duration? timeUntilNextTestSlot([DateTime? nowOverride]) {

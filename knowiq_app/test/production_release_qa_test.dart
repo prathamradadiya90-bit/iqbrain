@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:knowiq_app/core/constants/brand_tokens.dart';
+import 'package:knowiq_app/core/l10n/app_strings.dart';
 import 'package:knowiq_app/core/theme/app_theme.dart';
 import 'package:knowiq_app/core/utils/seeded_rng.dart';
 import 'package:knowiq_app/core/utils/sound_fx_service.dart';
@@ -13,6 +14,7 @@ import 'package:knowiq_app/features/app_state/app_controller.dart';
 import 'package:knowiq_app/features/coach_and_more/domain/ai_coach_engine.dart';
 import 'package:knowiq_app/features/coach_and_more/presentation/extra_screens.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/cognitive_field.dart';
+import 'package:knowiq_app/features/cognitive_engine/domain/curriculum_catalog.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/irt_engine.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/procedural_generators.dart';
 import 'package:knowiq_app/features/friends/presentation/duel_comparison_screen.dart';
@@ -526,6 +528,51 @@ void main() {
           }
         }
       }
+    });
+
+    test('Play policy Chapter 5 names stay non-clinical & Daily Quests translates', () {
+      final ch5 = CurriculumCatalog.chapterAt(5);
+      expect(ch5.title, isNot(contains('Med')));
+      expect(ch5.title, isNot(contains('Clinical')));
+      expect(ch5.eraLabel, isNot(contains('Clinical')));
+      for (final unit in ch5.unitNames) {
+        expect(unit, isNot(contains('Pharmacy')));
+        expect(unit, isNot(contains('Surgical')));
+        expect(unit, isNot(contains('Ward')));
+      }
+      expect(AppStrings.tr('es', 'Daily Quests'), isNot('Daily Quests'));
+      expect(AppStrings.tr('hi', 'Daily Quests'), isNot('Daily Quests'));
+    });
+
+    test('setLanguages keeps native name for non-Hindi languages & streak freeze breaks over missed days', () async {
+      final twoDaysAgo = DateTime.now().subtract(const Duration(days: 2));
+      final twoDaysIso =
+          '${twoDaysAgo.year.toString().padLeft(4, '0')}-${twoDaysAgo.month.toString().padLeft(2, '0')}-${twoDaysAgo.day.toString().padLeft(2, '0')}';
+      SharedPreferences.setMockInitialValues({
+        'knowiq_profile_v2': jsonEncode({
+          'userAge': 26,
+          'hasCompletedBaseline': true,
+          'streakDays': 5,
+          'streakFreezes': 1,
+          'sessionsCompleted': 3,
+          'lastSessionDate': twoDaysIso,
+          'lastCompletionDate': twoDaysIso,
+        }),
+      });
+      final container = ProviderContainer(
+        overrides: [
+          adGatewayProvider.overrideWithValue(const SimulatedAdGateway()),
+        ],
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final hydrated = container.read(appControllerProvider);
+      expect(hydrated.streakDays, 5);
+      expect(hydrated.streakFreezes, 0);
+
+      final ctrl = container.read(appControllerProvider.notifier);
+      ctrl.setLanguages(interfaceLang: 'es');
+      expect(container.read(appControllerProvider).userLanguage, 'Español');
+      container.dispose();
     });
   });
 }

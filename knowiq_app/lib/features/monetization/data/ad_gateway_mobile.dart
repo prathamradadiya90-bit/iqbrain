@@ -22,6 +22,8 @@ class AdMobGateway implements AdGateway {
   bool _allowRewarded = false;
   bool _contextualOnly = true;
   bool _loadingRewarded = false;
+  AgeBand? _lastBand;
+  bool _lastIsPremium = false;
   Future<void>? _configuring;
   int _configEpoch = 0;
 
@@ -63,6 +65,8 @@ class AdMobGateway implements AdGateway {
     AgeBand band, {
     required bool isPremium,
   }) async {
+    _lastBand = band;
+    _lastIsPremium = isPremium;
     final epoch = ++_configEpoch;
     while (_configuring != null) {
       await _configuring;
@@ -216,6 +220,9 @@ class AdMobGateway implements AdGateway {
 
   @override
   Future<bool> showOptInRewardedAd() async {
+    if (!_sdkInitialized) {
+      await _retryInitIfNeeded();
+    }
     if (!_sdkInitialized || !_allowRewarded) return false;
     final ad = _cachedRewarded;
     if (ad == null) {
@@ -256,8 +263,19 @@ class AdMobGateway implements AdGateway {
     return completer.future;
   }
 
+  Future<void> _retryInitIfNeeded() async {
+    final band = _lastBand;
+    if (!_sdkInitialized &&
+        band != null &&
+        band != AgeBand.unknown &&
+        !_lastIsPremium) {
+      await configureForAgeBand(band, isPremium: _lastIsPremium);
+    }
+  }
+
   @override
   Future<bool> isPrivacyOptionsRequired() async {
+    await _retryInitIfNeeded();
     try {
       final status =
           await ConsentInformation.instance.getPrivacyOptionsRequirementStatus();
@@ -269,6 +287,7 @@ class AdMobGateway implements AdGateway {
 
   @override
   Future<void> openPrivacyOptions() async {
+    await _retryInitIfNeeded();
     final completer = Completer<void>();
     try {
       ConsentForm.showPrivacyOptionsForm((_) {

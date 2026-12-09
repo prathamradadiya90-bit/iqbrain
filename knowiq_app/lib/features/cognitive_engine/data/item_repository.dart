@@ -96,10 +96,19 @@ class ItemRepository {
       ...(hybridPool.isNotEmpty ? hybridPool : HybridBankGenerator.forField(field)),
     ];
 
-    // If userElo is supplied, prioritize items near ~80% target Elo while keeping variety
+    final effectiveNow = now ?? DateTime(2026, 12, 3);
+    final cooldownFiltered = SessionShuffler.filterByCooldown(
+      pool: converted,
+      exposureHistory: exposureHistory,
+      now: effectiveNow,
+      minCount: count,
+      relaxTo14Days: relaxTo14Days,
+    );
+
+    // If userElo is supplied, prioritize cooldown-eligible items near ~80% target Elo
     List<QuestionItem> prioritized;
-    if (userElo != null && converted.length > count) {
-      final remaining = List<QuestionItem>.from(converted);
+    if (userElo != null && cooldownFiltered.length > count) {
+      final remaining = List<QuestionItem>.from(cooldownFiltered);
       prioritized = <QuestionItem>[];
       final targetPickCount = (count * 3).clamp(count, remaining.length);
       for (var i = 0; i < targetPickCount && remaining.isNotEmpty; i++) {
@@ -111,13 +120,13 @@ class ItemRepository {
         remaining.remove(pick);
       }
     } else {
-      prioritized = converted;
+      prioritized = cooldownFiltered;
     }
 
     return SessionShuffler.buildSession(
       pool: prioritized,
       exposureHistory: exposureHistory,
-      now: now ?? DateTime(2026, 12, 3),
+      now: effectiveNow,
       seed: sessionSeed,
       count: count.clamp(1, prioritized.length),
       relaxTo14Days: relaxTo14Days,
@@ -211,9 +220,10 @@ class ItemRepository {
         seed: sessionSeed + 701,
       );
     }
-    if (sessionsCompleted >= 6 && orderedCore.length >= 2) {
+    if (sessionsCompleted >= 6 && orderedCore.length >= 3) {
       final complexity = 1 + (sessionsCompleted ~/ 4);
-      orderedCore[orderedCore.length - 2] =
+      final midSlot = (orderedCore.length ~/ 2).clamp(0, orderedCore.length - 3);
+      orderedCore[midSlot] =
           ProceduralGenerators.generateMegaComplexChallenge(
         complexityLevel: complexity + 1,
         seed: sessionSeed + 709,

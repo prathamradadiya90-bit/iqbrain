@@ -58,7 +58,8 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
   }
 
   Future<void> _finishOnboarding({bool skipCalibration = false}) async {
-    final age = _selectedAge ?? 0;
+    final age = _selectedAge;
+    if (age == null || age < 3 || age > 99) return;
     final lang = _interfaceLang ?? 'en';
     final countryCode = _countryCode ?? 'IN';
     final ctrl = ref.read(appControllerProvider.notifier);
@@ -85,26 +86,10 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
     if (_enableRemindersAndWidget) {
       ctrl.markWidgetPromptShown();
     }
-    await ctrl.setAge(age);
-
-    if (!skipCalibration && _startWithCalibration && mounted) {
-      final repo = ref.read(itemRepositoryProvider);
-      final items = repo.buildPlacementQuiz(
-        sessionSeed: DateTime.now().millisecondsSinceEpoch,
-      );
-      if (!mounted) return;
-      await Navigator.of(context).push(
-        KnowPageRoute(
-          builder: (_) => QuestionCanvasScreen(
-            items: items,
-            isBaseline: true,
-            countsAsTry: false,
-            sessionTitle: 'Multi-Domain IQ Calibration (9 Domains)',
-            untimed: true,
-          ),
-        ),
-      );
+    if (!skipCalibration && _startWithCalibration) {
+      ctrl.setPendingPlacementQuiz(true);
     }
+    await ctrl.setAge(age);
   }
 
   String _previewText(int? age) {

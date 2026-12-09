@@ -767,7 +767,7 @@ abstract final class ProceduralGenerators {
       final opts = [ans, ...dists.take(3)]..sort();
       return QuestionItem(
         itemId: 'mega_sym_c${scale}_$seed',
-        parentBaseId: 'mega_sym_base',
+        parentBaseId: 'mega_sym_$seed',
         field: CognitiveField.quantitativeReasoning,
         mechanic: QuestionMechanic.numberSeries,
         difficultyTier: 3,
@@ -804,7 +804,7 @@ abstract final class ProceduralGenerators {
       final opts = [ans, ...dists.take(3)]..sort();
       return QuestionItem(
         itemId: 'mega_chain_c${scale}_$seed',
-        parentBaseId: 'mega_chain_base',
+        parentBaseId: 'mega_chain_$seed',
         field: CognitiveField.quantitativeReasoning,
         mechanic: QuestionMechanic.chooseAnswer,
         difficultyTier: 3,
@@ -837,7 +837,7 @@ abstract final class ProceduralGenerators {
       final opts = [ans, ...dists.take(3)]..sort();
       return QuestionItem(
         itemId: 'mega_series_c${scale}_$seed',
-        parentBaseId: 'mega_series_base',
+        parentBaseId: 'mega_series_$seed',
         field: CognitiveField.fluidReasoning,
         mechanic: QuestionMechanic.numberSeries,
         difficultyTier: 3,
@@ -869,7 +869,7 @@ abstract final class ProceduralGenerators {
       final fourth = order[3];
       return QuestionItem(
         itemId: 'mega_logic_c${scale}_$seed',
-        parentBaseId: 'mega_logic_base',
+        parentBaseId: 'mega_logic_$seed',
         field: CognitiveField.logicalAbstract,
         mechanic: QuestionMechanic.quickLogic,
         difficultyTier: 3,
@@ -902,15 +902,15 @@ abstract final class ProceduralGenerators {
 /// Deterministic session builder enforcing 30-day (or 14-day for heavy users)
 /// exposure exclusion and shuffled options (Section 5.3).
 abstract final class SessionShuffler {
-  static List<QuestionItem> buildSession({
+  /// Filters [pool] to items outside the 30-day (or 14-day fallback) exposure
+  /// cooldown, returning the unfiltered pool only if too few items remain.
+  static List<QuestionItem> filterByCooldown({
     required List<QuestionItem> pool,
     required Map<String, DateTime> exposureHistory,
     required DateTime now,
-    required int seed,
-    required int count,
+    required int minCount,
     bool relaxTo14Days = false,
   }) {
-    final rng = SeededRng(seed);
     final cutoffDays = relaxTo14Days ? 14 : 30;
     final cutoff = now.subtract(Duration(days: cutoffDays));
 
@@ -921,7 +921,7 @@ abstract final class SessionShuffler {
         })
         .toList();
 
-    if (fresh.length < count && !relaxTo14Days) {
+    if (fresh.length < minCount && !relaxTo14Days) {
       final fallbackCutoff = now.subtract(const Duration(days: 14));
       fresh = pool
           .where((item) {
@@ -931,7 +931,25 @@ abstract final class SessionShuffler {
           .toList();
     }
 
-    final source = fresh.length >= count ? fresh : List<QuestionItem>.from(pool);
+    return fresh.length >= minCount ? fresh : List<QuestionItem>.from(pool);
+  }
+
+  static List<QuestionItem> buildSession({
+    required List<QuestionItem> pool,
+    required Map<String, DateTime> exposureHistory,
+    required DateTime now,
+    required int seed,
+    required int count,
+    bool relaxTo14Days = false,
+  }) {
+    final rng = SeededRng(seed);
+    final source = filterByCooldown(
+      pool: pool,
+      exposureHistory: exposureHistory,
+      now: now,
+      minCount: count,
+      relaxTo14Days: relaxTo14Days,
+    );
     final selected = _pickMechanicDiverseSubset(source, count: count, seed: seed);
     final ordered = diversifyMechanicSequence(selected, seed: seed + 31);
 

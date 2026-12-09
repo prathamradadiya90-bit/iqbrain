@@ -229,15 +229,9 @@ abstract final class EloEngine {
     required List<QuestionItem> candidates,
     required FieldEloState userState,
   }) {
-    final target = targetItemRating(
-      userRating: userState.rating,
-      consecutiveWrong: userState.consecutiveWrong,
-      rollingAccuracy: userState.rollingAccuracy,
-      recentCount: userState.recent20.length,
-    );
     var best = candidates.first;
-    var bestDiff = (best.eloRating - target).abs();
-    for (final q in candidates.skip(1)) {
+    var bestDiff = double.infinity;
+    for (final q in candidates) {
       final qTarget = targetItemRating(
         userRating: userState.rating,
         isFourOption: !q.isOpenAnswer,

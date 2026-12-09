@@ -138,5 +138,25 @@ void main() {
       expect(AgeTier.teen.parentAssisted, isFalse);
       expect(AgeTier.little.showIqEstimate, isFalse);
     });
+
+    test('timeUntilNextHeart never wraps past 5h interval before regen', () {
+      final anchor = DateTime(2026, 12, 3, 10, 0);
+      final lowHearts = TryEconomyState(
+        heartsRemaining: 2,
+        lastHeartRegenAtIso: anchor.toIso8601String(),
+      );
+      expect(
+        lowHearts.timeUntilNextHeart(anchor.add(const Duration(hours: 2))),
+        const Duration(hours: 3),
+      );
+      expect(
+        lowHearts.timeUntilNextHeart(anchor.add(const Duration(hours: 5, minutes: 30))),
+        Duration.zero,
+      );
+      expect(
+        lowHearts.timeUntilNextHeart(anchor.add(const Duration(hours: 12))),
+        Duration.zero,
+      );
+    });
   });
 }

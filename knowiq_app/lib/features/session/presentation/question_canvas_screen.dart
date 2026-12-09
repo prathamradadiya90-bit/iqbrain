@@ -70,10 +70,14 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
 
   late final List<QuestionItem> _activeItems =
       List<QuestionItem>.from(widget.items.take(18));
+  late final List<String>? _mistakeSourceIds = widget.mistakeSourceParentIds != null
+      ? List<String>.from(widget.mistakeSourceParentIds!)
+      : null;
 
   int _index = 0;
   String? _selectedId;
   bool _showHint = false;
+  bool _hintUnlockedForCurrent = false;
   bool _isMemoryFlashing = false;
   bool _memoryRevealed = false;
   int _memorySpotlightIdx = 0;
@@ -102,6 +106,19 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
   int _correctCount = 0;
 
   QuestionItem get _current => _activeItems[_index];
+
+  bool get _isTypingActive =>
+      _current.mechanic == QuestionMechanic.wordFluencyTyping ||
+      (_current.mechanic == QuestionMechanic.numberSeries &&
+          _numberSeriesTypingMode);
+
+  bool get _isAnchorItem => _current.itemId.startsWith('gen_ltr_enc_');
+
+  void _playTapSound() {
+    SoundFxService.tapSelection(
+      soundEnabled: ref.read(appControllerProvider).soundEnabled,
+    );
+  }
 
   @override
   void initState() {
@@ -178,6 +195,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
         : const [];
     _isSubmitting = false;
     _showHint = false;
+    _hintUnlockedForCurrent = false;
     _readingAloud = false;
     _secondsLeft = _paceSeconds;
     _paceElapsed = false;
@@ -337,10 +355,17 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
   }
 
   void _skipForNow() {
-    if (_index >= _activeItems.length - 1 || _isSubmitting) return;
+    if (_index >= _activeItems.length - 1 || _isSubmitting || _isAnchorItem) {
+      return;
+    }
     setState(() {
       final skipped = _activeItems.removeAt(_index);
       _activeItems.add(skipped);
+      final srcIds = _mistakeSourceIds;
+      if (srcIds != null && _index < srcIds.length) {
+        final skippedId = srcIds.removeAt(_index);
+        srcIds.add(skippedId);
+      }
       _prepareCurrentItem();
     });
   }
@@ -427,6 +452,10 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
       );
       if (similar.isNotEmpty) {
         _activeItems.insert(_index + 1, similar.first);
+        final srcIds = _mistakeSourceIds;
+        if (srcIds != null && _index + 1 <= srcIds.length) {
+          srcIds.insert(_index + 1, '');
+        }
       }
     }
 
@@ -454,10 +483,11 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
       if (widget.isMistakeReview) {
         for (var i = 0; i < _activeItems.length; i++) {
           final solved = i < _outcomeHistory.length && _outcomeHistory[i];
-          final srcIds = widget.mistakeSourceParentIds;
+          final srcIds = _mistakeSourceIds;
           final targetId = (srcIds != null && i < srcIds.length)
               ? srcIds[i]
               : _activeItems[i].parentBaseId;
+          if (targetId.isEmpty) continue;
           controller.resolveMistakeItem(
             targetId,
             mastered: solved,
@@ -611,6 +641,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
               outcomes: List<bool>.from(_outcomeHistory),
               missedItems: List<QuestionItem>.from(_missedItems),
               countsAsTry: widget.countsAsTry,
+              advancesPath: widget.advancesPath,
               untimed: widget.untimed,
             ),
           );
@@ -654,20 +685,20 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
 
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.digit1): () =>
-            _selectOptionByIndex(0),
-        const SingleActivator(LogicalKeyboardKey.digit2): () =>
-            _selectOptionByIndex(1),
-        const SingleActivator(LogicalKeyboardKey.digit3): () =>
-            _selectOptionByIndex(2),
-        const SingleActivator(LogicalKeyboardKey.digit4): () =>
-            _selectOptionByIndex(3),
+        const SingleActivator(LogicalKeyboardKey.digit1): () {
+          if (!_isTypingActive) _selectOptionByIndex(0);
+        },
+        const SingleActivator(LogicalKeyboardKey.digit2): () {
+          if (!_isTypingActive) _selectOptionByIndex(1);
+        },
+        const SingleActivator(LogicalKeyboardKey.digit3): () {
+          if (!_isTypingActive) _selectOptionByIndex(2);
+        },
+        const SingleActivator(LogicalKeyboardKey.digit4): () {
+          if (!_isTypingActive) _selectOptionByIndex(3);
+        },
         const SingleActivator(LogicalKeyboardKey.enter): () {
-          final isTyping =
-              _current.mechanic == QuestionMechanic.wordFluencyTyping ||
-                  (_current.mechanic == QuestionMechanic.numberSeries &&
-                      _numberSeriesTypingMode);
-          if (!isTyping && _canCheck && !_isSubmitting) {
+          if (!_isTypingActive && _canCheck && !_isSubmitting) {
             _submitAnswer();
           }
         },
@@ -954,17 +985,30 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                 spacing: 8,
                                 children: [
                                   TextButton(
-                                    onPressed: _index < _activeItems.length - 1
+                                    onPressed: _index < _activeItems.length - 1 &&
+                                            !_isAnchorItem
                                         ? _skipForNow
                                         : null,
                                     child: Text(AppStrings.skipForNow(uiLang)),
                                   ),
                                   TextButton.icon(
                                     onPressed: () {
-                                      if (!_showHint && state.hintTokens > 0) {
-                                        ref
+                                      if (!_showHint && !_hintUnlockedForCurrent) {
+                                        final ok = ref
                                             .read(appControllerProvider.notifier)
                                             .consumeHintToken();
+                                        if (!ok) {
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                'No hint tokens left. Complete lessons or chests to earn more.',
+                                              ),
+                                            ),
+                                          );
+                                          return;
+                                        }
+                                        _hintUnlockedForCurrent = true;
                                       }
                                       setState(() => _showHint = !_showHint);
                                     },
@@ -1082,7 +1126,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                       child: hasToken
                           ? KnowInteractiveSurface(
                               onTap: () {
-                                SoundFxService.tapSelection();
+                                _playTapSound();
                                 setState(() {
                                   _reverseOrderSlotIndices.removeAt(slotIdx);
                                 });
@@ -1137,7 +1181,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                     children: [
                       TextButton.icon(
                         onPressed: () {
-                          SoundFxService.tapSelection();
+                          _playTapSound();
                           setState(() => _reverseOrderSlotIndices.removeLast());
                         },
                         icon: const Icon(Icons.undo_rounded, size: 17),
@@ -1146,7 +1190,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                       const SizedBox(width: 6),
                       TextButton.icon(
                         onPressed: () {
-                          SoundFxService.tapSelection();
+                          _playTapSound();
                           setState(() => _reverseOrderSlotIndices.clear());
                         },
                         icon: const Icon(Icons.restart_alt_rounded, size: 17),
@@ -1175,7 +1219,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                   onTap: used
                       ? null
                       : () {
-                          SoundFxService.tapSelection();
+                          _playTapSound();
                           setState(() => _reverseOrderSlotIndices.add(poolIdx));
                         },
                   color: used ? c.surfaceSubtle : c.surface,
@@ -1256,7 +1300,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                 label: 'Cell ${idx + 1}: ${grid[idx]}',
                 child: KnowInteractiveSurface(
                   onTap: () {
-                    SoundFxService.tapSelection();
+                    _playTapSound();
                     setState(() {
                       if (picked) {
                         _huntSelectedIndices.remove(idx);
@@ -1357,7 +1401,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                               : left,
                           child: KnowInteractiveSurface(
                             onTap: () {
-                              SoundFxService.tapSelection();
+                              _playTapSound();
                               setState(() {
                                 if (_selectedCueLeft == left) {
                                   _selectedCueLeft = null;
@@ -1433,7 +1477,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                 onTap: _selectedCueLeft == null
                                     ? null
                                     : () {
-                                        SoundFxService.tapSelection();
+                                        _playTapSound();
                                         setState(() {
                                           final cue = _selectedCueLeft!;
                                           if (_matchedPairs[cue] == right) {
@@ -2189,13 +2233,16 @@ class _FeedbackSheet extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      KnowPrimaryButton(
-                        label: AppStrings.trySimilar(lang),
-                        backgroundColor: c.danger,
-                        foregroundColor: Colors.white,
-                        onPressed: () => Navigator.of(context).pop('similar'),
-                      ),
-                      const SizedBox(height: 8),
+                      if (!isLast) ...[
+                        KnowPrimaryButton(
+                          label: AppStrings.trySimilar(lang),
+                          backgroundColor: c.danger,
+                          foregroundColor: Colors.white,
+                          onPressed: () =>
+                              Navigator.of(context).pop('similar'),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                       TextButton(
                         onPressed: () => Navigator.of(context).pop('next'),
                         child: Text(

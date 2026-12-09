@@ -210,25 +210,25 @@ abstract final class CurriculumCatalog {
     ChapterThemeSpec(
       chapterIndex: 5,
       id: 'hospital',
-      title: 'Pulse Med Center',
-      eraLabel: 'Clinical Precision Era',
-      competitionTitle: 'Diagnostic Precision Cup',
+      title: 'Pulse Science Lab',
+      eraLabel: 'Bio-Rhythm Precision Era',
+      competitionTitle: 'Pulse Precision Cup',
       scene: ChapterScene.hospital,
       lightGradient: [Color(0xFFF0FDFA), Color(0xFFCCFBF1), Color(0xFFE0F2FE)],
       darkGradient: [Color(0xFF062026), Color(0xFF0E3C45), Color(0xFF155E75)],
       accentColor: Color(0xFF0891B2),
-      badgeIcon: Icons.local_hospital_rounded,
+      badgeIcon: Icons.bolt_rounded,
       unitNames: [
-        'Triage Rapid Check',
-        'Vitals Waveforms',
-        'Pharmacy Dosages',
-        'Scan Imaging Suite',
+        'Signal Rapid Check',
+        'Rhythm Waveforms',
+        'Formula Ratios',
+        'Scan Pattern Suite',
         'Lab Microscopes',
         'Pulse Telemetry',
-        'Memory Ward Rounds',
-        'Surgical Planning',
-        'Emergency Dispatch',
-        'Chief Resident Cup',
+        'Memory Rounds',
+        'Systems Planning',
+        'Rapid Dispatch',
+        'Grand Relay Cup',
       ],
     ),
     ChapterThemeSpec(
@@ -419,7 +419,7 @@ abstract final class CurriculumCatalog {
     9,  // Ch.2 Ancient Citadel: 9 units × 24 = 216 tasks
     10, // Ch.3 Bright Schoolhouse: 10 units × 23 = 230 tasks
     11, // Ch.4 Grand College: 11 units × 22 = 242 tasks
-    12, // Ch.5 Brain Hospital: 12 units × 21 = 252 tasks
+    12, // Ch.5 Pulse Science Lab: 12 units × 21 = 252 tasks
     14, // Ch.6 Modern Studio: 14 units × 19 = 266 tasks
     15, // Ch.7 Cyber Matrix: 15 units × 18 = 270 tasks
     16, // Ch.8 Deep Ocean: 16 units × 18 = 288 tasks
@@ -629,8 +629,8 @@ abstract final class CurriculumCatalog {
           b: 'Thesis Synthesis',
         ),
       ChapterScene.hospital => (
-          a: 'Neural Pulse',
-          b: 'Diagnostic Relay',
+          a: 'Signal Pulse',
+          b: 'Pulse Relay',
         ),
       ChapterScene.modern => (
           a: 'Studio Sprint',

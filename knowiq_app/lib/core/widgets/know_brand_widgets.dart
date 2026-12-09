@@ -286,7 +286,7 @@ class KnowAvatarConfig {
     ),
     KnowAvatarFrameSpec(
       name: 'Pulse Teal',
-      tag: 'CH.5 · #CLINICAL',
+      tag: 'CH.5 · #PULSE',
       colors: [Color(0xFF0F766E), Color(0xFF14B8A6), Color(0xFF99F6E4)],
       badgeInk: Color(0xFF042F2E),
     ),
@@ -628,7 +628,7 @@ class KnowAvatar extends StatelessWidget {
           child: SvgPicture.string(
             EmojiAvatarEngine.renderSvg(
               config.emojiRecipe!,
-              uid: 'av_${config.presetId}_${size.round()}',
+              uid: 'av_${config.presetId}_${config.emojiRecipe.hashCode}_${identityHashCode(this)}_${size.round()}',
               includeExtras: size >= 64,
             ),
             width: innerSize,

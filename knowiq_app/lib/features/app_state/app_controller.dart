@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/l10n/app_strings.dart';
@@ -72,6 +74,7 @@ class PausedWorkoutSnapshot {
   final List<QuestionItem> missedItems;
   final bool countsAsTry;
   final bool untimed;
+  final bool advancesPath;
 
   const PausedWorkoutSnapshot({
     required this.title,
@@ -81,6 +84,7 @@ class PausedWorkoutSnapshot {
     this.missedItems = const [],
     this.countsAsTry = true,
     this.untimed = true,
+    this.advancesPath = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -91,6 +95,7 @@ class PausedWorkoutSnapshot {
         'missedItems': missedItems.map((q) => q.toJson()).toList(),
         'countsAsTry': countsAsTry,
         'untimed': untimed,
+        'advancesPath': advancesPath,
       };
 
   factory PausedWorkoutSnapshot.fromJson(Map<String, dynamic> json) =>
@@ -110,6 +115,7 @@ class PausedWorkoutSnapshot {
             .toList(),
         countsAsTry: json['countsAsTry'] as bool? ?? true,
         untimed: json['untimed'] as bool? ?? true,
+        advancesPath: json['advancesPath'] as bool? ?? false,
       );
 }
 
@@ -364,6 +370,7 @@ class AppState {
   final int? userAge;
   final AgeBand ageBand;
   final bool hasCompletedBaseline;
+  final bool pendingPlacementQuiz;
   final bool hasDismissedFirstTimeGuide;
   final bool comfortMode;
   final bool highContrast;
@@ -400,6 +407,7 @@ class AppState {
   final int dailyGoal; // 1..3 sessions/day
   final int sessionsCompletedToday;
   final String lastSessionDate;
+  final String lastCompletionDate;
   final String lastWeekStamp;
   final bool timedChallengeEnabled;
   final int? pausedQuestionIndex;
@@ -455,6 +463,7 @@ class AppState {
     this.userAge,
     this.ageBand = AgeBand.unknown,
     this.hasCompletedBaseline = false,
+    this.pendingPlacementQuiz = false,
     this.hasDismissedFirstTimeGuide = false,
     this.comfortMode = false,
     this.highContrast = false,
@@ -543,6 +552,7 @@ class AppState {
     this.dailyGoal = 1,
     this.sessionsCompletedToday = 0,
     this.lastSessionDate = '',
+    this.lastCompletionDate = '',
     this.lastWeekStamp = '',
     this.timedChallengeEnabled = false,
     this.pausedQuestionIndex,
@@ -868,6 +878,7 @@ class AppState {
     bool clearAge = false,
     AgeBand? ageBand,
     bool? hasCompletedBaseline,
+    bool? pendingPlacementQuiz,
     bool? hasDismissedFirstTimeGuide,
     bool? comfortMode,
     bool? highContrast,
@@ -941,6 +952,7 @@ class AppState {
     int? dailyGoal,
     int? sessionsCompletedToday,
     String? lastSessionDate,
+    String? lastCompletionDate,
     String? lastWeekStamp,
     bool? timedChallengeEnabled,
     int? pausedQuestionIndex,
@@ -961,6 +973,7 @@ class AppState {
       userAge: clearAge ? null : (userAge ?? this.userAge),
       ageBand: ageBand ?? this.ageBand,
       hasCompletedBaseline: hasCompletedBaseline ?? this.hasCompletedBaseline,
+      pendingPlacementQuiz: pendingPlacementQuiz ?? this.pendingPlacementQuiz,
       hasDismissedFirstTimeGuide:
           hasDismissedFirstTimeGuide ?? this.hasDismissedFirstTimeGuide,
       comfortMode: comfortMode ?? this.comfortMode,
@@ -1040,6 +1053,7 @@ class AppState {
       sessionsCompletedToday:
           sessionsCompletedToday ?? this.sessionsCompletedToday,
       lastSessionDate: lastSessionDate ?? this.lastSessionDate,
+      lastCompletionDate: lastCompletionDate ?? this.lastCompletionDate,
       lastWeekStamp: lastWeekStamp ?? this.lastWeekStamp,
       timedChallengeEnabled:
           timedChallengeEnabled ?? this.timedChallengeEnabled,
@@ -1070,10 +1084,95 @@ final appControllerProvider =
 
 class AppController extends Notifier<AppState> {
   static const _prefsKey = 'knowiq_profile_v2';
+  static const _widgetChannel = MethodChannel('com.knowiq.knowiq_app/widget');
   Future<void> _persistChain = Future<void>.value();
   int _dataEpoch = 0;
   bool _mutatedBeforeHydrate = false;
   bool _claimingRewarded = false;
+
+  static Future<void> _notifyHomeWidgetPlatform() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _widgetChannel.invokeMethod<void>('updateHomeWidget');
+    } on MissingPluginException {
+      // Headless unit/widget tests do not register Android platform channels.
+    } catch (_) {}
+  }
+
+  /// Requests the Android 8.0+ home-screen widget pin prompt when supported.
+  Future<bool> requestPinHomeWidget() async {
+    markWidgetPromptShown();
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      final pinned = await _widgetChannel.invokeMethod<bool>('pinHomeWidget');
+      return pinned ?? false;
+    } on MissingPluginException {
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static ({
+    int streakDays,
+    int streakFreezes,
+    String? lastStreakBrokenAtIso,
+  }) _computeStreakRollover({
+    required DateTime now,
+    required String lastCompletionDate,
+    required int streakDays,
+    required int streakFreezes,
+    required String? streakPausedUntilIso,
+    required String? lastStreakBrokenAtIso,
+  }) {
+    if (streakDays <= 0 || lastCompletionDate.isEmpty) {
+      return (
+        streakDays: streakDays,
+        streakFreezes: streakFreezes,
+        lastStreakBrokenAtIso: lastStreakBrokenAtIso,
+      );
+    }
+    final prevComp = DateTime.tryParse(lastCompletionDate);
+    if (prevComp == null) {
+      return (
+        streakDays: streakDays,
+        streakFreezes: streakFreezes,
+        lastStreakBrokenAtIso: lastStreakBrokenAtIso,
+      );
+    }
+    final todayCal = DateTime(now.year, now.month, now.day);
+    final prevCal = DateTime(prevComp.year, prevComp.month, prevComp.day);
+    final missedDays = todayCal.difference(prevCal).inDays - 1;
+    if (missedDays <= 0) {
+      return (
+        streakDays: streakDays,
+        streakFreezes: streakFreezes,
+        lastStreakBrokenAtIso: lastStreakBrokenAtIso,
+      );
+    }
+    final pauseUntil = streakPausedUntilIso == null
+        ? null
+        : DateTime.tryParse(streakPausedUntilIso);
+    if (pauseUntil != null && !pauseUntil.isBefore(todayCal)) {
+      return (
+        streakDays: streakDays,
+        streakFreezes: streakFreezes,
+        lastStreakBrokenAtIso: lastStreakBrokenAtIso,
+      );
+    }
+    if (streakFreezes >= missedDays) {
+      return (
+        streakDays: streakDays,
+        streakFreezes: streakFreezes - missedDays,
+        lastStreakBrokenAtIso: lastStreakBrokenAtIso,
+      );
+    }
+    return (
+      streakDays: 0,
+      streakFreezes: 0,
+      lastStreakBrokenAtIso: now.toIso8601String(),
+    );
+  }
 
   @override
   AppState build() {
@@ -1104,7 +1203,7 @@ class AppController extends Notifier<AppState> {
     if (!ref.mounted || _mutatedBeforeHydrate || epoch != _dataEpoch) return;
     final raw = prefs.getString(_prefsKey);
     if (raw == null) {
-      state = state.copyWith(isHydrated: true);
+            state = state.copyWith(isHydrated: true);
       return;
     }
     try {
@@ -1119,8 +1218,12 @@ class AppController extends Notifier<AppState> {
       final todayStamp = _dateStamp(now);
       final currentWeek = _weekStamp(now);
       final savedDate = map['lastSessionDate'] as String? ?? '';
+      final savedSessionsTotal = map['sessionsCompleted'] as int? ?? 0;
+      final savedCompletionDate = map['lastCompletionDate'] as String? ??
+          (savedSessionsTotal > 0 ? savedDate : '');
       final savedWeek = map['lastWeekStamp'] as String? ?? '';
       final isSameDay = savedDate == todayStamp;
+      final dayChanged = savedDate.isNotEmpty && !isSameDay;
       final savedTodayCount =
           isSameDay ? (map['sessionsCompletedToday'] as int? ?? 0) : 0;
       final savedGoal = (map['dailyGoal'] as int? ?? 1).clamp(1, 3);
@@ -1305,6 +1408,32 @@ class AppController extends Notifier<AppState> {
           readIds.contains(n.id) ? n.copyWith(unread: false) : n,
       ];
 
+      final rawSavedQuests = (map['activeDailyQuests'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(DailyQuestProgress.fromJson)
+          .toList();
+      final savedPrevQuestIds =
+          (map['previousQuestIds'] as List<dynamic>? ?? const [])
+              .map((e) => e.toString())
+              .toList();
+      final nextPrevQuestIds = dayChanged && rawSavedQuests.isNotEmpty
+          ? rawSavedQuests.map((q) => q.template.id).toList()
+          : savedPrevQuestIds;
+      final streakRoll = dayChanged
+          ? _computeStreakRollover(
+              now: now,
+              lastCompletionDate: savedCompletionDate,
+              streakDays: map['streakDays'] as int? ?? 0,
+              streakFreezes: map['streakFreezes'] as int? ?? 1,
+              streakPausedUntilIso: map['streakPausedUntilIso'] as String?,
+              lastStreakBrokenAtIso: map['lastStreakBrokenAtIso'] as String?,
+            )
+          : (
+              streakDays: map['streakDays'] as int? ?? 0,
+              streakFreezes: map['streakFreezes'] as int? ?? 1,
+              lastStreakBrokenAtIso: map['lastStreakBrokenAtIso'] as String?,
+            );
+
       state = state.copyWith(
         isHydrated: true,
         userName: map['userName'] as String?,
@@ -1368,15 +1497,8 @@ class AppController extends Notifier<AppState> {
             : 0,
         dailyChestClaimed:
             isSameDay ? (map['dailyChestClaimed'] as bool? ?? false) : false,
-        activeDailyQuests: isSameDay
-            ? (map['activeDailyQuests'] as List<dynamic>? ?? const [])
-                .whereType<Map<String, dynamic>>()
-                .map(DailyQuestProgress.fromJson)
-                .toList()
-            : const [],
-        previousQuestIds: (map['previousQuestIds'] as List<dynamic>? ?? const [])
-            .map((e) => e.toString())
-            .toList(),
+        activeDailyQuests: isSameDay ? rawSavedQuests : const [],
+        previousQuestIds: nextPrevQuestIds,
         highestSeenClockIso: map['highestSeenClockIso'] as String? ?? '',
         processedEventIds: (map['processedEventIds'] as List<dynamic>? ?? const [])
             .map((e) => e.toString())
@@ -1398,7 +1520,7 @@ class AppController extends Notifier<AppState> {
         seenMechanicTips: (map['seenMechanicTips'] as List<dynamic>? ?? const [])
             .map((e) => e.toString())
             .toList(),
-        lastStreakBrokenAtIso: map['lastStreakBrokenAtIso'] as String?,
+        lastStreakBrokenAtIso: streakRoll.lastStreakBrokenAtIso,
         joinDateIso: map['joinDateIso'] as String? ?? state.joinDateIso,
         interests: savedInterests,
         learningPreference:
@@ -1410,14 +1532,15 @@ class AppController extends Notifier<AppState> {
         childName: map['childName'] as String? ?? 'Leo',
         childAge: map['childAge'] as int? ?? 9,
         childDailyCapMinutes: map['childDailyCapMinutes'] as int? ?? 15,
-        streakDays: map['streakDays'] as int? ?? 0,
-        streakFreezes: map['streakFreezes'] as int? ?? 1,
+        streakDays: streakRoll.streakDays,
+        streakFreezes: streakRoll.streakFreezes,
         weekCompletion: parsedWeek,
         totalXp: map['totalXp'] as int? ?? 0,
-        sessionsCompleted: map['sessionsCompleted'] as int? ?? 0,
+        sessionsCompleted: savedSessionsTotal,
         dailyGoal: savedGoal,
         sessionsCompletedToday: savedTodayCount,
         lastSessionDate: todayStamp,
+        lastCompletionDate: savedCompletionDate,
         lastWeekStamp: currentWeek,
         timedChallengeEnabled: map['timedChallengeEnabled'] as bool? ?? false,
         pausedQuestionIndex: (map['pausedQuestionIndex'] as num?)?.toInt(),
@@ -1440,7 +1563,7 @@ class AppController extends Notifier<AppState> {
           .configureForAgeBand(band, isPremium: isPrem);
     } catch (_) {
       if (ref.mounted) {
-        state = state.copyWith(isHydrated: true);
+              state = state.copyWith(isHydrated: true);
       }
     }
   }
@@ -1539,7 +1662,9 @@ class AppController extends Notifier<AppState> {
       'sessionsCompleted': s.sessionsCompleted,
       'dailyGoal': s.dailyGoal,
       'sessionsCompletedToday': s.sessionsCompletedToday,
-      'lastSessionDate': _dateStamp(now),
+      'lastSessionDate':
+          s.lastSessionDate.isNotEmpty ? s.lastSessionDate : _dateStamp(now),
+      'lastCompletionDate': s.lastCompletionDate,
       'timedChallengeEnabled': s.timedChallengeEnabled,
       'dailyMysteryCompleted': s.dailyMysteryCompleted,
       'mysteryOutcomes': s.mysteryOutcomes,
@@ -1581,6 +1706,7 @@ class AppController extends Notifier<AppState> {
       await prefs.setInt('streak_days', s.streakDays);
       await prefs.setBool('done_today', s.weekCompletion[weekdayIdx]);
       await prefs.setString(_prefsKey, payload);
+      await _notifyHomeWidgetPlatform();
     });
     return _persistChain;
   }
@@ -1679,10 +1805,10 @@ class AppController extends Notifier<AppState> {
 
   void toggleStreakPause() {
     if (state.isStreakPaused) {
-      state = state.copyWith(clearStreakPause: true);
+            state = state.copyWith(clearStreakPause: true);
     } else {
       final until = DateTime.now().add(const Duration(days: 14));
-      state = state.copyWith(streakPausedUntilIso: until.toIso8601String());
+            state = state.copyWith(streakPausedUntilIso: until.toIso8601String());
     }
     _persist();
   }
@@ -1833,6 +1959,20 @@ class AppController extends Notifier<AppState> {
     final prevIds = dayChanged
         ? state.effectiveDailyQuests.map((q) => q.template.id).toList()
         : state.previousQuestIds;
+    final streakRoll = dayChanged
+        ? _computeStreakRollover(
+            now: now,
+            lastCompletionDate: state.lastCompletionDate,
+            streakDays: state.streakDays,
+            streakFreezes: state.streakFreezes,
+            streakPausedUntilIso: state.streakPausedUntilIso,
+            lastStreakBrokenAtIso: state.lastStreakBrokenAtIso,
+          )
+        : (
+            streakDays: state.streakDays,
+            streakFreezes: state.streakFreezes,
+            lastStreakBrokenAtIso: state.lastStreakBrokenAtIso,
+          );
     final nextQuests = (dayChanged || needsInitQuests)
         ? DailyQuestCatalog.generateForDay(
             dateStamp: todayStamp,
@@ -1844,6 +1984,9 @@ class AppController extends Notifier<AppState> {
         : state.activeDailyQuests;
 
     return state.copyWith(
+      streakDays: streakRoll.streakDays,
+      streakFreezes: streakRoll.streakFreezes,
+      lastStreakBrokenAtIso: streakRoll.lastStreakBrokenAtIso,
       weekCompletion: weekChanged
           ? const [false, false, false, false, false, false, false]
           : state.weekCompletion,
@@ -1891,9 +2034,9 @@ class AppController extends Notifier<AppState> {
     if (state.comfortMode ||
         state.ageTier.untimedDefault ||
         state.ageBand.isChildOrUnknown) {
-      state = state.copyWith(timedChallengeEnabled: false);
+            state = state.copyWith(timedChallengeEnabled: false);
     } else {
-      state = state.copyWith(timedChallengeEnabled: value);
+            state = state.copyWith(timedChallengeEnabled: value);
     }
     _persist();
   }
@@ -1914,14 +2057,17 @@ class AppController extends Notifier<AppState> {
   }
 
   void setLanguages({String? interfaceLang, String? questionLang}) {
+    final nextUi = interfaceLang ?? state.interfaceLang;
     state = state.copyWith(
-      interfaceLang: interfaceLang ?? state.interfaceLang,
+      interfaceLang: nextUi,
       questionLang: questionLang ?? state.questionLang,
-      userLanguage: (interfaceLang ?? state.interfaceLang) == 'hi'
-          ? 'हिन्दी'
-          : 'English',
+      userLanguage: AppStrings.findLanguage(nextUi).native,
     );
     _persist();
+  }
+
+  void setPendingPlacementQuiz(bool pending) {
+    state = state.copyWith(pendingPlacementQuiz: pending);
   }
 
   void setMotivation(String motivation) {
@@ -2119,7 +2265,7 @@ class AppController extends Notifier<AppState> {
       }
       final nextHearts =
           (e.heartsRemaining + 1).clamp(0, TryEconomyState.maxHearts);
-      state = state.copyWith(
+            state = state.copyWith(
         tryEconomy: e.copyWith(
           heartsRemaining: nextHearts,
           clearHeartAnchor: nextHearts >= TryEconomyState.maxHearts,
@@ -2338,7 +2484,9 @@ class AppController extends Notifier<AppState> {
       );
       nextTrends.add(
         WeeklyPoint(
-          'S${rolled.sessionsCompleted + 1}',
+          shouldAdvancePath
+              ? 'S$nextTotalCompleted'
+              : 'P${nextTrends.length + 1}',
           nextEst.practiceIndex,
           nextEst.margin95,
           now,
@@ -2462,6 +2610,8 @@ class AppController extends Notifier<AppState> {
       sessionsCompleted: nextTotalCompleted,
       sessionsCompletedToday: nextTodayCount,
       lastSessionDate: todayStamp,
+      lastCompletionDate:
+          earnedPractice ? todayStamp : rolled.lastCompletionDate,
       clearPausedSession: true,
     );
     _persist();
@@ -2628,7 +2778,7 @@ class AppController extends Notifier<AppState> {
   /// Feature 6: Equips an unlocked Chapter Accent Theme ('' resets to default).
   bool selectTheme(String themeId) {
     if (themeId.isEmpty) {
-      state = state.copyWith(equippedThemeId: '');
+            state = state.copyWith(equippedThemeId: '');
       _persist();
       return true;
     }

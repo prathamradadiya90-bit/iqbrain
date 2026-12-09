@@ -31,6 +31,7 @@ class KnowInteractiveSurface extends StatefulWidget {
   final Border? border;
   final EdgeInsetsGeometry? padding;
   final String? tooltip;
+  final bool enableHaptics;
 
   const KnowInteractiveSurface({
     super.key,
@@ -42,6 +43,7 @@ class KnowInteractiveSurface extends StatefulWidget {
     this.border,
     this.padding,
     this.tooltip,
+    this.enableHaptics = false,
   });
 
   @override
@@ -99,7 +101,7 @@ class _KnowInteractiveSurfaceState extends State<KnowInteractiveSurface> {
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
             onInvoke: (_) {
-              HapticFeedback.selectionClick();
+              if (widget.enableHaptics) HapticFeedback.selectionClick();
               widget.onTap?.call();
               return null;
             },
@@ -111,7 +113,7 @@ class _KnowInteractiveSurfaceState extends State<KnowInteractiveSurface> {
           onTapUp: (_) => setState(() => _pressed = false),
           onTapCancel: () => setState(() => _pressed = false),
           onTap: () {
-            HapticFeedback.selectionClick();
+            if (widget.enableHaptics) HapticFeedback.selectionClick();
             widget.onTap?.call();
           },
           child: content,

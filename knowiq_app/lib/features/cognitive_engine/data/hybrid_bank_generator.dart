@@ -148,17 +148,10 @@ abstract final class HybridBankGenerator {
         return _retag(base, field, itemId, cal);
 
       case CognitiveField.longTermRetrieval:
-        if (idx % 3 == 0) {
-          final paired = ProceduralGenerators.generatePairedRecall(
-            tier: cal.tier,
-            seed: seed,
-          );
-          return _retag(paired.anchor, field, itemId, cal);
-        }
         final mem = ProceduralGenerators.generateMemorySpan(
           tier: cal.tier,
           seed: seed,
-          reverseOrder: level >= 4,
+          reverseOrder: level >= 3 && idx.isEven,
           itemIdOverride: itemId,
           subBand: cal.subBand,
           eloOverride: cal.elo,
@@ -244,7 +237,8 @@ abstract final class HybridBankGenerator {
     ];
 
     final start = ((level - 1) * 3).clamp(0, analogyBank.length - 4);
-    final tuple = analogyBank[(start + idx) % analogyBank.length];
+    final tupleIdx = (start + idx) % analogyBank.length;
+    final tuple = analogyBank[tupleIdx];
     final choices = [tuple[3], tuple[4], tuple[5], tuple[6]];
     final shuffled = rng.shuffled(choices);
     final correctIndex = shuffled.indexOf(tuple[3]);
@@ -252,7 +246,7 @@ abstract final class HybridBankGenerator {
 
     return QuestionItem(
       itemId: itemId,
-      parentBaseId: 'hyb_verbal_$idx',
+      parentBaseId: 'hyb_verbal_t$tupleIdx',
       field: CognitiveField.verbalComprehension,
       mechanic: QuestionMechanic.wordMatch,
       difficultyTier: cal.tier,
@@ -306,7 +300,8 @@ abstract final class HybridBankGenerator {
     ];
 
     final start = ((level - 1) * 3).clamp(0, factBank.length - 4);
-    final tuple = factBank[(start + idx) % factBank.length];
+    final tupleIdx = (start + idx) % factBank.length;
+    final tuple = factBank[tupleIdx];
     final choices = [tuple[1], tuple[2], tuple[3], tuple[4]];
     final shuffled = rng.shuffled(choices);
     final correctIndex = shuffled.indexOf(tuple[1]);
@@ -314,7 +309,7 @@ abstract final class HybridBankGenerator {
 
     return QuestionItem(
       itemId: itemId,
-      parentBaseId: 'hyb_know_$idx',
+      parentBaseId: 'hyb_know_t$tupleIdx',
       field: CognitiveField.crystallizedKnowledge,
       mechanic: QuestionMechanic.chooseAnswer,
       difficultyTier: cal.tier,

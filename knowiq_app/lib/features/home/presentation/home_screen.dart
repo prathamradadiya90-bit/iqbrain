@@ -171,13 +171,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     void launchDailyWorkout() {
       final paused = state.pausedWorkout;
       if (paused != null && paused.items.isNotEmpty) {
+        if (paused.countsAsTry && !hasHearts) {
+          showHeartsOrLimitSnack();
+          return;
+        }
         Navigator.of(context).push(
           KnowPageRoute(
             builder: (_) => QuestionCanvasScreen(
               items: paused.items,
               isBaseline: false,
               countsAsTry: paused.countsAsTry,
-              advancesPath: true,
+              advancesPath: paused.advancesPath,
               sessionTitle: paused.title,
               untimed: paused.untimed,
               initialQuestionIndex: paused.questionIndex,
@@ -545,7 +549,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       );
     }
 
-    final hasPaused = state.pausedSessionTitle != null;
+    final pausedSnapshot = state.pausedWorkout;
+    final hasPaused = state.pausedSessionTitle != null &&
+        pausedSnapshot != null &&
+        pausedSnapshot.items.isNotEmpty;
+    final canResumePaused =
+        hasPaused && (!pausedSnapshot.countsAsTry || hasHearts);
+    final canStartOrResume = canResumePaused || economy.canStartSession;
     final nextTaskNumber =
         pos.taskIndexInUnit.clamp(1, activeUnit.tasks.length);
 
@@ -690,14 +700,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ] else ...[
             KnowPrimaryButton(
-              label: hasPaused
+              label: canResumePaused
                   ? 'RESUME NOW'
                   : (economy.canStartSession
                       ? 'START $nextTaskNumber · UNIT $activeUnitIdx'
                       : (!hasHearts ? 'REFILL HEARTS' : '24H LIMIT (3/3 DONE)')),
               backgroundColor: c.secondary,
               foregroundColor: c.secondaryInk,
-              onPressed: (hasPaused || economy.canStartSession)
+              onPressed: canStartOrResume
                   ? launchDailyWorkout
                   : showHeartsOrLimitSnack,
             ),
@@ -710,15 +720,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       streakDays: state.streakDays,
       totalXp: state.totalXp,
       isPinned: state.widgetPromptShown,
-      onTogglePin: () {
-        ctrl.markWidgetPromptShown();
+      onTogglePin: () async {
+        final pinned = await ctrl.requestPinHomeWidget();
+        if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Home-Screen Streak Widget pinned with rotating emojis!'),
+          SnackBar(
+            content: Text(
+              pinned
+                  ? 'Home-screen widget pin prompt opened!'
+                  : 'Long-press your home screen to add KnowIQ? Daily Streak widget.',
+            ),
           ),
         );
       },
-      onQuickStart: (hasPaused || economy.canStartSession)
+      onQuickStart: canStartOrResume
           ? launchDailyWorkout
           : showHeartsOrLimitSnack,
     );
@@ -729,7 +744,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       sessionsCompleted: state.sessionsCompleted,
       dailyMysteryCompleted: state.dailyMysteryCompleted,
       mistakesCount: state.mistakesQueue.length,
-      canStart: !isLockedPreview && (hasPaused || economy.canStartSession),
+      canStart: !isLockedPreview && canStartOrResume,
       isLockedPreview: isLockedPreview,
       onLaunchTask: launchTask,
       onDailyPuzzle: launchDailyPuzzle,
@@ -1269,7 +1284,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             userName: state.userName,
             hasCompletedFirstTask: state.sessionsCompleted >= 1,
             hasCustomEmojiAvatar: state.avatarConfig.emojiRecipe != null,
-            onStartFirstTask: (hasPaused || economy.canStartSession)
+            onStartFirstTask: canStartOrResume
                 ? launchDailyWorkout
                 : showHeartsOrLimitSnack,
             onOpenTour: () => Navigator.of(context).push(
@@ -1562,9 +1577,7 @@ class _ChapterUnitPath extends StatelessWidget {
                                   ? Icons.workspace_premium_rounded
                                   : (task.taskIndex == unit.tasks.length ~/ 2
                                       ? Icons.emoji_events_rounded
-                                      : (task.taskIndex % 6 == 0
-                                          ? Icons.headphones_rounded
-                                          : task.field.icon)),
+                                      : task.field.icon),
                               color: fg,
                               size: isMega ? 32 : 27,
                             ),

@@ -137,11 +137,12 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
     final coopTarget = math.max(15, (state.friendsList.length + 1) * 10);
     final coopLeft = (coopTarget - coopSessions).clamp(0, coopTarget);
 
+    final daysLeftInWeek = 8 - DateTime.now().weekday;
     final leagueEntries = [
       (name: 'Aman', xp: 340, me: false),
       (
         name: state.userName ?? 'You',
-        xp: state.totalXp.clamp(40, 9999),
+        xp: state.totalXp,
         me: true,
       ),
       (name: 'Priya', xp: 215, me: false),
@@ -748,7 +749,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
-                            '3d left',
+                            '${daysLeftInWeek}d left',
                             style: TextStyle(
                               color: c.primary,
                               fontSize: 11.5,

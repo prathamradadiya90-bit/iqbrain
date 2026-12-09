@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -64,21 +65,21 @@ int _nearestPaletteIndex(List<Color> palette, int r, int g, int b) {
   return (r: r ~/ count, g: g ~/ count, b: b ~/ count);
 }
 
-/// On-device photo-to-cartoon pipeline:
-/// 1. Bilateral smoothing + ink contours for crisp cartoon portrait output.
-/// 2. Region sampling (hair/face/outfit/background) matching the closest Male or
-///    Female Cartoon Avatar profile from KnowIQ's on-device trait database.
-Future<CartoonPhotoResult> analyzeAndCartoonPhoto(
-  ui.Image photo, {
-  String genderStyle = 'female',
-}) async {
-  final raw = await photo.toByteData(
-    format: ui.ImageByteFormat.rawStraightRgba,
-  );
-  if (raw == null) throw StateError('Photo pixels unavailable');
-  final input = raw.buffer.asUint8List(raw.offsetInBytes, raw.lengthInBytes);
-  final width = photo.width;
-  final height = photo.height;
+({
+  Uint8List output,
+  int hairR,
+  int hairG,
+  int hairB,
+  int skinR,
+  int skinG,
+  int skinB,
+  int outfitR,
+  int outfitG,
+  int outfitB,
+  int bgR,
+  int bgG,
+  int bgB,
+}) _processCartoonAndSample(Uint8List input, int width, int height) {
   final output = Uint8List(input.length);
   for (var y = 0; y < height; y++) {
     for (var x = 0; x < width; x++) {
@@ -114,29 +115,82 @@ Future<CartoonPhotoResult> analyzeAndCartoonPhoto(
     }
   }
 
-  // On-device database trait matching from photo color regions
   final hairRgb = _sampleBox(input, width, height, 0.30, 0.08, 0.70, 0.25);
   final skinRgb = _sampleBox(input, width, height, 0.35, 0.32, 0.65, 0.56);
   final outfitRgb = _sampleBox(input, width, height, 0.25, 0.72, 0.75, 0.94);
   final bgRgb = _sampleBox(input, width, height, 0.04, 0.05, 0.20, 0.25);
+  return (
+    output: output,
+    hairR: hairRgb.r,
+    hairG: hairRgb.g,
+    hairB: hairRgb.b,
+    skinR: skinRgb.r,
+    skinG: skinRgb.g,
+    skinB: skinRgb.b,
+    outfitR: outfitRgb.r,
+    outfitG: outfitRgb.g,
+    outfitB: outfitRgb.b,
+    bgR: bgRgb.r,
+    bgG: bgRgb.g,
+    bgB: bgRgb.b,
+  );
+}
 
-  final hairIdx =
-      _nearestPaletteIndex(KnowAvatarConfig.hairPalette, hairRgb.r, hairRgb.g, hairRgb.b);
-  final skinIdx =
-      _nearestPaletteIndex(KnowAvatarConfig.skinPalette, skinRgb.r, skinRgb.g, skinRgb.b);
+/// On-device photo-to-cartoon pipeline:
+/// 1. Bilateral smoothing + ink contours for crisp cartoon portrait output.
+/// 2. Region sampling (hair/face/outfit/background) matching the closest Male or
+///    Female Cartoon Avatar profile from KnowIQ's on-device trait database.
+Future<CartoonPhotoResult> analyzeAndCartoonPhoto(
+  ui.Image photo, {
+  String genderStyle = 'female',
+}) async {
+  final raw = await photo.toByteData(
+    format: ui.ImageByteFormat.rawStraightRgba,
+  );
+  if (raw == null) throw StateError('Photo pixels unavailable');
+  final input = Uint8List.fromList(
+    raw.buffer.asUint8List(raw.offsetInBytes, raw.lengthInBytes),
+  );
+  final width = photo.width;
+  final height = photo.height;
+  final processed = await Isolate.run(
+    () => _processCartoonAndSample(input, width, height),
+  );
+  final output = processed.output;
+
+  final hairIdx = _nearestPaletteIndex(
+    KnowAvatarConfig.hairPalette,
+    processed.hairR,
+    processed.hairG,
+    processed.hairB,
+  );
+  final skinIdx = _nearestPaletteIndex(
+    KnowAvatarConfig.skinPalette,
+    processed.skinR,
+    processed.skinG,
+    processed.skinB,
+  );
   final outfitIdx = _nearestPaletteIndex(
-      KnowAvatarConfig.outfitPalette, outfitRgb.r, outfitRgb.g, outfitRgb.b);
-  final bgIdx =
-      _nearestPaletteIndex(KnowAvatarConfig.bgPalette, bgRgb.r, bgRgb.g, bgRgb.b);
+    KnowAvatarConfig.outfitPalette,
+    processed.outfitR,
+    processed.outfitG,
+    processed.outfitB,
+  );
+  final bgIdx = _nearestPaletteIndex(
+    KnowAvatarConfig.bgPalette,
+    processed.bgR,
+    processed.bgG,
+    processed.bgB,
+  );
 
   final matched = KnowAvatarConfig(
     usePhoto: false,
     bgIndex: bgIdx,
     skinIndex: skinIdx,
     hairIndex: hairIdx,
-    hairStyle: (hairRgb.r + outfitRgb.b) % 4,
+    hairStyle: (processed.hairR + processed.outfitB) % 4,
     outfitIndex: outfitIdx,
-    glasses: (hairRgb.g - skinRgb.g).abs() < 36,
+    glasses: (processed.hairG - processed.skinG).abs() < 36,
     genderStyle: genderStyle,
     expression: 0,
   );

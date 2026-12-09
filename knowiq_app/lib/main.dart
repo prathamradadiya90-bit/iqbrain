@@ -13,6 +13,7 @@ import 'features/growth/presentation/growth_screen.dart';
 import 'features/home/presentation/home_screen.dart';
 import 'features/onboarding/presentation/age_gate_screen.dart';
 import 'features/profile/presentation/profile_screen.dart';
+import 'features/session/presentation/question_canvas_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -121,6 +122,35 @@ class MainTabShell extends ConsumerStatefulWidget {
 
 class _MainTabShellState extends ConsumerState<MainTabShell> {
   int _tabIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _launchPendingPlacementQuizIfNeeded();
+    });
+  }
+
+  void _launchPendingPlacementQuizIfNeeded() {
+    if (!mounted) return;
+    final state = ref.read(appControllerProvider);
+    if (!state.pendingPlacementQuiz) return;
+    ref.read(appControllerProvider.notifier).setPendingPlacementQuiz(false);
+    final items = ref.read(itemRepositoryProvider).buildPlacementQuiz(
+          sessionSeed: DateTime.now().millisecondsSinceEpoch,
+        );
+    Navigator.of(context).push(
+      KnowPageRoute(
+        builder: (_) => QuestionCanvasScreen(
+          items: items,
+          isBaseline: true,
+          countsAsTry: false,
+          sessionTitle: 'Multi-Domain Practice Check (9 Domains)',
+          untimed: true,
+        ),
+      ),
+    );
+  }
 
   static const _screens = [
     HomeScreen(),

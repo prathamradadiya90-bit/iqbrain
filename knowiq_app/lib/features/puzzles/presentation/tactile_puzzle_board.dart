@@ -308,7 +308,8 @@ class _TactilePuzzleStudioScreenState extends State<TactilePuzzleStudioScreen> {
                       Wrap(
                         spacing: 8,
                         children: [
-                          if (_family == TactilePuzzleFamily.slidingTile &&
+                          if (!_solved &&
+                              _family == TactilePuzzleFamily.slidingTile &&
                               _tileUndo.isNotEmpty)
                             OutlinedButton.icon(
                               onPressed: () => setState(() {
