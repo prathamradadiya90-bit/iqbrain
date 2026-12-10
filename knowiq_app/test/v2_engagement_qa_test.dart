@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -532,14 +534,25 @@ void main() {
       final ch2Theme = CollectiblesCatalog.byId('theme_ch2')!;
       expect(ch2Theme.unlockRequirement, contains('3-day streak'));
 
+      final fiveDaysAgo = DateTime.now().subtract(const Duration(days: 5));
+      final fiveDaysIso =
+          '${fiveDaysAgo.year.toString().padLeft(4, '0')}-${fiveDaysAgo.month.toString().padLeft(2, '0')}-${fiveDaysAgo.day.toString().padLeft(2, '0')}';
       SharedPreferences.setMockInitialValues({
-        'knowiq_profile_v2': '{"userAge":8,"hasCompletedBaseline":true,"streakDays":6,"streakFreezes":0,"lastSessionDate":"2026-12-01","lastCompletionDate":"2026-12-01"}',
+        'knowiq_profile_v2': jsonEncode({
+          'userAge': 8,
+          'hasCompletedBaseline': true,
+          'streakDays': 6,
+          'streakFreezes': 0,
+          'lastSessionDate': fiveDaysIso,
+          'lastCompletionDate': fiveDaysIso,
+        }),
       });
       final container = ProviderContainer(
         overrides: [
           adGatewayProvider.overrideWithValue(const SimulatedAdGateway()),
         ],
       );
+      container.read(appControllerProvider);
       await Future<void>.delayed(const Duration(milliseconds: 50));
       final ctrl = container.read(appControllerProvider.notifier);
       await ctrl.setAge(8);

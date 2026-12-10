@@ -223,8 +223,35 @@ void main() {
       expect(find.text('I ALREADY HAVE AN ACCOUNT'), findsNothing);
       expect(tester.takeException(), isNull);
 
+      // Unknown / under-13 hides numeric Practice Index and shows qualitative label
       await tester.pumpWidget(
         _hostScreen(StartingPointResultScreen(onStartFirstTask: () {})),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('CALCULATED IQ NUMBER'), findsNothing);
+      expect(find.textContaining('PRACTICE INDEX (BETA)'), findsNothing);
+      expect(find.text('PRACTICE PROFILE READY'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text(BrandTokens.clinicalDisclaimer),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text(BrandTokens.clinicalDisclaimer), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Adult (18+) displays PRACTICE INDEX (BETA) with clinical disclaimer
+      SharedPreferences.setMockInitialValues({
+        'knowiq_profile_v2': jsonEncode({
+          'userAge': 25,
+          'hasCompletedBaseline': true,
+        }),
+      });
+      await tester.pumpWidget(
+        KeyedSubtree(
+          key: const ValueKey('adult_starting_point_result'),
+          child: _hostScreen(StartingPointResultScreen(onStartFirstTask: () {})),
+        ),
       );
       await tester.pumpAndSettle();
 

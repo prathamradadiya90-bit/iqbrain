@@ -1630,6 +1630,7 @@ class AppController extends Notifier<AppState> {
         mistakesQueue: savedMistakes,
         trendHistory: savedTrends,
       );
+      unawaited(_syncDailyReminderPlatform(state));
       await ref
           .read(adGatewayProvider)
           .configureForAgeBand(band, isPremium: isPrem);
@@ -1875,6 +1876,7 @@ class AppController extends Notifier<AppState> {
     );
     await _persist();
     if (!ref.mounted) return;
+    unawaited(_syncDailyReminderPlatform(state));
     await ref
         .read(adGatewayProvider)
         .configureForAgeBand(band, isPremium: state.tryEconomy.isPremium);
@@ -1897,6 +1899,7 @@ class AppController extends Notifier<AppState> {
     );
     await _persist();
     if (!ref.mounted) return;
+    unawaited(_syncDailyReminderPlatform(state));
     await ref
         .read(adGatewayProvider)
         .configureForAgeBand(band, isPremium: state.tryEconomy.isPremium);
