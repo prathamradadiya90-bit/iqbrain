@@ -265,7 +265,7 @@ class ProfileScreen extends ConsumerWidget {
                   value: state.hapticsEnabled,
                   onChanged: (v) {
                     controller.updateAccessibility(hapticsEnabled: v);
-                    if (v) HapticFeedback.selectionClick();
+                    if (v) SoundFxService.tapSelection(soundEnabled: false);
                   },
                 ),
               ),

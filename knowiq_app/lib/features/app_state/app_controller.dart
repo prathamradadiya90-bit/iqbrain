@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/l10n/app_strings.dart';
+import '../../core/utils/sound_fx_service.dart';
 import '../../core/widgets/know_brand_widgets.dart';
 import '../cognitive_engine/domain/cognitive_field.dart';
 import '../cognitive_engine/domain/curriculum_catalog.dart';
