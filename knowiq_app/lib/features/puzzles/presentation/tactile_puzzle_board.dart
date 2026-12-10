@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/motion_tokens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/sound_fx_service.dart';
 import '../../../core/widgets/confetti_burst.dart';
@@ -14,6 +15,7 @@ class TactilePuzzleStudioScreen extends StatefulWidget {
   final int difficulty;
   final int seed;
   final bool soundEnabled;
+  final bool celebrationsEnabled;
   final void Function(TactilePuzzleSpec spec)? onSolved;
 
   const TactilePuzzleStudioScreen({
@@ -22,6 +24,7 @@ class TactilePuzzleStudioScreen extends StatefulWidget {
     this.difficulty = 1,
     this.seed = 1042,
     this.soundEnabled = true,
+    this.celebrationsEnabled = true,
     this.onSolved,
   });
 
@@ -263,7 +266,15 @@ class _TactilePuzzleStudioScreenState extends State<TactilePuzzleStudioScreen> {
                   const SizedBox(height: 4),
                   Text(_spec.objective, style: theme.textTheme.bodyMedium),
                   const SizedBox(height: 16),
-                  _buildBoard(c, theme),
+                  AnimatedSwitcher(
+                    duration: KnowMotionTokens.duration(
+                        context, KnowMotionTokens.card),
+                    switchInCurve: KnowMotionTokens.easeOut,
+                    child: KeyedSubtree(
+                      key: ValueKey('${_family.name}_$_seed'),
+                      child: _buildBoard(c, theme),
+                    ),
+                  ),
                   if (_showHint) ...[
                     const SizedBox(height: 14),
                     KnowSurfaceCard(
@@ -349,7 +360,7 @@ class _TactilePuzzleStudioScreenState extends State<TactilePuzzleStudioScreen> {
             ),
           ],
         ),
-            if (_solved)
+            if (_solved && widget.celebrationsEnabled)
               const Align(
                 alignment: Alignment.topCenter,
                 child: ConfettiBurst(),

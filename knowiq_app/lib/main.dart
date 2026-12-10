@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'core/l10n/app_strings.dart';
 import 'core/theme/app_theme.dart';
+import 'core/utils/sound_fx_service.dart';
 import 'core/widgets/know_brand_widgets.dart';
 import 'core/widgets/know_components.dart';
 import 'core/widgets/know_motion.dart';
@@ -30,6 +31,7 @@ class KnowIQApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(appControllerProvider);
+    SoundFxService.hapticsEnabled = state.hapticsEnabled;
 
     final activeAccent =
         CollectiblesCatalog.byId(state.equippedThemeId)?.accentColor;
@@ -188,7 +190,9 @@ class _MainTabShellState extends ConsumerState<MainTabShell> {
 
   void _selectTab(int idx) {
     if (_tabIndex == idx) return;
-    HapticFeedback.selectionClick();
+    if (ref.read(appControllerProvider).hapticsEnabled) {
+      HapticFeedback.selectionClick();
+    }
     setState(() => _tabIndex = idx);
   }
 

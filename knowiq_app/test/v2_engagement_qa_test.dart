@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knowiq_app/core/theme/app_theme.dart';
+import 'package:knowiq_app/core/utils/sound_fx_service.dart';
 import 'package:knowiq_app/core/widgets/emoji_avatar_engine.dart';
 import 'package:knowiq_app/core/widgets/emoji_avatar_studio_panel.dart';
 import 'package:knowiq_app/core/widgets/know_brand_widgets.dart';
@@ -565,6 +566,19 @@ void main() {
 
       ctrl.recordPlaySeconds(15 * 60);
       expect(container.read(appControllerProvider).isChildDailyCapReached, isTrue);
+
+      // Independent sensory & motion toggles persist and sync SoundFxService
+      ctrl.updateAccessibility(
+        hapticsEnabled: false,
+        celebrationEffectsEnabled: false,
+        reducedMotion: true,
+      );
+      final sensoryState = container.read(appControllerProvider);
+      expect(sensoryState.hapticsEnabled, isFalse);
+      expect(sensoryState.celebrationEffectsEnabled, isFalse);
+      expect(sensoryState.reducedMotion, isTrue);
+      expect(SoundFxService.hapticsEnabled, isFalse);
+      ctrl.updateAccessibility(hapticsEnabled: true, celebrationEffectsEnabled: true, reducedMotion: false);
 
       // Export & Restore backup round-trip + invalid JSON rejection
       final backup = ctrl.exportProfileBackupJson();

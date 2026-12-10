@@ -428,6 +428,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
         isLast: _index == _activeItems.length - 1,
         questionIndex: _index,
         comboCount: _sessionCombo,
+        celebrationsEnabled: state.celebrationEffectsEnabled,
         lang: state.interfaceLang,
         questionLang: state.questionLang,
       ),
@@ -936,10 +937,26 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                             const SizedBox(height: 8),
                             // Region B + C: Question, Stimulus & Answer Area
                             Expanded(
-                              child: SingleChildScrollView(
-                                keyboardDismissBehavior:
-                                    ScrollViewKeyboardDismissBehavior.onDrag,
-                                child: Column(
+                              child: AnimatedSwitcher(
+                                duration: KnowMotionTokens.duration(
+                                    context, KnowMotionTokens.card),
+                                switchInCurve: KnowMotionTokens.easeOut,
+                                transitionBuilder: (child, anim) =>
+                                    FadeTransition(
+                                  opacity: anim,
+                                  child: SlideTransition(
+                                    position: Tween<Offset>(
+                                      begin: const Offset(0, 0.025),
+                                      end: Offset.zero,
+                                    ).animate(anim),
+                                    child: child,
+                                  ),
+                                ),
+                                child: SingleChildScrollView(
+                                  key: ValueKey('q_${_index}_${_current.itemId}'),
+                                  keyboardDismissBehavior:
+                                      ScrollViewKeyboardDismissBehavior.onDrag,
+                                  child: Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
@@ -1003,29 +1020,43 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                       onReplayMemory: () =>
                                           setState(() => _prepareCurrentItem()),
                                     ),
-                                    if (_showHint) ...[
-                                      const SizedBox(height: 12),
-                                      KnowSurfaceCard(
-                                        color: c.primarySoft,
-                                        padding: const EdgeInsets.all(14),
-                                        child: Row(
-                                          children: [
-                                            Icon(Icons.lightbulb_outline_rounded,
-                                                color: c.primary),
-                                            const SizedBox(width: 10),
-                                            Expanded(
-                                              child: Text(
-                                                _current.localizedHint(qLang),
-                                                style: theme
-                                                    .textTheme.bodyMedium
-                                                    ?.copyWith(
-                                                        color: c.textPrimary),
+                                    AnimatedSize(
+                                      duration: KnowMotionTokens.duration(
+                                          context, KnowMotionTokens.dropdown),
+                                      curve: KnowMotionTokens.easeOut,
+                                      alignment: Alignment.topCenter,
+                                      child: _showHint
+                                          ? Padding(
+                                              padding: const EdgeInsets.only(
+                                                  top: 12),
+                                              child: KnowSurfaceCard(
+                                                color: c.primarySoft,
+                                                padding:
+                                                    const EdgeInsets.all(14),
+                                                child: Row(
+                                                  children: [
+                                                    Icon(
+                                                        Icons
+                                                            .lightbulb_outline_rounded,
+                                                        color: c.primary),
+                                                    const SizedBox(width: 10),
+                                                    Expanded(
+                                                      child: Text(
+                                                        _current.localizedHint(
+                                                            qLang),
+                                                        style: theme.textTheme
+                                                            .bodyMedium
+                                                            ?.copyWith(
+                                                                color: c
+                                                                    .textPrimary),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
                                               ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
+                                            )
+                                          : const SizedBox.shrink(),
+                                    ),
                                     const SizedBox(height: 16),
                                     _buildAnswerArea(
                                       c,
@@ -1038,6 +1069,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                   ],
                                 ),
                               ),
+                            ),
                             ),
                             const SizedBox(height: 8),
                             SizedBox(
@@ -2213,6 +2245,7 @@ class _FeedbackSheet extends StatelessWidget {
   final bool isLast;
   final int questionIndex;
   final int comboCount;
+  final bool celebrationsEnabled;
   final String lang;
   final String questionLang;
 
@@ -2222,6 +2255,7 @@ class _FeedbackSheet extends StatelessWidget {
     required this.isLast,
     required this.questionIndex,
     required this.comboCount,
+    required this.celebrationsEnabled,
     required this.lang,
     required this.questionLang,
   });
@@ -2244,7 +2278,7 @@ class _FeedbackSheet extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          if (isCorrect && comboCount >= 3)
+          if (isCorrect && comboCount >= 3 && celebrationsEnabled)
             const Positioned.fill(
               child: Align(
                 alignment: Alignment.topCenter,
@@ -2444,7 +2478,7 @@ class _SessionSummaryScreenState extends ConsumerState<_SessionSummaryScreen> {
       body: SafeArea(
         child: Stack(
           children: [
-            if (isWin)
+            if (isWin && state.celebrationEffectsEnabled)
               const Align(
                 alignment: Alignment.topCenter,
                 child: ConfettiBurst(),

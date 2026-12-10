@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/brand_tokens.dart';
+import '../../../core/constants/motion_tokens.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/know_brand_widgets.dart';
@@ -139,9 +140,11 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                           style: theme.textTheme.bodySmall,
                         ),
                         const SizedBox(height: 4),
-                        Text('$periodSessions',
-                            style: theme.textTheme.titleLarge
-                                ?.copyWith(color: c.primary)),
+                        KnowAnimatedCounter(
+                          value: periodSessions,
+                          style: theme.textTheme.titleLarge
+                              ?.copyWith(color: c.primary),
+                        ),
                       ],
                     ),
                   ),
@@ -154,9 +157,11 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                           style: theme.textTheme.bodySmall,
                         ),
                         const SizedBox(height: 4),
-                        Text('$periodXp',
-                            style: theme.textTheme.titleLarge
-                                ?.copyWith(color: c.amber)),
+                        KnowAnimatedCounter(
+                          value: periodXp,
+                          style: theme.textTheme.titleLarge
+                              ?.copyWith(color: c.amber),
+                        ),
                       ],
                     ),
                   ),
@@ -322,49 +327,56 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        if (_showCharts)
-          KnowSurfaceCard(
-            child: SizedBox(
-              height: 270,
-              width: double.infinity,
-              child: CustomPaint(
-                painter: _Radar12Painter(
-                  values: [
-                    for (final f in CognitiveField.values)
-                      state.fieldEstimates[f]?.normalizedProgress ?? 0.5,
-                  ],
-                  labels: [
-                    for (final f in CognitiveField.values) f.shortName,
-                  ],
-                  primary: c.primary,
-                  labelColor: c.textSecondary,
+        AnimatedSwitcher(
+          duration: KnowMotionTokens.duration(context, KnowMotionTokens.card),
+          switchInCurve: KnowMotionTokens.easeOut,
+          child: _showCharts
+              ? KnowSurfaceCard(
+                  key: const ValueKey('growth_radar'),
+                  child: SizedBox(
+                    height: 270,
+                    width: double.infinity,
+                    child: CustomPaint(
+                      painter: _Radar12Painter(
+                        values: [
+                          for (final f in CognitiveField.values)
+                            state.fieldEstimates[f]?.normalizedProgress ?? 0.5,
+                        ],
+                        labels: [
+                          for (final f in CognitiveField.values) f.shortName,
+                        ],
+                        primary: c.primary,
+                        labelColor: c.textSecondary,
+                      ),
+                    ),
+                  ),
+                )
+              : KnowSurfaceCard(
+                  key: const ValueKey('growth_list'),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < CognitiveField.values.length; i++) ...[
+                        Builder(builder: (_) {
+                          final f = CognitiveField.values[i];
+                          final est = state.fieldEstimates[f];
+                          final tried = (est?.attemptCount ?? 0) > 0;
+                          return _FieldMasteryBar(
+                            field: f,
+                            progress:
+                                tried ? (est?.normalizedProgress ?? 0.5) : 0.0,
+                            indexVal: est?.practiceIndex ?? 100,
+                            tried: tried,
+                          );
+                        }),
+                        if (i < CognitiveField.values.length - 1)
+                          const Divider(height: 1),
+                      ],
+                    ],
+                  ),
                 ),
-              ),
-            ),
-          )
-        else
-          KnowSurfaceCard(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: Column(
-              children: [
-                for (var i = 0; i < CognitiveField.values.length; i++) ...[
-                  Builder(builder: (_) {
-                    final f = CognitiveField.values[i];
-                    final est = state.fieldEstimates[f];
-                    final tried = (est?.attemptCount ?? 0) > 0;
-                    return _FieldMasteryBar(
-                      field: f,
-                      progress: tried ? (est?.normalizedProgress ?? 0.5) : 0.0,
-                      indexVal: est?.practiceIndex ?? 100,
-                      tried: tried,
-                    );
-                  }),
-                  if (i < CognitiveField.values.length - 1)
-                    const Divider(height: 1),
-                ],
-              ],
-            ),
-          ),
+        ),
       ],
     );
 

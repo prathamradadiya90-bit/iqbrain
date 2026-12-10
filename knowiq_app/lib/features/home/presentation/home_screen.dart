@@ -136,6 +136,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             initialFamily: initialFamily ?? TactilePuzzleFamily.slidingTile,
             difficulty: activeChapterIdx >= 5 ? 3 : (activeChapterIdx >= 2 ? 2 : 1),
             soundEnabled: state.soundEnabled,
+            celebrationsEnabled: state.celebrationEffectsEnabled,
             onSolved: (spec) => ctrl.recordInteractivePuzzleSolved(spec),
           ),
         ),

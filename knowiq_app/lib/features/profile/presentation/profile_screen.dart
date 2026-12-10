@@ -250,6 +250,60 @@ class ProfileScreen extends ConsumerWidget {
             ],
           ),
         ),
+        const SizedBox(height: 10),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: quickToggleTile(
+                  icon: Icons.vibration_rounded,
+                  accent: c.primary,
+                  accentSoft: c.primarySoft,
+                  title: AppStrings.tr(lang, 'Haptic Feedback'),
+                  subtitle: AppStrings.tr(lang, 'Subtle tactile tap response'),
+                  value: state.hapticsEnabled,
+                  onChanged: (v) {
+                    controller.updateAccessibility(hapticsEnabled: v);
+                    if (v) HapticFeedback.selectionClick();
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: quickToggleTile(
+                  icon: Icons.celebration_rounded,
+                  accent: c.emerald,
+                  accentSoft: c.emeraldSoft,
+                  title: AppStrings.tr(lang, 'Celebrations'),
+                  subtitle: AppStrings.tr(lang, 'Confetti & milestone bursts'),
+                  value: state.celebrationEffectsEnabled,
+                  onChanged: (v) => controller.updateAccessibility(
+                    celebrationEffectsEnabled: v,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        KnowSurfaceCard(
+          padding: EdgeInsets.zero,
+          child: SwitchListTile(
+            secondary: iconBadge(
+              Icons.motion_photos_off_rounded,
+              c.primary,
+              c.primarySoft,
+            ),
+            title: Text(AppStrings.tr(lang, 'Reduced Motion')),
+            subtitle: Text(
+              AppStrings.tr(lang, 'Minimize transitions and particle effects'),
+            ),
+            value: state.reducedMotion,
+            onChanged: (v) =>
+                controller.updateAccessibility(reducedMotion: v),
+          ),
+        ),
         const SizedBox(height: 12),
         KnowSurfaceCard(
           padding: const EdgeInsets.all(16),

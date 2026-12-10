@@ -379,6 +379,8 @@ class AppState {
   final bool simplifiedInterface;
   final bool darkMode;
   final bool soundEnabled;
+  final bool hapticsEnabled;
+  final bool celebrationEffectsEnabled;
   final bool useAlternateIcon;
   final KnowAvatarConfig avatarConfig;
   final List<String> interests;
@@ -474,6 +476,8 @@ class AppState {
     this.simplifiedInterface = false,
     this.darkMode = false,
     this.soundEnabled = true,
+    this.hapticsEnabled = true,
+    this.celebrationEffectsEnabled = true,
     this.useAlternateIcon = false,
     this.avatarConfig = const KnowAvatarConfig(),
     this.photoBase64 = '',
@@ -922,6 +926,8 @@ class AppState {
     bool? simplifiedInterface,
     bool? darkMode,
     bool? soundEnabled,
+    bool? hapticsEnabled,
+    bool? celebrationEffectsEnabled,
     bool? useAlternateIcon,
     KnowAvatarConfig? avatarConfig,
     String? photoBase64,
@@ -1020,6 +1026,9 @@ class AppState {
       simplifiedInterface: simplifiedInterface ?? this.simplifiedInterface,
       darkMode: darkMode ?? this.darkMode,
       soundEnabled: soundEnabled ?? this.soundEnabled,
+      hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
+      celebrationEffectsEnabled:
+          celebrationEffectsEnabled ?? this.celebrationEffectsEnabled,
       useAlternateIcon: useAlternateIcon ?? this.useAlternateIcon,
       avatarConfig: avatarConfig ?? this.avatarConfig,
       photoBase64: photoBase64 ?? this.photoBase64,
@@ -1523,6 +1532,9 @@ class AppController extends Notifier<AppState> {
         simplifiedInterface: map['simplifiedInterface'] as bool? ?? false,
         darkMode: map['darkMode'] as bool? ?? false,
         soundEnabled: map['soundEnabled'] as bool? ?? true,
+        hapticsEnabled: map['hapticsEnabled'] as bool? ?? true,
+        celebrationEffectsEnabled:
+            map['celebrationEffectsEnabled'] as bool? ?? true,
         useAlternateIcon: map['useAlternateIcon'] as bool? ?? false,
         avatarConfig: savedAvatar,
         photoBase64: map['photoBase64'] as String? ?? '',
@@ -1660,6 +1672,8 @@ class AppController extends Notifier<AppState> {
       'simplifiedInterface': s.simplifiedInterface,
       'darkMode': s.darkMode,
       'soundEnabled': s.soundEnabled,
+      'hapticsEnabled': s.hapticsEnabled,
+      'celebrationEffectsEnabled': s.celebrationEffectsEnabled,
       'useAlternateIcon': s.useAlternateIcon,
       'avatarConfig': s.avatarConfig.toJson(),
       'photoBase64': s.photoBase64,
@@ -1998,12 +2012,19 @@ class AppController extends Notifier<AppState> {
     bool? reducedMotion,
     bool? audioGuidance,
     bool? simplifiedInterface,
+    bool? hapticsEnabled,
+    bool? celebrationEffectsEnabled,
   }) {
+    final nextHaptics = hapticsEnabled ?? state.hapticsEnabled;
+    SoundFxService.hapticsEnabled = nextHaptics;
     state = state.copyWith(
       highContrast: highContrast ?? state.highContrast,
       reducedMotion: reducedMotion ?? state.reducedMotion,
       audioGuidance: audioGuidance ?? state.audioGuidance,
       simplifiedInterface: simplifiedInterface ?? state.simplifiedInterface,
+      hapticsEnabled: nextHaptics,
+      celebrationEffectsEnabled:
+          celebrationEffectsEnabled ?? state.celebrationEffectsEnabled,
     );
     _persist();
   }
