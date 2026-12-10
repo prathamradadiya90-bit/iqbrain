@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../constants/brand_tokens.dart';
@@ -446,4 +447,66 @@ void showKnowToast(
           : null,
     ),
   );
+}
+
+/// Elastic spring pop-in animation for combo pills, +XP bursts, and solved banners.
+class KnowSpringPop extends StatelessWidget {
+  final Widget child;
+  final Duration duration;
+
+  const KnowSpringPop({
+    super.key,
+    required this.child,
+    this.duration = KnowMotionTokens.celebration,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final effectiveDuration = KnowMotionTokens.duration(context, duration);
+    if (effectiveDuration == Duration.zero) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.68, end: 1.0),
+      duration: effectiveDuration,
+      curve: Curves.easeOutBack,
+      builder: (_, scale, inner) => Transform.scale(
+        scale: scale,
+        child: Opacity(
+          opacity: ((scale - 0.68) / 0.32).clamp(0.0, 1.0),
+          child: inner,
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Subtle damped horizontal micro-shake for wrong-answer tactile feedback.
+class KnowMicroShake extends StatelessWidget {
+  final Widget child;
+  final double distance;
+
+  const KnowMicroShake({
+    super.key,
+    required this.child,
+    this.distance = 6.0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final effectiveDuration = KnowMotionTokens.duration(
+      context,
+      const Duration(milliseconds: 340),
+    );
+    if (effectiveDuration == Duration.zero) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.0, end: 1.0),
+      duration: effectiveDuration,
+      curve: Curves.linear,
+      builder: (_, t, inner) {
+        final dx = math.sin(t * math.pi * 6) * distance * (1.0 - t);
+        return Transform.translate(offset: Offset(dx, 0), child: inner);
+      },
+      child: child,
+    );
+  }
 }

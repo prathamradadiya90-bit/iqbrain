@@ -105,6 +105,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
   final List<bool> _outcomeHistory = [];
   late final DateTime _sessionStartedAt = DateTime.now();
   int _correctCount = 0;
+  int _sessionCombo = 0;
 
   QuestionItem get _current => _activeItems[_index];
 
@@ -396,7 +397,9 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
     int remainingHearts = state.tryEconomy.heartsRemaining;
     if (isCorrect) {
       _correctCount++;
+      _sessionCombo++;
     } else {
+      _sessionCombo = 0;
       _missedItems.add(item);
       if (widget.countsAsTry) {
         remainingHearts = controller.loseHeartOnMistake();
@@ -424,6 +427,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
         item: item,
         isLast: _index == _activeItems.length - 1,
         questionIndex: _index,
+        comboCount: _sessionCombo,
         lang: state.interfaceLang,
         questionLang: state.questionLang,
       ),
@@ -779,6 +783,31 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                     color: c.primary,
                                   ),
                                 ),
+                                if (_sessionCombo >= 2) ...[
+                                  const SizedBox(width: 6),
+                                  KnowSpringPop(
+                                    key: ValueKey('combo_$_sessionCombo'),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 7, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: c.amberSoft,
+                                        borderRadius: BorderRadius.circular(999),
+                                        border: Border.all(
+                                          color: c.amber.withValues(alpha: 0.5),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        '🔥 ${_sessionCombo}x',
+                                        style: TextStyle(
+                                          color: c.amberInk,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                                 const SizedBox(width: 6),
                                 // Remaining Hearts (start 5, -1 mistake, +1/5h & +1/5 tasks)
                                 Container(
@@ -2183,6 +2212,7 @@ class _FeedbackSheet extends StatelessWidget {
   final QuestionItem item;
   final bool isLast;
   final int questionIndex;
+  final int comboCount;
   final String lang;
   final String questionLang;
 
@@ -2191,6 +2221,7 @@ class _FeedbackSheet extends StatelessWidget {
     required this.item,
     required this.isLast,
     required this.questionIndex,
+    required this.comboCount,
     required this.lang,
     required this.questionLang,
   });
@@ -2203,6 +2234,7 @@ class _FeedbackSheet extends StatelessWidget {
     final headerText = isCorrect
         ? AppStrings.t(lang, 'Great thinking!', 'बहुत बढ़िया सोच!')
         : lossLines[questionIndex % lossLines.length];
+    final xpBurst = isCorrect ? (comboCount >= 2 ? 20 : 15) : 0;
 
     return Container(
       decoration: BoxDecoration(
@@ -2210,59 +2242,91 @@ class _FeedbackSheet extends StatelessWidget {
         borderRadius: const BorderRadius.vertical(
             top: Radius.circular(BrandTokens.radiusXl)),
       ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Semantics(
-            liveRegion: true,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+      child: Stack(
+        children: [
+          if (isCorrect && comboCount >= 3)
+            const Positioned.fill(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConfettiBurst(),
+              ),
+            ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(22),
+              child: Semantics(
+                liveRegion: true,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (isCorrect)
-                      KnowAnimatedCheckmark(
-                        size: 28,
-                        color: c.secondaryInk,
-                        showRing: true,
-                        strokeWidth: 2.6,
-                      )
-                    else
-                      Icon(
-                        Icons.cancel_rounded,
-                        color: c.danger,
-                        size: 28,
-                      ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        headerText,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          color: isCorrect ? c.secondaryInk : c.danger,
-                          fontWeight: FontWeight.w800,
+                    Row(
+                      children: [
+                        if (isCorrect)
+                          KnowAnimatedCheckmark(
+                            size: 28,
+                            color: c.secondaryInk,
+                            showRing: true,
+                            strokeWidth: 2.6,
+                          )
+                        else
+                          KnowMicroShake(
+                            child: Icon(
+                              Icons.cancel_rounded,
+                              color: c.danger,
+                              size: 28,
+                            ),
+                          ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            headerText,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: isCorrect ? c.secondaryInk : c.danger,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
+                        if (isCorrect)
+                          KnowSpringPop(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: c.secondary,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                comboCount >= 2
+                                    ? '+$xpBurst XP · ${comboCount}x!'
+                                    : '+$xpBurst XP',
+                                style: TextStyle(
+                                  color: c.secondaryInk,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      item.localizedExplanation(questionLang),
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: isCorrect ? c.secondaryInk : c.danger,
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  item.localizedExplanation(questionLang),
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: isCorrect ? c.secondaryInk : c.danger,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                if (isCorrect)
-                  KnowPrimaryButton(
-                    label: isLast
-                        ? AppStrings.seeResultsBtn(lang)
-                        : AppStrings.continueBtn(lang),
-                    backgroundColor: c.secondary,
-                    foregroundColor: c.secondaryInk,
-                    onPressed: () => Navigator.of(context).pop('next'),
-                  )
+                    const SizedBox(height: 18),
+                    if (isCorrect)
+                      KnowPrimaryButton(
+                        label: isLast
+                            ? AppStrings.seeResultsBtn(lang)
+                            : AppStrings.continueBtn(lang),
+                        backgroundColor: c.secondary,
+                        foregroundColor: c.secondaryInk,
+                        onPressed: () => Navigator.of(context).pop('next'),
+                      )
                 else
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2409,15 +2473,38 @@ class _SessionSummaryScreenState extends ConsumerState<_SessionSummaryScreen> {
                             : widget.correct / widget.total,
                         size: 112,
                         color: isWin ? c.secondary : c.primary,
-                        center: Text(
-                          '${widget.correct}/${widget.total}',
-                          style: Theme.of(context).textTheme.headlineMedium,
+                        center: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            KnowAnimatedCounter(
+                              value: widget.correct,
+                              style: Theme.of(context).textTheme.headlineMedium,
+                            ),
+                            Text(
+                              '/${widget.total}',
+                              style: Theme.of(context).textTheme.headlineMedium,
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 14),
-                      Text(
-                        '🔥 ${state.streakDays}-day streak · ${state.totalXp} XP',
-                        style: Theme.of(context).textTheme.titleMedium,
+                      KnowSpringPop(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            KnowAnimatedCounter(
+                              value: state.streakDays,
+                              prefix: '🔥 ',
+                              suffix: '-day streak · ',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            KnowAnimatedCounter(
+                              value: state.totalXp,
+                              suffix: ' XP',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(

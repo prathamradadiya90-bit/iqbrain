@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/sound_fx_service.dart';
+import '../../../core/widgets/confetti_burst.dart';
 import '../../../core/widgets/know_components.dart';
+import '../../../core/widgets/know_motion.dart';
 import '../domain/tactile_puzzle_engine.dart';
 
 /// Interactive tactile puzzle playground rendering all 6 [TactilePuzzleFamily]
@@ -218,7 +220,9 @@ class _TactilePuzzleStudioScreenState extends State<TactilePuzzleStudioScreen> {
         ],
       ),
       body: SafeArea(
-        child: ListView(
+        child: Stack(
+          children: [
+            ListView(
           padding: const EdgeInsets.all(16),
           children: [
             Wrap(
@@ -274,30 +278,36 @@ class _TactilePuzzleStudioScreenState extends State<TactilePuzzleStudioScreen> {
                   ],
                   if (_solved) ...[
                     const SizedBox(height: 14),
-                    KnowSurfaceCard(
-                      color: c.emeraldSoft,
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        children: [
-                          Icon(Icons.check_circle_rounded, color: c.emerald),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Puzzle Solved!',
-                                  style: theme.textTheme.titleMedium
-                                      ?.copyWith(color: c.emerald),
-                                ),
-                                Text(
-                                  _spec.explanation,
-                                  style: theme.textTheme.bodySmall,
-                                ),
-                              ],
+                    KnowSpringPop(
+                      child: KnowSurfaceCard(
+                        color: c.emeraldSoft,
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            KnowAnimatedCheckmark(
+                              size: 28,
+                              color: c.emerald,
+                              showRing: true,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Puzzle Solved!',
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(color: c.emerald),
+                                  ),
+                                  Text(
+                                    _spec.explanation,
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -337,6 +347,13 @@ class _TactilePuzzleStudioScreenState extends State<TactilePuzzleStudioScreen> {
                 ],
               ),
             ),
+          ],
+        ),
+            if (_solved)
+              const Align(
+                alignment: Alignment.topCenter,
+                child: ConfettiBurst(),
+              ),
           ],
         ),
       ),
