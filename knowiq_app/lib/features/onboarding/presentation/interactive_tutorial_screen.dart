@@ -162,7 +162,7 @@ class _InteractiveTutorialScreenState
               _FeatureTile(
                 icon: Icons.extension_rounded,
                 color: c.emerald,
-                title: '10 Thinking Areas',
+                title: '9 Thinking Areas',
                 subtitle:
                     'Practice Memory, Logic, Numbers, Shapes, and Speed anytime.',
               ),

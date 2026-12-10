@@ -246,9 +246,7 @@ abstract final class DailyQuestCatalog {
     return quests.map((q) {
       final tpl = q.template;
       if (q.done || tpl.triggerEvent != event.type) return q;
-      if (tpl.puzzleFamily != null &&
-          event.puzzleFamily != null &&
-          tpl.puzzleFamily != event.puzzleFamily) {
+      if (tpl.puzzleFamily != null && event.puzzleFamily != tpl.puzzleFamily) {
         return q;
       }
       return q.copyWith(current: q.current + event.value);

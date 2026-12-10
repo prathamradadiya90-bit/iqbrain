@@ -1,8 +1,13 @@
 package com.knowiq.knowiq_app
 
+import android.Manifest
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
@@ -10,6 +15,7 @@ import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.util.Calendar
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
@@ -22,7 +28,9 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val SOUND_CHANNEL = "com.knowiq.knowiq_app/sound_fx"
         private const val WIDGET_CHANNEL = "com.knowiq.knowiq_app/widget"
+        private const val REMINDER_CHANNEL = "com.knowiq.knowiq_app/reminders"
         private const val SAMPLE_RATE = 22050
+        private const val REMINDER_REQ_CODE = 7002
     }
 
     private val audioExecutor: ExecutorService = Executors.newSingleThreadExecutor()
@@ -119,6 +127,63 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, REMINDER_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "scheduleDailyReminder" -> {
+                        val hour = (call.argument<Int>("hour") ?: 18).coerceIn(7, 22)
+                        val enabled = call.argument<Boolean>("enabled") ?: false
+                        updateDailyReminderAlarm(hour = hour, enabled = enabled)
+                        result.success(null)
+                    }
+                    "cancelDailyReminder" -> {
+                        updateDailyReminderAlarm(hour = 18, enabled = false)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun updateDailyReminderAlarm(hour: Int, enabled: Boolean) {
+        try {
+            val alarmManager = getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val intent = Intent(this, ReminderReceiver::class.java)
+            val pendingIntent = PendingIntent.getBroadcast(
+                this,
+                REMINDER_REQ_CODE,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            if (!enabled) {
+                alarmManager.cancel(pendingIntent)
+                return
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001)
+            }
+            val cal = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, hour)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+                if (timeInMillis <= System.currentTimeMillis()) {
+                    add(Calendar.DAY_OF_YEAR, 1)
+                }
+            }
+            alarmManager.setInexactRepeating(
+                AlarmManager.RTC_WAKEUP,
+                cal.timeInMillis,
+                AlarmManager.INTERVAL_DAY,
+                pendingIntent,
+            )
+        } catch (_: Throwable) {
+            // Scheduling reminders must never crash UI flows.
+        }
     }
 
     override fun onDestroy() {

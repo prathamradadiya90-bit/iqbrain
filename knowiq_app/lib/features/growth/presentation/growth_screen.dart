@@ -67,9 +67,18 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
 
     final periodSessions = switch (_timeframe) {
       'Daily' => state.sessionsCompletedToday,
-      _ => state.sessionsCompleted,
+      'Annual' => state.sessionsCompleted,
+      _ => visibleTrends.isNotEmpty || state.sessionsCompleted == 0
+          ? visibleTrends.length
+          : state.sessionsCompleted,
     };
     final periodXp = state.totalXp;
+    final tasksColLabel = switch (_timeframe) {
+      'Daily' => 'Today Tasks',
+      'Weekly' => '7d Sessions',
+      'Monthly' => '30d Sessions',
+      _ => 'Total Tasks',
+    };
 
     final levelCard = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,9 +116,7 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                   painter: _BarTrendPainter(
                     bars: [
                       for (var i = 0; i < 7; i++)
-                        state.weekCompletion[i]
-                            ? (0.55 + (i % 3) * 0.16).clamp(0.25, 1.0)
-                            : 0.16,
+                        state.weekCompletion[i] ? 0.85 : 0.16,
                     ],
                     activeColor: c.primary,
                     mutedColor: c.surfaceSubtle,
@@ -127,7 +134,7 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                     child: Column(
                       children: [
                         Text(
-                          _timeframe == 'Daily' ? 'Today Tasks' : 'Total Tasks',
+                          tasksColLabel,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodySmall,
                         ),
@@ -368,7 +375,7 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
             icon: Icons.refresh_rounded,
             onPressed: () {
               final missedOrig =
-                  state.mistakesQueue.map((m) => m.item).toList();
+                  state.sortedMistakesByDue().map((m) => m.item).toList();
               showModalBottomSheet<void>(
                 context: context,
                 isScrollControlled: true,

@@ -57,6 +57,17 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - name: Ensure Gradle wrapper files exist
+        run: |
+          if [ ! -f android/gradlew ] || [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
+            flutter create --platforms=android /tmp/flutter_wrap_tpl
+            cp -f /tmp/flutter_wrap_tpl/android/gradlew android/gradlew
+            cp -f /tmp/flutter_wrap_tpl/android/gradlew.bat android/gradlew.bat
+            mkdir -p android/gradle/wrapper
+            cp -f /tmp/flutter_wrap_tpl/android/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/gradle-wrapper.jar
+            chmod +x android/gradlew
+          fi
+
       - name: Decode upload keystore and write android/key.properties
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

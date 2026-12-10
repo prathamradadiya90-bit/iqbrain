@@ -250,24 +250,68 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
               const SizedBox(height: 10),
               KnowSurfaceCard(
                 padding: const EdgeInsets.all(14),
-                child: SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary: Icon(
-                    state.isStreakPaused
-                        ? Icons.pause_circle_filled_rounded
-                        : Icons.beach_access_rounded,
-                    color: state.isStreakPaused ? c.amber : c.primary,
-                  ),
-                  title: const Text('Holiday / Illness Pause (up to 14 days)'),
-                  subtitle: Text(
-                    state.isStreakPaused
-                        ? 'Streak safely paused — your progress is waiting whenever you return.'
-                        : 'Take a break anytime without losing your streak.',
-                  ),
-                  value: state.isStreakPaused,
-                  onChanged: (_) => ref
-                      .read(appControllerProvider.notifier)
-                      .toggleStreakPause(),
+                child: Column(
+                  children: [
+                    if (state.canRepairStreak) ...[
+                      Row(
+                        children: [
+                          Icon(Icons.healing_rounded, color: c.amber),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Broken Streak Repair Ready (48h window)',
+                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                                Text(
+                                  state.brokenStreakDays > 0
+                                      ? 'Restore your ${state.brokenStreakDays}-day streak right now.'
+                                      : 'Repair your missed day right now.',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          FilledButton(
+                            onPressed: () {
+                              ref
+                                  .read(appControllerProvider.notifier)
+                                  .repairStreak();
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Streak repaired! Welcome back.'),
+                                ),
+                              );
+                            },
+                            child: const Text('Repair'),
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 22),
+                    ],
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: Icon(
+                        state.isStreakPaused
+                            ? Icons.pause_circle_filled_rounded
+                            : Icons.beach_access_rounded,
+                        color: state.isStreakPaused ? c.amber : c.primary,
+                      ),
+                      title: const Text('Holiday / Illness Pause (up to 14 days)'),
+                      subtitle: Text(
+                        state.isStreakPaused
+                            ? 'Streak safely paused — your progress is waiting whenever you return.'
+                            : 'Take a break anytime without losing your streak.',
+                      ),
+                      value: state.isStreakPaused,
+                      onChanged: (_) => ref
+                          .read(appControllerProvider.notifier)
+                          .toggleStreakPause(),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 20),

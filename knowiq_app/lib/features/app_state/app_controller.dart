@@ -449,6 +449,8 @@ class AppState {
   final bool widgetPromptShown;
   final List<String> seenMechanicTips;
   final String? lastStreakBrokenAtIso;
+  final int brokenStreakDays;
+  final int dailyPlaySecondsUsed;
   final String joinDateIso;
 
   const AppState({
@@ -525,6 +527,8 @@ class AppState {
     this.widgetPromptShown = false,
     this.seenMechanicTips = const [],
     this.lastStreakBrokenAtIso,
+    this.brokenStreakDays = 0,
+    this.dailyPlaySecondsUsed = 0,
     this.joinDateIso = '2026-12-03',
     this.interests = const ['Logic & Puzzles', 'Pattern Recognition', 'Memory Boost'],
     this.learningPreference = 'Mixed Challenges',
@@ -680,9 +684,40 @@ class AppState {
   bool get canRepairStreak {
     final iso = lastStreakBrokenAtIso;
     if (iso == null || iso.isEmpty) return false;
+    if (brokenStreakDays <= 0 && streakDays > 0) return false;
     final brokenAt = DateTime.tryParse(iso);
     if (brokenAt == null) return false;
     return DateTime.now().difference(brokenAt).inHours <= 48;
+  }
+
+  bool get isChildDailyCapReached =>
+      ageBand.isChildOrUnknown &&
+      dailyPlaySecondsUsed >= childDailyCapMinutes * 60;
+
+  int get childCapRemainingSeconds =>
+      (childDailyCapMinutes * 60 - dailyPlaySecondsUsed)
+          .clamp(0, childDailyCapMinutes * 60);
+
+  /// Returns mistakes prioritized with due/overdue spaced-repetition items first.
+  List<MistakeRecord> sortedMistakesByDue([DateTime? nowOverride]) {
+    final now = nowOverride ?? DateTime.now();
+    final due = <MistakeRecord>[];
+    final upcoming = <MistakeRecord>[];
+    for (final m in mistakesQueue) {
+      if (!m.nextDue.isAfter(now)) {
+        due.add(m);
+      } else {
+        upcoming.add(m);
+      }
+    }
+    due.sort((a, b) => a.nextDue.compareTo(b.nextDue));
+    upcoming.sort((a, b) => a.nextDue.compareTo(b.nextDue));
+    return [...due, ...upcoming];
+  }
+
+  int dueMistakesCount([DateTime? nowOverride]) {
+    final now = nowOverride ?? DateTime.now();
+    return mistakesQueue.where((m) => !m.nextDue.isAfter(now)).length;
   }
 
   CognitiveField get weakestField {
@@ -925,6 +960,8 @@ class AppState {
     List<String>? seenMechanicTips,
     String? lastStreakBrokenAtIso,
     bool clearStreakBroken = false,
+    int? brokenStreakDays,
+    int? dailyPlaySecondsUsed,
     String? joinDateIso,
     List<String>? interests,
     String? learningPreference,
@@ -1024,6 +1061,10 @@ class AppState {
       lastStreakBrokenAtIso: clearStreakBroken
           ? null
           : (lastStreakBrokenAtIso ?? this.lastStreakBrokenAtIso),
+      brokenStreakDays: clearStreakBroken
+          ? 0
+          : (brokenStreakDays ?? this.brokenStreakDays),
+      dailyPlaySecondsUsed: dailyPlaySecondsUsed ?? this.dailyPlaySecondsUsed,
       joinDateIso: joinDateIso ?? this.joinDateIso,
       interests: interests ?? this.interests,
       learningPreference: learningPreference ?? this.learningPreference,
@@ -1085,6 +1126,7 @@ final appControllerProvider =
 class AppController extends Notifier<AppState> {
   static const _prefsKey = 'knowiq_profile_v2';
   static const _widgetChannel = MethodChannel('com.knowiq.knowiq_app/widget');
+  static const _reminderChannel = MethodChannel('com.knowiq.knowiq_app/reminders');
   Future<void> _persistChain = Future<void>.value();
   int _dataEpoch = 0;
   bool _mutatedBeforeHydrate = false;
@@ -1094,6 +1136,22 @@ class AppController extends Notifier<AppState> {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     try {
       await _widgetChannel.invokeMethod<void>('updateHomeWidget');
+    } on MissingPluginException {
+      // Headless unit/widget tests do not register Android platform channels.
+    } catch (_) {}
+  }
+
+  static Future<void> _syncDailyReminderPlatform(AppState s) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    final active = s.remindersEnabled &&
+        s.notificationPrefs.masterEnabled &&
+        s.notificationPrefs.dailyReminder &&
+        !s.ageBand.isChildOrUnknown;
+    try {
+      await _reminderChannel.invokeMethod<void>(
+        active ? 'scheduleDailyReminder' : 'cancelDailyReminder',
+        active ? {'hour': s.reminderHour, 'enabled': true} : null,
+      );
     } on MissingPluginException {
       // Headless unit/widget tests do not register Android platform channels.
     } catch (_) {}
@@ -1117,6 +1175,7 @@ class AppController extends Notifier<AppState> {
     int streakDays,
     int streakFreezes,
     String? lastStreakBrokenAtIso,
+    int brokenStreakDays,
   }) _computeStreakRollover({
     required DateTime now,
     required String lastCompletionDate,
@@ -1124,12 +1183,14 @@ class AppController extends Notifier<AppState> {
     required int streakFreezes,
     required String? streakPausedUntilIso,
     required String? lastStreakBrokenAtIso,
+    int brokenStreakDays = 0,
   }) {
     if (streakDays <= 0 || lastCompletionDate.isEmpty) {
       return (
         streakDays: streakDays,
         streakFreezes: streakFreezes,
         lastStreakBrokenAtIso: lastStreakBrokenAtIso,
+        brokenStreakDays: brokenStreakDays,
       );
     }
     final prevComp = DateTime.tryParse(lastCompletionDate);
@@ -1138,6 +1199,7 @@ class AppController extends Notifier<AppState> {
         streakDays: streakDays,
         streakFreezes: streakFreezes,
         lastStreakBrokenAtIso: lastStreakBrokenAtIso,
+        brokenStreakDays: brokenStreakDays,
       );
     }
     final todayCal = DateTime(now.year, now.month, now.day);
@@ -1148,6 +1210,7 @@ class AppController extends Notifier<AppState> {
         streakDays: streakDays,
         streakFreezes: streakFreezes,
         lastStreakBrokenAtIso: lastStreakBrokenAtIso,
+        brokenStreakDays: brokenStreakDays,
       );
     }
     final pauseUntil = streakPausedUntilIso == null
@@ -1158,6 +1221,7 @@ class AppController extends Notifier<AppState> {
         streakDays: streakDays,
         streakFreezes: streakFreezes,
         lastStreakBrokenAtIso: lastStreakBrokenAtIso,
+        brokenStreakDays: brokenStreakDays,
       );
     }
     if (streakFreezes >= missedDays) {
@@ -1165,12 +1229,14 @@ class AppController extends Notifier<AppState> {
         streakDays: streakDays,
         streakFreezes: streakFreezes - missedDays,
         lastStreakBrokenAtIso: lastStreakBrokenAtIso,
+        brokenStreakDays: brokenStreakDays,
       );
     }
     return (
       streakDays: 0,
       streakFreezes: 0,
       lastStreakBrokenAtIso: now.toIso8601String(),
+      brokenStreakDays: streakDays,
     );
   }
 
@@ -1427,11 +1493,13 @@ class AppController extends Notifier<AppState> {
               streakFreezes: map['streakFreezes'] as int? ?? 1,
               streakPausedUntilIso: map['streakPausedUntilIso'] as String?,
               lastStreakBrokenAtIso: map['lastStreakBrokenAtIso'] as String?,
+              brokenStreakDays: (map['brokenStreakDays'] as num?)?.toInt() ?? 0,
             )
           : (
               streakDays: map['streakDays'] as int? ?? 0,
               streakFreezes: map['streakFreezes'] as int? ?? 1,
               lastStreakBrokenAtIso: map['lastStreakBrokenAtIso'] as String?,
+              brokenStreakDays: (map['brokenStreakDays'] as num?)?.toInt() ?? 0,
             );
 
       state = state.copyWith(
@@ -1521,6 +1589,10 @@ class AppController extends Notifier<AppState> {
             .map((e) => e.toString())
             .toList(),
         lastStreakBrokenAtIso: streakRoll.lastStreakBrokenAtIso,
+        brokenStreakDays: streakRoll.brokenStreakDays,
+        dailyPlaySecondsUsed: isSameDay
+            ? ((map['dailyPlaySecondsUsed'] as num?)?.toInt() ?? 0)
+            : 0,
         joinDateIso: map['joinDateIso'] as String? ?? state.joinDateIso,
         interests: savedInterests,
         learningPreference:
@@ -1568,15 +1640,8 @@ class AppController extends Notifier<AppState> {
     }
   }
 
-  Future<void> _persist() {
-    final s = state;
-    final epoch = _dataEpoch;
-    final now = RewardEngine.authoritativeNow(
-      deviceNow: DateTime.now(),
-      highestSeenIso: s.highestSeenClockIso,
-    );
-    final weekdayIdx = (now.weekday - 1).clamp(0, 6);
-    final payload = jsonEncode({
+  String _encodePayload(AppState s, DateTime now) {
+    return jsonEncode({
       'userName': s.userName,
       'userGender': s.userGender,
       'userDob': s.userDob,
@@ -1635,6 +1700,8 @@ class AppController extends Notifier<AppState> {
       'seenMechanicTips': s.seenMechanicTips,
       if (s.lastStreakBrokenAtIso != null)
         'lastStreakBrokenAtIso': s.lastStreakBrokenAtIso,
+      'brokenStreakDays': s.brokenStreakDays,
+      'dailyPlaySecondsUsed': s.dailyPlaySecondsUsed,
       'joinDateIso': s.joinDateIso,
       'sessionsToday': s.tryEconomy.sessionsToday,
       'adBreaksShownToday': s.tryEconomy.adBreaksShownToday,
@@ -1699,6 +1766,17 @@ class AppController extends Notifier<AppState> {
       'mistakesQueue': s.mistakesQueue.map((m) => m.toJson()).toList(),
       'trendHistory': s.trendHistory.map((p) => p.toJson()).toList(),
     });
+  }
+
+  Future<void> _persist() {
+    final s = state;
+    final epoch = _dataEpoch;
+    final now = RewardEngine.authoritativeNow(
+      deviceNow: DateTime.now(),
+      highestSeenIso: s.highestSeenClockIso,
+    );
+    final weekdayIdx = (now.weekday - 1).clamp(0, 6);
+    final payload = _encodePayload(s, now);
     _persistChain = _persistChain.then((_) async {
       if (epoch != _dataEpoch) return;
       final prefs = await SharedPreferences.getInstance();
@@ -1709,6 +1787,46 @@ class AppController extends Notifier<AppState> {
       await _notifyHomeWidgetPlatform();
     });
     return _persistChain;
+  }
+
+  /// Exports all local progress, streaks, estimates, and settings as JSON.
+  String exportProfileBackupJson() {
+    final now = RewardEngine.authoritativeNow(
+      deviceNow: DateTime.now(),
+      highestSeenIso: state.highestSeenClockIso,
+    );
+    final profileMap = jsonDecode(_encodePayload(state, now)) as Map<String, dynamic>;
+    return jsonEncode({
+      'knowiqBackupVersion': 1,
+      'exportedAtIso': DateTime.now().toIso8601String(),
+      'profile': profileMap,
+    });
+  }
+
+  /// Restores local progress from an exported KnowIQ? backup JSON payload.
+  Future<bool> importProfileBackupJson(String rawJson) async {
+    try {
+      final decoded = jsonDecode(rawJson);
+      if (decoded is! Map<String, dynamic>) return false;
+      final profileMap = decoded['profile'] is Map<String, dynamic>
+          ? decoded['profile'] as Map<String, dynamic>
+          : decoded;
+      final hasKnownKeys = profileMap.containsKey('totalXp') ||
+          profileMap.containsKey('sessionsCompleted') ||
+          profileMap.containsKey('userAge');
+      if (!hasKnownKeys) return false;
+
+      _dataEpoch++;
+      await _persistChain;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefsKey, jsonEncode(profileMap));
+      _mutatedBeforeHydrate = false;
+      await _hydrate();
+      await _notifyHomeWidgetPlatform();
+      return ref.mounted;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> saveUserProfile({
@@ -1740,6 +1858,10 @@ class AppController extends Notifier<AppState> {
       userEmail: email,
       userAge: calculatedAge,
       ageBand: band,
+      childName: band.isMinor && name.trim().isNotEmpty
+          ? name.trim()
+          : state.childName,
+      childAge: band.isMinor ? calculatedAge : state.childAge,
       comfortMode: calculatedAge >= 50 || calculatedAge <= 5
           ? true
           : state.comfortMode,
@@ -1764,6 +1886,10 @@ class AppController extends Notifier<AppState> {
     state = state.copyWith(
       userAge: age,
       ageBand: band,
+      childAge: band.isMinor ? age : state.childAge,
+      childName: band.isMinor && (state.userName?.trim().isNotEmpty ?? false)
+          ? state.userName!.trim()
+          : state.childName,
       comfortMode: age >= 50 ? true : state.comfortMode,
       audioGuidance: (age <= 7 || age >= 60) ? true : state.audioGuidance,
       timedChallengeEnabled:
@@ -1793,6 +1919,9 @@ class AppController extends Notifier<AppState> {
       userCountry: country ?? state.userCountry,
       userLanguage: language ?? state.userLanguage,
       userEmail: email ?? state.userEmail,
+      childName: state.ageBand.isMinor && name?.trim().isNotEmpty == true
+          ? name!.trim()
+          : state.childName,
       avatarConfig: updatedAvatar,
     );
     _persist();
@@ -1887,6 +2016,7 @@ class AppController extends Notifier<AppState> {
       quietHoursEnabled: quietHours ?? state.quietHoursEnabled,
     );
     _persist();
+    unawaited(_syncDailyReminderPlatform(state));
   }
 
   void updateFamilySettings({
@@ -1967,11 +2097,13 @@ class AppController extends Notifier<AppState> {
             streakFreezes: state.streakFreezes,
             streakPausedUntilIso: state.streakPausedUntilIso,
             lastStreakBrokenAtIso: state.lastStreakBrokenAtIso,
+            brokenStreakDays: state.brokenStreakDays,
           )
         : (
             streakDays: state.streakDays,
             streakFreezes: state.streakFreezes,
             lastStreakBrokenAtIso: state.lastStreakBrokenAtIso,
+            brokenStreakDays: state.brokenStreakDays,
           );
     final nextQuests = (dayChanged || needsInitQuests)
         ? DailyQuestCatalog.generateForDay(
@@ -1987,6 +2119,8 @@ class AppController extends Notifier<AppState> {
       streakDays: streakRoll.streakDays,
       streakFreezes: streakRoll.streakFreezes,
       lastStreakBrokenAtIso: streakRoll.lastStreakBrokenAtIso,
+      brokenStreakDays: streakRoll.brokenStreakDays,
+      dailyPlaySecondsUsed: dayChanged ? 0 : state.dailyPlaySecondsUsed,
       weekCompletion: weekChanged
           ? const [false, false, false, false, false, false, false]
           : state.weekCompletion,
@@ -2122,6 +2256,7 @@ class AppController extends Notifier<AppState> {
       remindersEnabled: prefs.masterEnabled && prefs.dailyReminder,
     );
     _persist();
+    unawaited(_syncDailyReminderPlatform(state));
   }
 
   void toggleLeagues(bool enabled) {
@@ -2198,9 +2333,22 @@ class AppController extends Notifier<AppState> {
 
   void repairStreak() {
     if (!state.canRepairStreak) return;
+    final restoredDays = state.brokenStreakDays > 0
+        ? state.brokenStreakDays
+        : state.streakDays + 1;
     state = state.copyWith(
-      streakDays: state.streakDays + 1,
+      streakDays: restoredDays,
+      lastCompletionDate: _dateStamp(DateTime.now()),
       clearStreakBroken: true,
+    );
+    _persist();
+  }
+
+  void recordPlaySeconds(int seconds) {
+    if (seconds <= 0) return;
+    final rolled = _rolledState(DateTime.now());
+    state = rolled.copyWith(
+      dailyPlaySecondsUsed: rolled.dailyPlaySecondsUsed + seconds,
     );
     _persist();
   }
@@ -2649,6 +2797,17 @@ class AppController extends Notifier<AppState> {
       mistakesQueue: updated,
       totalXp: state.totalXp + (mastered ? 15 : 5),
     );
+    if (mastered) {
+      dispatchEngagementEvent(
+        EngagementEvent(
+          eventId:
+              'ev_rev_${parentBaseId}_${_dateStamp(now)}_${now.microsecondsSinceEpoch}',
+          type: EngagementEventType.revisionCompleted,
+          value: 1,
+          timestamp: now,
+        ),
+      );
+    }
     _persist();
   }
 
@@ -2877,6 +3036,14 @@ class AppController extends Notifier<AppState> {
     final updated = [rec, ...state.friendDuels];
     if (updated.length > 12) updated.removeLast();
     state = state.copyWith(friendDuels: updated);
+    dispatchEngagementEvent(
+      EngagementEvent(
+        eventId: 'ev_duel_${seed}_${rec.id}',
+        type: EngagementEventType.duelCompleted,
+        value: 1,
+        timestamp: DateTime.now(),
+      ),
+    );
     _persist();
   }
 
@@ -2888,6 +3055,8 @@ class AppController extends Notifier<AppState> {
     await prefs.remove(_prefsKey);
     await prefs.remove('streak_days');
     await prefs.remove('done_today');
+    await _notifyHomeWidgetPlatform();
+    await _syncDailyReminderPlatform(const AppState());
     if (!ref.mounted) return;
     await ref
         .read(adGatewayProvider)

@@ -4,9 +4,9 @@ import '../../../core/utils/sound_fx_service.dart';
 import '../../../core/widgets/know_components.dart';
 import '../domain/tactile_puzzle_engine.dart';
 
-/// Interactive tactile puzzle playground rendering all 4 [TactilePuzzleFamily]
-/// modules (Sliding Tile, Circuit Path, Balance Scale, Shape Dial) with Undo,
-/// Reset, Hints, and deterministic completion callbacks.
+/// Interactive tactile puzzle playground rendering all 6 [TactilePuzzleFamily]
+/// modules (Sliding Tile, Circuit Path, Balance Scale, Shape Dial, Paper Folding,
+/// and Route Planning) with Undo, Reset, Hints, and deterministic completion callbacks.
 class TactilePuzzleStudioScreen extends StatefulWidget {
   final TactilePuzzleFamily initialFamily;
   final int difficulty;

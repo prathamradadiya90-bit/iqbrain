@@ -737,8 +737,19 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(
-                          child: Text('Violet League · Top 10 advance',
-                              style: theme.textTheme.titleMedium),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Practice League (Local Demo)',
+                                  style: theme.textTheme.titleMedium),
+                              Text(
+                                'Simulated practice peers · Share DUEL codes below for real friend matches',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: c.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(width: 8),
                         Container(

@@ -103,6 +103,7 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
   final Map<CognitiveField, List<ObservedResponse>> _resultsByField = {};
   final List<QuestionItem> _missedItems = [];
   final List<bool> _outcomeHistory = [];
+  late final DateTime _sessionStartedAt = DateTime.now();
   int _correctCount = 0;
 
   QuestionItem get _current => _activeItems[_index];
@@ -467,6 +468,9 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
     } else {
       final prevSessions = state.sessionsCompleted;
       final controller = ref.read(appControllerProvider.notifier);
+      controller.recordPlaySeconds(
+        DateTime.now().difference(_sessionStartedAt).inSeconds,
+      );
       controller.recordSessionCompletion(
         isBaseline: widget.isBaseline,
         countsAsTry: widget.countsAsTry,
@@ -1285,8 +1289,8 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 4,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: grid.length <= 9 ? 3 : 4,
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
               childAspectRatio: 1.2,
@@ -2401,37 +2405,52 @@ class _SessionSummaryScreenState extends ConsumerState<_SessionSummaryScreen> {
                           label: AppStrings.tryHarder(lang),
                           backgroundColor: c.secondary,
                           foregroundColor: c.secondaryInk,
-                          onPressed: () {
-                            final hardItems = ref
-                                .read(itemRepositoryProvider)
-                                .getItemsForField(
-                                  field: state.weakestField,
-                                  targetTier: 3,
-                                  sessionSeed:
-                                      DateTime.now().millisecondsSinceEpoch,
-                                  count: 5,
-                                );
-                            Navigator.of(context).pushReplacement(
-                              MaterialPageRoute(
-                                builder: (_) => QuestionCanvasScreen(
-                                  items: hardItems,
-                                  isBaseline: false,
-                                  countsAsTry: false,
-                                  sessionTitle: AppStrings.harderRoundTitle(lang),
-                                  untimed: !state.effectiveTimedMode,
-                                ),
-                              ),
-                            );
-                          },
+                          onPressed: state.tryEconomy.heartsRemaining > 0 &&
+                                  !state.isChildDailyCapReached
+                              ? () {
+                                  final hardItems = ref
+                                      .read(itemRepositoryProvider)
+                                      .getItemsForField(
+                                        field: state.weakestField,
+                                        targetTier: 3,
+                                        sessionSeed: DateTime.now()
+                                            .millisecondsSinceEpoch,
+                                        count: 5,
+                                      );
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute(
+                                      builder: (_) => QuestionCanvasScreen(
+                                        items: hardItems,
+                                        isBaseline: false,
+                                        countsAsTry: false,
+                                        sessionTitle:
+                                            AppStrings.harderRoundTitle(lang),
+                                        untimed: !state.effectiveTimedMode,
+                                      ),
+                                    ),
+                                  );
+                                }
+                              : () {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Refill a heart or try again later to start a harder round.',
+                                      ),
+                                    ),
+                                  );
+                                },
                         ),
                         const SizedBox(height: 10),
                       ],
                       if (AdPolicyGuard.canAccessSocialFeatures(state.ageBand)) ...[
                         OutlinedButton.icon(
                           onPressed: () {
-                            final seed =
-                                DateTime.now().millisecondsSinceEpoch % 9000 +
-                                    1000;
+                            final seed = widget.items.isNotEmpty
+                                ? ((widget.items.first.seed.abs() % 9000) +
+                                    1000)
+                                : (DateTime.now().millisecondsSinceEpoch %
+                                        9000 +
+                                    1000);
                             final normalizedScore =
                                 ((widget.correct / widget.total.clamp(1, 99)) *
                                         7)

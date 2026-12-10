@@ -431,6 +431,7 @@ class _IdentityEditorScreenState extends ConsumerState<IdentityEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final appState = ref.watch(appControllerProvider);
     final ctrl = ref.read(appControllerProvider.notifier);
 
     return Scaffold(
@@ -976,22 +977,39 @@ class _IdentityEditorScreenState extends ConsumerState<IdentityEditorScreen> {
                             .entries
                             .map((e) {
                           final spec = e.value;
+                          final unlocked = appState.isFrameUnlocked(e.key);
                           final selected = _draft.photoTintIndex == e.key;
                           return ChoiceChip(
-                            avatar: Container(
-                              width: 18,
-                              height: 18,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: LinearGradient(colors: spec.colors),
-                              ),
-                            ),
+                            avatar: unlocked
+                                ? Container(
+                                    width: 18,
+                                    height: 18,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient:
+                                          LinearGradient(colors: spec.colors),
+                                    ),
+                                  )
+                                : const Icon(Icons.lock_outline_rounded,
+                                    size: 16),
                             label: Text(spec.name),
                             selected: selected,
-                            onSelected: (_) => setState(
-                              () => _draft =
-                                  _draft.copyWith(photoTintIndex: e.key),
-                            ),
+                            onSelected: (_) {
+                              if (!unlocked) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Unlock ${spec.name} at Ch.${e.key + 1} or a ${e.key * 3}-day streak.',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+                              setState(
+                                () => _draft =
+                                    _draft.copyWith(photoTintIndex: e.key),
+                              );
+                            },
                           );
                         }).toList(),
                       ),
@@ -1145,7 +1163,7 @@ class FamilyControlsScreen extends ConsumerWidget {
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Daily Screen-Time Cap'),
                       subtitle: Text(
-                          '${state.childDailyCapMinutes} minutes per day'),
+                          '${state.childDailyCapMinutes} min/day · Used today: ${(state.dailyPlaySecondsUsed / 60).floor()} min'),
                       trailing: DropdownButton<int>(
                         value: state.childDailyCapMinutes,
                         underline: const SizedBox.shrink(),
@@ -1687,8 +1705,10 @@ class _AiBrainCoachScreenState extends ConsumerState<AiBrainCoachScreen> {
                             size: 16, color: c.primary),
                         label: const Text('Start recommended practice',
                             style: TextStyle(fontSize: 12.5)),
-                        onPressed: () {
-                          final sortedFields = CognitiveField.values.toList()
+                        onPressed: state.isChildDailyCapReached
+                            ? null
+                            : () {
+                                final sortedFields = CognitiveField.values.toList()
                             ..sort((a, b) =>
                                 (state.fieldEstimates[a]?.thetaHat ?? 0)
                                     .compareTo(

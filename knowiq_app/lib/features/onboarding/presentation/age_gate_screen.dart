@@ -1210,7 +1210,9 @@ class StartingPointResultScreen extends ConsumerWidget {
                   child: Column(
                     children: [
                       Text(
-                        'PRACTICE INDEX (BETA) · LEVEL $levelTier',
+                        state.ageTier.showIqEstimate
+                            ? 'PRACTICE INDEX (BETA) · LEVEL $levelTier'
+                            : 'PRACTICE PROFILE READY',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: c.secondary,
                           letterSpacing: 1.0,
@@ -1275,7 +1277,9 @@ class StartingPointResultScreen extends ConsumerWidget {
                               ),
                             ),
                             Text(
-                              '${state.fieldEstimates[sorted[i]]?.practiceIndex ?? 100}',
+                              state.ageTier.showIqEstimate
+                                  ? '${state.fieldEstimates[sorted[i]]?.practiceIndex ?? 100}'
+                                  : (i < 3 ? 'Strength' : 'Practice'),
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: c.primary,
                                 fontWeight: FontWeight.w800,

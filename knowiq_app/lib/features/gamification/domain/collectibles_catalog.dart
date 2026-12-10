@@ -63,7 +63,7 @@ abstract final class CollectiblesCatalog {
       final rarity = _rarityForChapter(ch);
       final req = ch == 1
           ? 'Unlocked on Chapter 1 entry'
-          : 'Reach Chapter $ch (${spec.title}) or ${ch - 1}0-day streak';
+          : 'Reach Chapter $ch (${spec.title}) or ${(ch - 1) * 3}-day streak';
 
       items.add(
         CollectibleItem(

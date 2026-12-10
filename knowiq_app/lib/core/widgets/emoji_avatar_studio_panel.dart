@@ -62,6 +62,7 @@ class _EmojiAvatarStudioPanelState extends State<EmojiAvatarStudioPanel> {
       ),
     );
     ctrl.dispose();
+    if (!mounted) return;
     if (result != null) {
       widget.onChanged(
         widget.recipe.copyWith(hairColor: result),

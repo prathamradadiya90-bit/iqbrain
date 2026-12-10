@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:knowiq_app/core/backend/knowiq_backend_service.dart';
 import 'package:knowiq_app/core/widgets/know_brand_widgets.dart';
 import 'package:knowiq_app/features/app_state/app_controller.dart';
+import 'package:knowiq_app/features/cognitive_engine/data/banks/crystallized_bank.dart';
 import 'package:knowiq_app/features/cognitive_engine/data/hybrid_bank_generator.dart';
 import 'package:knowiq_app/features/cognitive_engine/data/item_repository.dart';
 import 'package:knowiq_app/features/cognitive_engine/domain/cognitive_field.dart';
@@ -521,6 +522,30 @@ void main() {
         advancesPath: true,
       );
       expect(PausedWorkoutSnapshot.fromJson(pathSnap.toJson()).advancesPath, isTrue);
+    });
+
+    test('Static BankEntry canonicalizes parentBaseId across repeated items & sorts due mistakes first', () {
+      final a = crystallizedBank
+          .firstWhere((e) => e.id == 'cry_t1_043')
+          .toQuestionItem();
+      final b = crystallizedBank
+          .firstWhere((e) => e.id == 'cry_t2_027')
+          .toQuestionItem();
+      expect(a.itemId, isNot(b.itemId));
+      expect(a.prompt, equals(b.prompt));
+      expect(a.parentBaseId, equals(b.parentBaseId));
+
+      final now = DateTime(2026, 12, 10, 9, 0);
+      final futureItem = crystallizedBank.first.toQuestionItem();
+      final dueItem = crystallizedBank.last.toQuestionItem();
+      final st = AppState(
+        mistakesQueue: [
+          MistakeRecord(item: futureItem, nextDue: now.add(const Duration(days: 3)), stage: 2),
+          MistakeRecord(item: dueItem, nextDue: now.subtract(const Duration(hours: 2)), stage: 1),
+        ],
+      );
+      expect(st.dueMistakesCount(now), 1);
+      expect(st.sortedMistakesByDue(now).first.item.itemId, dueItem.itemId);
     });
   });
 }

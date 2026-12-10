@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'core/l10n/app_strings.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/know_brand_widgets.dart';
@@ -17,6 +18,8 @@ import 'features/session/presentation/question_canvas_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // Disable runtime CDN font fetching for offline & child-privacy safety.
+  GoogleFonts.config.allowRuntimeFetching = false;
   // MobileAds is NEVER initialized here — runs strictly after Neutral Age Gate & UMP Consent.
   runApp(const ProviderScope(child: KnowIQApp()));
 }

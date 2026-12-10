@@ -5,6 +5,6 @@
     android:targetCellWidth="2"
     android:targetCellHeight="1"
     android:updatePeriodMillis="3600000"
-    android:initialLayout="@android:layout/simple_list_item_2"
+    android:initialLayout="@layout/knowiq_widget"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen" />

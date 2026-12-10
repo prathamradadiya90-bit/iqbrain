@@ -1,3 +1,4 @@
+import '../../../core/utils/seeded_rng.dart';
 import '../domain/cognitive_field.dart';
 import '../domain/procedural_generators.dart';
 import '../domain/question_item.dart';
@@ -79,7 +80,7 @@ class BankEntry {
 
     return QuestionItem(
       itemId: id,
-      parentBaseId: id,
+      parentBaseId: _canonicalParentBaseId(),
       field: field,
       mechanic: mechanic,
       difficultyTier: tier,
@@ -108,5 +109,28 @@ class BankEntry {
       seed: seed,
       reviewerTag: 'reviewed_v3',
     );
+  }
+
+  /// Computes a canonical template ID so identical static entries repeated
+  /// across tiers/sets share one cooldown key in [exposureHistory].
+  String _canonicalParentBaseId() {
+    String norm(String? raw) => (raw ?? '')
+        .replaceAll(RegExp(r'\(Set\s*#?\d+\)', caseSensitive: false), '')
+        .replaceAll(RegExp(r'\(#?\d+\)'), '')
+        .replaceAll(RegExp(r'#\d+'), '#')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim()
+        .toLowerCase();
+    final pairsPart = matchingPairs == null || matchingPairs!.isEmpty
+        ? ''
+        : (matchingPairs!.entries.map((e) => '${e.key}:${e.value}').toList()
+              ..sort())
+            .join('|');
+    final acceptedPart = acceptedAnswers == null || acceptedAnswers!.isEmpty
+        ? ''
+        : acceptedAnswers!.map((a) => a.trim().toLowerCase()).join('|');
+    final sig =
+        '${field.id}|${mechanic.name}|${norm(prompt)}|${norm(subPrompt)}|$pairsPart|$acceptedPart';
+    return 'bank_${field.id}_${SeededRng.hashSeed(sig).toRadixString(36)}';
   }
 }

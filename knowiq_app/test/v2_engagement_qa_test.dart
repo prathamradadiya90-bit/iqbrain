@@ -489,5 +489,79 @@ void main() {
       await tester.pump(const Duration(milliseconds: 250));
       expect(find.textContaining('Start in 3 easy steps'), findsNothing);
     });
+
+    test('Daily quest family filtering, broken streak repair, child sync & WCAG theme contrast work', () async {
+      final slideQuest = DailyQuestCatalog.byId('puz_03')!;
+      final filteredOut = DailyQuestCatalog.applyEvent(
+        [DailyQuestProgress(template: slideQuest)],
+        EngagementEvent(
+          eventId: 'ev_null_fam',
+          type: EngagementEventType.puzzleCompleted,
+          value: 1,
+          timestamp: DateTime(2026, 12, 10),
+        ),
+      );
+      expect(filteredOut.first.current, 0);
+
+      // WCAG AA contrast holds for all 10 Chapter accents in Light & Dark modes
+      for (final ch in CurriculumCatalog.chapters) {
+        for (final brightness in [Brightness.light, Brightness.dark]) {
+          final theme = AppTheme.build(
+            brightness: brightness,
+            comfortMode: false,
+            accentOverride: ch.accentColor,
+          );
+          final p = theme.colorScheme.primary;
+          final lumP = p.computeLuminance();
+          final lumOn = theme.colorScheme.onPrimary.computeLuminance();
+          final hi = lumP > lumOn ? lumP : lumOn;
+          final lo = lumP > lumOn ? lumOn : lumP;
+          expect((hi + 0.05) / (lo + 0.05), greaterThanOrEqualTo(4.5),
+              reason: 'Ch.${ch.chapterIndex} ($brightness) onPrimary fails WCAG AA');
+          if (brightness == Brightness.dark) {
+            final lumSurf = KnowColors.dark.surface.computeLuminance();
+            final hiS = lumP > lumSurf ? lumP : lumSurf;
+            final loS = lumP > lumSurf ? lumSurf : lumP;
+            expect((hiS + 0.05) / (loS + 0.05), greaterThanOrEqualTo(4.5),
+                reason: 'Ch.${ch.chapterIndex} dark surface contrast fails WCAG AA');
+          }
+        }
+      }
+
+      // Collectible Theme and Frame unlock text match 3-day stride
+      final ch2Theme = CollectiblesCatalog.byId('theme_ch2')!;
+      expect(ch2Theme.unlockRequirement, contains('3-day streak'));
+
+      SharedPreferences.setMockInitialValues({
+        'knowiq_profile_v2': '{"userAge":8,"hasCompletedBaseline":true,"streakDays":6,"streakFreezes":0,"lastSessionDate":"2026-12-01","lastCompletionDate":"2026-12-01"}',
+      });
+      final container = ProviderContainer(
+        overrides: [
+          adGatewayProvider.overrideWithValue(const SimulatedAdGateway()),
+        ],
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final ctrl = container.read(appControllerProvider.notifier);
+      await ctrl.setAge(8);
+      final brokenState = container.read(appControllerProvider);
+      expect(brokenState.childAge, 8);
+      expect(brokenState.canRepairStreak, isTrue);
+      expect(brokenState.brokenStreakDays, 6);
+      ctrl.repairStreak();
+      expect(container.read(appControllerProvider).streakDays, 6);
+
+      ctrl.recordPlaySeconds(15 * 60);
+      expect(container.read(appControllerProvider).isChildDailyCapReached, isTrue);
+
+      // Export & Restore backup round-trip + invalid JSON rejection
+      final backup = ctrl.exportProfileBackupJson();
+      expect(backup, contains('knowiqBackupVersion'));
+      expect(await ctrl.importProfileBackupJson('{"invalid":true}'), isFalse);
+      await ctrl.deleteAllLocalData();
+      expect(container.read(appControllerProvider).userAge, isNull);
+      expect(await ctrl.importProfileBackupJson(backup), isTrue);
+      expect(container.read(appControllerProvider).userAge, 8);
+      container.dispose();
+    });
   });
 }

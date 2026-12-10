@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/brand_tokens.dart';
@@ -96,6 +99,8 @@ class ProfileScreen extends ConsumerWidget {
       required bool value,
       required ValueChanged<bool> onChanged,
     }) {
+      final activeInk =
+          accent.computeLuminance() > 0.179 ? c.secondaryInk : Colors.white;
       return KnowInteractiveSurface(
         onTap: () => onChanged(!value),
         borderRadius: BorderRadius.circular(18),
@@ -114,7 +119,7 @@ class ProfileScreen extends ConsumerWidget {
               children: [
                 iconBadge(
                   icon,
-                  value ? Colors.white : accent,
+                  value ? activeInk : accent,
                   value ? accent : accentSoft,
                 ),
                 const SizedBox(width: 4),
@@ -131,7 +136,7 @@ class ProfileScreen extends ConsumerWidget {
                       child: Text(
                         value ? 'ON' : 'OFF',
                         style: TextStyle(
-                          color: value ? Colors.white : c.textSecondary,
+                          color: value ? activeInk : c.textSecondary,
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                         ),
@@ -169,77 +174,81 @@ class ProfileScreen extends ConsumerWidget {
       children: [
         KnowSectionHeader(label: AppStrings.tr(lang, 'Display & Sound')),
         const SizedBox(height: 10),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: quickToggleTile(
-                icon: state.darkMode
-                    ? Icons.dark_mode_rounded
-                    : Icons.light_mode_rounded,
-                accent: c.primary,
-                accentSoft: c.primarySoft,
-                title:
-                    '${AppStrings.themeDark(lang)} / ${AppStrings.themeLight(lang)}',
-                subtitle: state.darkMode ? 'Dark' : 'Light',
-                value: state.darkMode,
-                onChanged: controller.toggleDarkMode,
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: quickToggleTile(
+                  icon: state.darkMode
+                      ? Icons.dark_mode_rounded
+                      : Icons.light_mode_rounded,
+                  accent: c.primary,
+                  accentSoft: c.primarySoft,
+                  title:
+                      '${AppStrings.themeDark(lang)} / ${AppStrings.themeLight(lang)}',
+                  subtitle: state.darkMode ? 'Dark' : 'Light',
+                  value: state.darkMode,
+                  onChanged: controller.toggleDarkMode,
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: quickToggleTile(
-                icon: Icons.text_fields_rounded,
-                accent: c.orchid,
-                accentSoft: c.orchidSoft,
-                title: AppStrings.tr(lang, 'Big Text Mode'),
-                subtitle: AppStrings.tr(lang, 'Larger text and no timer'),
-                value: state.comfortMode,
-                onChanged: controller.toggleComfortMode,
+              const SizedBox(width: 10),
+              Expanded(
+                child: quickToggleTile(
+                  icon: Icons.text_fields_rounded,
+                  accent: c.orchid,
+                  accentSoft: c.orchidSoft,
+                  title: AppStrings.tr(lang, 'Big Text Mode'),
+                  subtitle: AppStrings.tr(lang, 'Larger text and no timer'),
+                  value: state.comfortMode,
+                  onChanged: controller.toggleComfortMode,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 10),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: quickToggleTile(
-                icon: Icons.contrast_rounded,
-                accent: c.emerald,
-                accentSoft: c.emeraldSoft,
-                title: AppStrings.tr(lang, 'High Contrast'),
-                subtitle: AppStrings.tr(lang, 'Stronger borders and text'),
-                value: state.highContrast,
-                onChanged: (v) =>
-                    controller.updateAccessibility(highContrast: v),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: quickToggleTile(
+                  icon: Icons.contrast_rounded,
+                  accent: c.emerald,
+                  accentSoft: c.emeraldSoft,
+                  title: AppStrings.tr(lang, 'High Contrast'),
+                  subtitle: AppStrings.tr(lang, 'Stronger borders and text'),
+                  value: state.highContrast,
+                  onChanged: (v) =>
+                      controller.updateAccessibility(highContrast: v),
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: quickToggleTile(
-                icon: state.soundEnabled
-                    ? Icons.volume_up_rounded
-                    : Icons.volume_off_rounded,
-                accent: c.amber,
-                accentSoft: c.amberSoft,
-                title: AppStrings.tr(lang, 'Sound Effects'),
-                subtitle:
-                    AppStrings.tr(lang, 'Play tones on taps and answers'),
-                value: state.soundEnabled,
-                onChanged: (v) {
-                  controller.toggleSound(v);
-                  if (v) {
-                    SoundFxService.playAnswerFeedback(
-                      isCorrect: true,
-                      soundEnabled: true,
-                    );
-                  }
-                },
+              const SizedBox(width: 10),
+              Expanded(
+                child: quickToggleTile(
+                  icon: state.soundEnabled
+                      ? Icons.volume_up_rounded
+                      : Icons.volume_off_rounded,
+                  accent: c.amber,
+                  accentSoft: c.amberSoft,
+                  title: AppStrings.tr(lang, 'Sound Effects'),
+                  subtitle:
+                      AppStrings.tr(lang, 'Play tones on taps and answers'),
+                  value: state.soundEnabled,
+                  onChanged: (v) {
+                    controller.toggleSound(v);
+                    if (v) {
+                      SoundFxService.playAnswerFeedback(
+                        isCorrect: true,
+                        soundEnabled: true,
+                      );
+                    }
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         KnowSurfaceCard(
@@ -289,9 +298,40 @@ class ProfileScreen extends ConsumerWidget {
                   if (val == null) return;
                   controller.setLanguages(
                     interfaceLang: val,
-                    questionLang: val,
+                    questionLang: val == 'hi' ? 'hi' : 'en',
                   );
                 },
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Question Bank Language',
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        Text(
+                          'Puzzles are translated in English & हिन्दी (other UI languages use English questions).',
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: c.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'en', label: Text('English')),
+                  ButtonSegment(value: 'hi', label: Text('हिन्दी')),
+                ],
+                selected: {state.questionLang == 'hi' ? 'hi' : 'en'},
+                onSelectionChanged: (sel) =>
+                    controller.setLanguages(questionLang: sel.first),
               ),
               const SizedBox(height: 18),
               Text(
@@ -472,6 +512,81 @@ class ProfileScreen extends ConsumerWidget {
                   },
                 ),
               ],
+              const Divider(),
+              ListTile(
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                leading: iconBadge(
+                    Icons.backup_outlined, c.primary, c.primarySoft),
+                title: const Text('Export Progress Backup'),
+                subtitle: const Text(
+                    'Save a portable backup file before switching phones'),
+                trailing: const Icon(Icons.download_rounded),
+                onTap: () async {
+                  final jsonStr = controller.exportProfileBackupJson();
+                  final bytes = Uint8List.fromList(utf8.encode(jsonStr));
+                  try {
+                    final saved = await FilePicker.saveFile(
+                      fileName: 'knowiq-backup.json',
+                      bytes: bytes,
+                      mimeType: 'application/json',
+                    );
+                    if (!context.mounted) return;
+                    if (saved != null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Backup saved as knowiq-backup.json.'),
+                        ),
+                      );
+                    }
+                  } catch (_) {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Could not export backup file.'),
+                      ),
+                    );
+                  }
+                },
+              ),
+              const Divider(),
+              ListTile(
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                leading: iconBadge(
+                    Icons.restore_page_outlined, c.emerald, c.emeraldSoft),
+                title: const Text('Restore Progress Backup'),
+                subtitle: const Text('Import a saved knowiq-backup.json file'),
+                trailing: const Icon(Icons.upload_file_rounded),
+                onTap: () async {
+                  try {
+                    final file = await FilePicker.pickFile(
+                      type: FileType.custom,
+                      allowedExtensions: ['json'],
+                    );
+                    if (file == null) return;
+                    final raw = utf8.decode(await file.readAsBytes());
+                    final ok = await controller.importProfileBackupJson(raw);
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          ok
+                              ? 'Progress restored from backup!'
+                              : 'Invalid KnowIQ? backup file.',
+                        ),
+                      ),
+                    );
+                  } catch (_) {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Could not read backup file.'),
+                      ),
+                    );
+                  }
+                },
+              ),
               const Divider(),
               ListTile(
                 contentPadding:

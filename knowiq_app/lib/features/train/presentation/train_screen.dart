@@ -237,68 +237,77 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                               ),
                             );
 
+                      final puzzleCard = KnowSurfaceCard(
+                        onTap: state.isChildDailyCapReached
+                            ? null
+                            : () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => TactilePuzzleStudioScreen(
+                                      soundEnabled: state.soundEnabled,
+                                      onSolved: (spec) => ref
+                                          .read(appControllerProvider.notifier)
+                                          .recordInteractivePuzzleSolved(spec),
+                                    ),
+                                  ),
+                                ),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 12),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: c.primarySoft,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(Icons.extension_rounded,
+                                  color: c.primary, size: 22),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Interactive Tactile Puzzles',
+                                      style: theme.textTheme.titleMedium),
+                                  Text(
+                                    '6 solvable hands-on modules (Tiles, Circuit, Scale, Fold, Route, Dial)',
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(Icons.chevron_right_rounded,
+                                color: c.textSecondary),
+                          ],
+                        ),
+                      );
+
                       if (w >= 760 && friendCard != null) {
-                        return IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(child: timerCard),
-                              const SizedBox(width: 12),
-                              Expanded(child: friendCard),
-                            ],
-                          ),
+                        return Column(
+                          children: [
+                            IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(child: timerCard),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: friendCard),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            puzzleCard,
+                          ],
                         );
                       }
                       return Column(
                         children: [
                           timerCard,
                           const SizedBox(height: 10),
-                          KnowSurfaceCard(
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => TactilePuzzleStudioScreen(
-                                  soundEnabled: state.soundEnabled,
-                                  onSolved: (spec) => ref
-                                      .read(appControllerProvider.notifier)
-                                      .recordInteractivePuzzleSolved(spec),
-                                ),
-                              ),
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 12),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 40,
-                                  height: 40,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: c.primarySoft,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Icon(Icons.extension_rounded,
-                                      color: c.primary, size: 22),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text('Interactive Tactile Puzzles',
-                                          style: theme.textTheme.titleMedium),
-                                      Text(
-                                        '6 solvable hands-on modules (Tiles, Circuit, Scale, Fold, Route, Dial)',
-                                        style: theme.textTheme.bodySmall,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Icon(Icons.chevron_right_rounded,
-                                    color: c.textSecondary),
-                              ],
-                            ),
-                          ),
+                          puzzleCard,
                           if (friendCard != null) ...[
                             const SizedBox(height: 10),
                             friendCard,
@@ -408,7 +417,8 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
             child: const Text(BrandTokens.neutralDismissLabel),
           ),
           FilledButton(
-            onPressed: state.tryEconomy.canStartSession
+            onPressed: state.tryEconomy.canStartSession &&
+                    !state.isChildDailyCapReached
                 ? () {
                     final raw = codeCtrl.text.trim().isEmpty
                         ? myCode
@@ -423,14 +433,20 @@ class _TrainScreenState extends ConsumerState<TrainScreen> {
                           exposureHistory: const {},
                           now: now,
                           sessionSeed: seed,
+                          targetCount: 7,
                         );
                     Navigator.of(ctx).pop();
                     Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => QuestionCanvasScreen(
-                          items: items,
+                          items: items.take(7).toList(),
                           isBaseline: false,
-                          sessionTitle: 'Friend Game',
+                          duelOpponentName: raw == myCode
+                              ? 'Daily Challenge'
+                              : 'Friend ($raw)',
+                          duelSeed: seed,
+                          duelTargetScore: 5,
+                          sessionTitle: 'Friend Game · $raw',
                           untimed: !state.effectiveTimedMode,
                         ),
                       ),
@@ -473,7 +489,7 @@ class _FieldLibraryCard extends ConsumerWidget {
     return KnowSurfaceCard(
       padding: const EdgeInsets.all(16),
       tooltip: 'Practice ${field.title}',
-      onTap: state.tryEconomy.canStartSession
+      onTap: state.tryEconomy.canStartSession && !state.isChildDailyCapReached
           ? () {
               final seed = SeededRng.hashSeed(
                 'field_${field.id}_${DateTime.now().millisecondsSinceEpoch}',
@@ -564,7 +580,7 @@ class _FieldLibraryCard extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        'Difficulty $tier/5',
+                        'Difficulty $tier/3',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -702,7 +718,7 @@ class SkillDetailScreen extends ConsumerWidget {
                           Text('Practice Level',
                               style: theme.textTheme.labelSmall),
                           const SizedBox(height: 4),
-                          Text('Tier $tier / 5',
+                          Text('Tier $tier / 3',
                               style: theme.textTheme.titleLarge),
                         ],
                       ),
@@ -745,7 +761,8 @@ class SkillDetailScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 20),
               ElevatedButton(
-                onPressed: state.tryEconomy.canStartSession
+                onPressed: state.tryEconomy.canStartSession &&
+                        !state.isChildDailyCapReached
                     ? () {
                         final seed = SeededRng.hashSeed(
                           'detail_${field.id}_${DateTime.now().millisecondsSinceEpoch}',

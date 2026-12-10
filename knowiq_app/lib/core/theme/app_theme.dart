@@ -258,6 +258,32 @@ abstract final class AppTheme {
     return base.apply(fontFamily: family);
   }
 
+  static Color _accessiblePrimary(Color accent, bool isDark) {
+    var hsl = HSLColor.fromColor(accent);
+    if (!isDark) {
+      // Ensure >= 4.6:1 contrast against white (#FFFFFF) surfaces and onPrimary text.
+      for (var i = 0; i < 16; i++) {
+        final col = hsl.toColor();
+        final cr = 1.05 / (col.computeLuminance() + 0.05);
+        if (cr >= 4.6 || hsl.lightness <= 0.18) return col;
+        hsl = hsl.withLightness((hsl.lightness - 0.035).clamp(0.18, 0.95));
+      }
+    } else {
+      // Ensure >= 4.6:1 contrast against dark card surface (#1E0B5C).
+      final darkSurfaceLum = KnowColors.dark.surface.computeLuminance();
+      for (var i = 0; i < 16; i++) {
+        final col = hsl.toColor();
+        final cr = (col.computeLuminance() + 0.05) / (darkSurfaceLum + 0.05);
+        if (cr >= 4.6 || hsl.lightness >= 0.88) return col;
+        hsl = hsl.withLightness((hsl.lightness + 0.04).clamp(0.2, 0.88));
+      }
+    }
+    return hsl.toColor();
+  }
+
+  static Color _contrastingInk(Color bg, KnowColors c) =>
+      bg.computeLuminance() > 0.179 ? c.secondaryInk : Colors.white;
+
   static ThemeData build({
     required Brightness brightness,
     required bool comfortMode,
@@ -269,11 +295,13 @@ abstract final class AppTheme {
     final isDark = brightness == Brightness.dark;
     var c = isDark ? KnowColors.dark : KnowColors.light;
     if (accentOverride != null) {
+      final safePrimary = _accessiblePrimary(accentOverride, isDark);
       c = c.copyWith(
-        primary: accentOverride,
-        primarySoft: accentOverride.withValues(alpha: isDark ? 0.24 : 0.13),
+        primary: safePrimary,
+        primarySoft: safePrimary.withValues(alpha: isDark ? 0.24 : 0.13),
       );
     }
+    final onPrimaryInk = _contrastingInk(c.primary, c);
     if (highContrast) {
       c = c.copyWith(
         border: c.borderStrong,
@@ -343,7 +371,7 @@ abstract final class AppTheme {
       colorScheme: ColorScheme(
         brightness: brightness,
         primary: c.primary,
-        onPrimary: Colors.white,
+        onPrimary: onPrimaryInk,
         primaryContainer: c.primarySoft,
         onPrimaryContainer: c.primary,
         secondary: c.secondary,
@@ -398,7 +426,7 @@ abstract final class AppTheme {
             return c.surface;
           }),
           foregroundColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.selected)) return Colors.white;
+            if (states.contains(WidgetState.selected)) return onPrimaryInk;
             return c.textPrimary;
           }),
           side: WidgetStatePropertyAll(BorderSide(color: c.borderStrong)),
@@ -505,7 +533,7 @@ abstract final class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: c.primary,
-          foregroundColor: Colors.white,
+          foregroundColor: onPrimaryInk,
           shadowColor: Colors.transparent,
           minimumSize: Size(double.infinity, minTouch),
           shape: RoundedRectangleBorder(
@@ -517,7 +545,7 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: c.primary,
-          foregroundColor: Colors.white,
+          foregroundColor: onPrimaryInk,
           minimumSize: Size(0, minTouch),
           elevation: 0,
           shadowColor: Colors.transparent,

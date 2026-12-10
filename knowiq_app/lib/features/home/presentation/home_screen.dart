@@ -16,6 +16,7 @@ import '../../gamification/presentation/mystery_chest_dialog.dart';
 import '../../monetization/domain/ad_policy_guard.dart';
 import '../../onboarding/presentation/age_gate_screen.dart';
 import '../../onboarding/presentation/interactive_tutorial_screen.dart';
+import '../../puzzles/domain/tactile_puzzle_engine.dart';
 import '../../puzzles/presentation/tactile_puzzle_board.dart';
 import '../../session/presentation/question_canvas_screen.dart';
 import '../../session/presentation/sound_test_screen.dart';
@@ -98,7 +99,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
 
     void showHeartsOrLimitSnack() {
-      if (!hasHearts) {
+      if (state.isChildDailyCapReached) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Daily screen-time limit (${state.childDailyCapMinutes} min) reached for ${state.childName}. Great job resting your brain today!',
+            ),
+          ),
+        );
+      } else if (!hasHearts) {
         final dur = economy.timeUntilNextHeart(now);
         final mins = dur?.inMinutes ?? 300;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -122,9 +131,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     void launchTask(CurriculumTaskSpec task) {
-      if (!economy.canStartSession) {
+      if (state.isChildDailyCapReached || !economy.canStartSession) {
         showHeartsOrLimitSnack();
         return;
+      }
+      if (state.pausedWorkout != null) {
+        ctrl.clearPausedWorkout();
       }
       final seed = SeededRng.hashSeed(
         '${task.id}_${now.year}-${now.month}-${now.day}_${economy.testsUsedIn24Hours(now)}',
@@ -169,9 +181,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     void launchDailyWorkout() {
+      if (state.isChildDailyCapReached) {
+        showHeartsOrLimitSnack();
+        return;
+      }
       final paused = state.pausedWorkout;
       if (paused != null && paused.items.isNotEmpty) {
-        if (paused.countsAsTry && !hasHearts) {
+        if (paused.countsAsTry && (!hasHearts || testsLeft24h <= 0)) {
           showHeartsOrLimitSnack();
           return;
         }
@@ -198,6 +214,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     void launchDailyPuzzle() {
+      if (state.isChildDailyCapReached) {
+        showHeartsOrLimitSnack();
+        return;
+      }
       final items = ref.read(itemRepositoryProvider).buildDailyMystery(now);
       Navigator.of(context).push(
         KnowPageRoute(
@@ -214,7 +234,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     void launchMistakesReview() {
-      final missedOrig = state.mistakesQueue.take(5).map((m) => m.item).toList();
+      if (state.isChildDailyCapReached) {
+        showHeartsOrLimitSnack();
+        return;
+      }
+      final missedOrig =
+          state.sortedMistakesByDue(now).take(5).map((m) => m.item).toList();
       if (missedOrig.isEmpty) {
         Navigator.of(context).push(
           KnowPageRoute(builder: (_) => const TrainScreen()),
@@ -553,9 +578,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final hasPaused = state.pausedSessionTitle != null &&
         pausedSnapshot != null &&
         pausedSnapshot.items.isNotEmpty;
-    final canResumePaused =
-        hasPaused && (!pausedSnapshot.countsAsTry || hasHearts);
-    final canStartOrResume = canResumePaused || economy.canStartSession;
+    final canResumePaused = hasPaused &&
+        !state.isChildDailyCapReached &&
+        (!pausedSnapshot.countsAsTry || (hasHearts && testsLeft24h > 0));
+    final canStartOrResume =
+        !state.isChildDailyCapReached && (canResumePaused || economy.canStartSession);
     final nextTaskNumber =
         pos.taskIndexInUnit.clamp(1, activeUnit.tasks.length);
 
@@ -963,10 +990,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
     );
 
-    void openInteractivePuzzles() {
+    void openInteractivePuzzles({TactilePuzzleFamily? initialFamily}) {
+      if (state.isChildDailyCapReached) {
+        showHeartsOrLimitSnack();
+        return;
+      }
       Navigator.of(context).push(
         KnowPageRoute(
           builder: (_) => TactilePuzzleStudioScreen(
+            initialFamily: initialFamily ?? TactilePuzzleFamily.slidingTile,
             difficulty: activeChapterIdx >= 5 ? 3 : (activeChapterIdx >= 2 ? 2 : 1),
             soundEnabled: state.soundEnabled,
             onSolved: (spec) => ctrl.recordInteractivePuzzleSolved(spec),
@@ -1044,12 +1076,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               void runQuestAction() {
                 switch (q.template.actionRoute) {
                   case 'sound':
+                    if (state.isChildDailyCapReached) {
+                      showHeartsOrLimitSnack();
+                      return;
+                    }
                     Navigator.of(context).push(
                       KnowPageRoute(builder: (_) => const SoundTestScreen()),
                     );
                     break;
                   case 'puzzle':
-                    openInteractivePuzzles();
+                    final fam = TactilePuzzleFamily.values
+                        .where((f) => f.name == q.template.puzzleFamily)
+                        .firstOrNull;
+                    openInteractivePuzzles(initialFamily: fam);
                     break;
                   case 'revision':
                     launchMistakesReview();
@@ -1058,6 +1097,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     launchDailyPuzzle();
                     break;
                   default:
+                    if (!canStartOrResume) {
+                      showHeartsOrLimitSnack();
+                      return;
+                    }
                     launchDailyWorkout();
                 }
               }
