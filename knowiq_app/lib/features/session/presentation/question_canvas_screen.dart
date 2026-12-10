@@ -798,9 +798,9 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                         ),
                                       ),
                                       child: Text(
-                                        '🔥 ${_sessionCombo}x',
+                                        '🔥 $_sessionCombo×',
                                         style: TextStyle(
-                                          color: c.amberInk,
+                                          color: c.textPrimary,
                                           fontWeight: FontWeight.w900,
                                           fontSize: 12,
                                         ),
@@ -2357,6 +2357,8 @@ class _FeedbackSheet extends StatelessWidget {
             ),
           ),
         ),
+      ),
+        ],
       ),
     );
   }
