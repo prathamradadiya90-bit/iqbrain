@@ -98,6 +98,116 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       economy: economy,
     );
 
+    Future<void> triggerRewardedHeartRefill() async {
+      if (AdPolicyGuard.requiresParentGateForAd(state.ageBand)) {
+        final ok = await ParentalGateDialog.verify(
+          context,
+          purpose: 'watch a child-safe contextual ad for 1 heart refill',
+        );
+        if (!ok) return;
+      }
+      final unlocked = await ctrl.claimRewardedHeartRefill();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            unlocked
+                ? '+1 Heart refilled!'
+                : 'Ad unavailable right now. +1 heart refills automatically every 5h.',
+          ),
+        ),
+      );
+    }
+
+    void openInteractivePuzzles({TactilePuzzleFamily? initialFamily}) {
+      if (state.isChildDailyCapReached) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Daily screen-time limit (${state.childDailyCapMinutes} min) reached for ${state.childName}. Great job resting your brain today!',
+            ),
+          ),
+        );
+        return;
+      }
+      Navigator.of(context).push(
+        KnowPageRoute(
+          builder: (_) => TactilePuzzleStudioScreen(
+            initialFamily: initialFamily ?? TactilePuzzleFamily.slidingTile,
+            difficulty: activeChapterIdx >= 5 ? 3 : (activeChapterIdx >= 2 ? 2 : 1),
+            soundEnabled: state.soundEnabled,
+            onSolved: (spec) => ctrl.recordInteractivePuzzleSolved(spec),
+          ),
+        ),
+      );
+    }
+
+    void showRefillHeartsSheet() {
+      final dur = economy.timeUntilNextHeart(now);
+      final mins = dur?.inMinutes ?? 300;
+      showModalBottomSheet<void>(
+        context: context,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        builder: (ctx) => Padding(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: c.danger.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(Icons.favorite_rounded, color: c.danger),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Out of Hearts', style: theme.textTheme.titleLarge),
+                        Text(
+                          'Next +1 heart in ${mins ~/ 60}h ${mins % 60}m (auto-refills every 5h).',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              if (canOfferRewarded) ...[
+                KnowPrimaryButton(
+                  label: 'Refill +1 Heart (Opt-in Ad)',
+                  icon: Icons.play_circle_outline_rounded,
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    triggerRewardedHeartRefill();
+                  },
+                ),
+                const SizedBox(height: 10),
+              ],
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  openInteractivePuzzles();
+                },
+                icon: const Icon(Icons.extension_rounded, size: 18),
+                label: const Text('Practice Free Tactile Puzzles'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     void showHeartsOrLimitSnack() {
       if (state.isChildDailyCapReached) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -108,15 +218,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         );
       } else if (!hasHearts) {
-        final dur = economy.timeUntilNextHeart(now);
-        final mins = dur?.inMinutes ?? 300;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '0 hearts left! Next +1 heart in ${mins ~/ 60}h ${mins % 60}m, or refill below.',
-            ),
-          ),
-        );
+        showRefillHeartsSheet();
       } else if (testsLeft24h <= 0) {
         final dur = economy.timeUntilNextTestSlot(now);
         final mins = dur?.inMinutes ?? 1440;
@@ -962,26 +1064,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           if (!hasHearts && canOfferRewarded) ...[
             const SizedBox(height: 12),
             OutlinedButton.icon(
-              onPressed: () async {
-                if (AdPolicyGuard.requiresParentGateForAd(state.ageBand)) {
-                  final ok = await ParentalGateDialog.verify(
-                    context,
-                    purpose: 'watch a child-safe contextual ad for 1 heart refill',
-                  );
-                  if (!ok) return;
-                }
-                final unlocked = await ctrl.claimRewardedHeartRefill();
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      unlocked
-                          ? '+1 Heart refilled!'
-                          : 'Ad unavailable right now. +1 heart refills automatically every 5h.',
-                    ),
-                  ),
-                );
-              },
+              onPressed: triggerRewardedHeartRefill,
               icon: const Icon(Icons.favorite_border_rounded),
               label: const Text('Refill +1 Heart (Opt-in Ad)'),
             ),
@@ -989,23 +1072,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ],
       ),
     );
-
-    void openInteractivePuzzles({TactilePuzzleFamily? initialFamily}) {
-      if (state.isChildDailyCapReached) {
-        showHeartsOrLimitSnack();
-        return;
-      }
-      Navigator.of(context).push(
-        KnowPageRoute(
-          builder: (_) => TactilePuzzleStudioScreen(
-            initialFamily: initialFamily ?? TactilePuzzleFamily.slidingTile,
-            difficulty: activeChapterIdx >= 5 ? 3 : (activeChapterIdx >= 2 ? 2 : 1),
-            soundEnabled: state.soundEnabled,
-            onSolved: (spec) => ctrl.recordInteractivePuzzleSolved(spec),
-          ),
-        ),
-      );
-    }
 
     final midnightNext = DateTime(now.year, now.month, now.day + 1);
     final resetDiff = midnightNext.difference(now);
@@ -1105,34 +1171,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 }
               }
 
-              return Padding(
-                padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            q.template.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight:
-                                  q.done ? FontWeight.w700 : FontWeight.w600,
-                              color: q.done ? c.emerald : c.textPrimary,
+              return InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: q.done ? null : runQuestAction,
+                child: Padding(
+                  padding: EdgeInsets.only(top: i == 0 ? 4 : 10, bottom: 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              q.template.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight:
+                                    q.done ? FontWeight.w700 : FontWeight.w600,
+                                color: q.done ? c.emerald : c.textPrimary,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        if (!q.done)
-                          InkWell(
-                            borderRadius: BorderRadius.circular(999),
-                            onTap: runQuestAction,
-                            child: Container(
+                          const SizedBox(width: 6),
+                          if (!q.done)
+                            Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 2),
+                                  horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
                                 color: c.primarySoft,
                                 borderRadius: BorderRadius.circular(999),
@@ -1145,27 +1211,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   color: c.primary,
                                 ),
                               ),
+                            )
+                          else
+                            Text(
+                              '✓ +${q.template.bonusXp} XP',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: c.emerald,
+                              ),
                             ),
-                          )
-                        else
-                          Text(
-                            '✓ +${q.template.bonusXp} XP',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w800,
-                              color: c.emerald,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    KnowAnimatedProgressBar(
-                      value: q.ratio,
-                      height: 6,
-                      backgroundColor: c.surfaceSubtle,
-                      color: q.done ? c.emerald : c.primary,
-                    ),
-                  ],
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      KnowAnimatedProgressBar(
+                        value: q.ratio,
+                        height: 6,
+                        backgroundColor: c.surfaceSubtle,
+                        color: q.done ? c.emerald : c.primary,
+                      ),
+                    ],
+                  ),
                 ),
               );
             }),

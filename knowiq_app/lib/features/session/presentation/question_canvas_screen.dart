@@ -708,8 +708,37 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
         },
       },
       child: PopScope(
-        onPopInvokedWithResult: (didPop, _) {
-          if (didPop) _savePausedIfApplicable();
+        canPop: _index == 0 ||
+            (!widget.isBaseline &&
+                !widget.isDailyMystery &&
+                !widget.isMistakeReview),
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop) {
+            _savePausedIfApplicable();
+            return;
+          }
+          final leave = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Leave this round?'),
+              content: const Text(
+                'Progress in this round will not be saved if you exit now.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: const Text('Stay'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  child: const Text('Leave'),
+                ),
+              ],
+            ),
+          );
+          if (leave == true && mounted) {
+            Navigator.of(context).pop();
+          }
         },
         child: Focus(
           autofocus: true,
@@ -738,7 +767,8 @@ class _QuestionCanvasScreenState extends ConsumerState<QuestionCanvasScreen> {
                                   padding: EdgeInsets.zero,
                                   constraints: const BoxConstraints(
                                       minWidth: 36, minHeight: 36),
-                                  onPressed: () => Navigator.of(context).pop(),
+                                  onPressed: () =>
+                                      Navigator.of(context).maybePop(),
                                   icon: const Icon(Icons.close_rounded),
                                 ),
                                 Expanded(
